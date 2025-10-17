@@ -51,8 +51,8 @@ oci setup config
 You’ll need:
 - Tenancy OCID
 - User OCID
-- Compartment OCID (optional)
+- Compartment OCID
 - Region
-- API private key (it can generate one for you)
+- API private key
 
 ---
