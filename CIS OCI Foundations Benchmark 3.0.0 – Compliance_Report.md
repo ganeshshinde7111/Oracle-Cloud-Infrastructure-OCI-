@@ -1,6 +1,6 @@
 # CIS OCI Foundations Benchmark 3.0.0 – Compliance Report
 
-# GitHub Link:
+## GitHub Link:
 https://github.com/oracle-devrel/technology-engineering/tree/main/security/security-design/shared-assets/oci-security-health-check-standard/
 
 
@@ -12,7 +12,7 @@ sha512sum -c oci-security-health-check-standard-260105.sha512
 
 unzip -q oci-security-health-check-standard-260105.zip
 
-# Run the script
+Run the script
 
 $ cd oci-security-health-check-standard
 
