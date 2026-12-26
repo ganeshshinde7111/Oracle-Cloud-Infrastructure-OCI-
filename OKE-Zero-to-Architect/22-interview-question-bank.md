@@ -350,7 +350,7 @@ VCN-native: pods have VCN addresses, are directly reachable, work with NSGs, and
 In the standard setup, one VNIC is for the node, and each other gives up to 31 pods: `MIN((VNICs − 1) × 31, 256)`. A shape with 4 VNICs has 93.
 
 **104. 🔵 How does `kubectl` log in to OKE?**
-The kubeconfig calls `oci ce cluster generate-token`. The OCI CLI signs a request and returns a short token. OKE maps it to the IAM user and groups, then RBAC decides.
+The kubeconfig calls `oci ce cluster generate-token`. The OCI CLI signs a request and returns a short token. OKE maps it to the IAM user and groups. The action is allowed if IAM **or** RBAC permits it: `manage clusters` in IAM is enough for everything, and with `use clusters` the RBAC roles decide.
 
 **105. 🔵 A user has `manage clusters`. What can the user do inside?**
 `manage` gives full administrator rights in the cluster, also without an RBAC role. With `use clusters` or less, RBAC roles are needed.
@@ -380,7 +380,7 @@ A block volume lives in one AD. `WaitForFirstConsumer` creates it where the pod 
 OCI Bastion with a port-forwarding session, a VPN or FastConnect, a jump host in the VCN, or Cloud Shell with private network access.
 
 **114. 🔵 What are virtual nodes?**
-Serverless nodes run by Oracle. You pay for what pods request. No DaemonSets, no GPU, no block volumes, no access to the host.
+Serverless nodes run by Oracle. You pay a fee for each node and the CPU and memory reserved for each pod (its limits, rounded up). No DaemonSets, no GPU, no block volumes, no access to the host.
 
 **115. 🔵 When do you choose self-managed nodes?**
 For things that pools cannot do, such as RDMA cluster networks or a special OS preparation. You must upgrade and replace them yourself.

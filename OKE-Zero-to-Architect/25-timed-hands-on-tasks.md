@@ -16,7 +16,7 @@ After this module you can:
 
 ## Prepare the environment
 
-Use the local cluster from [Module 3](03-kubernetes-basics.md).
+Use the local cluster from [Module 3](03-kubernetes-basics.md). If you deleted it, create it again with Lab 3A.
 
 ```bash
 alias k=kubectl

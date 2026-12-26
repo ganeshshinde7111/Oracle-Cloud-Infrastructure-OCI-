@@ -418,7 +418,7 @@ oci iam policy create -c "$COMPARTMENT_ID" --name oke-fss-key --description "FSS
 
 ### Part 2: In transit
 
-A small program on the node opens a TLS tunnel to the mount target on port 2051. The certificate is always managed by Oracle, whatever key you use at rest. It works on nodes with **Oracle Linux 7 or 8**.
+A small program on the node opens a TLS tunnel to the mount target on port 2051. The certificate is always managed by Oracle, whatever key you use at rest. It works on nodes with **Oracle Linux 7 or 8**. For Kubernetes 1.35 and later, this means Oracle Linux 8.
 
 The network from [Lab 9E](09-storage.md) already allows port 2051. Install the package on every node with cloud-init, so that new nodes have it too:
 

@@ -105,6 +105,20 @@ One `kubectl` command, from the token to the answer.
 
 </details>
 
+### Users from another identity provider
+
+OCI IAM is the normal way to sign in, and it is always active. An **enhanced** cluster can *also* accept users from an external **OpenID Connect (OIDC)** provider, for example Keycloak.
+
+| | OCI IAM user | External OIDC user |
+|---|---|---|
+| Account is in | OCI | Your identity provider |
+| Can use other OCI resources | Yes, by policy | **No**, only the cluster |
+| Rights inside the cluster | IAM or RBAC | RBAC only |
+| Name in a RoleBinding | OCID of the user or group | Name of the user or group at the provider |
+| Token for `kubectl` | Made by the OCI CLI | You get it from the provider yourself |
+
+**When?** If many developers need the cluster but no OCI account. The endpoint subnet needs an egress rule to the provider. Do not confuse this with *OIDC discovery*, where **pods** sign in to other systems. See [external OIDC provider](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengOpenIDConnect-Authentication.htm).
+
 ### Which endpoint?
 
 | `--kube-endpoint` | Use when |

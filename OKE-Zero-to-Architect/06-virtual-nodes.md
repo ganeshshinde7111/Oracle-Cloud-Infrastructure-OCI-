@@ -77,7 +77,7 @@ flowchart LR
   end
   subgraph V["Virtual node"]
     direction TB
-    V1["Pod<br/>own kernel"] & V2["Pod<br/>own kernel"] --- VO["Run by Oracle.<br/>You pay for what pods request"]
+    V1["Pod<br/>own kernel"] & V2["Pod<br/>own kernel"] --- VO["Run by Oracle.<br/>You pay for the size of each pod"]
   end
   M ~~~ V
 ```
@@ -153,7 +153,7 @@ The third row is well sized, and the first wastes most of what it pays for. For 
 
 ```mermaid
 flowchart LR
-  A["Requests of all<br/>containers"] --> B["Add them up"] --> C["Round up to the<br/>next possible size"] --> D["This size is<br/>reserved and billed"]
+  A["Limits of all<br/>containers"] --> B["Add them up"] --> C["Round up to the<br/>next possible size"] --> D["This size is<br/>reserved and billed"]
   U["Real use:<br/>only 10%"] -.->|"does not count"| D
 ```
 
@@ -161,7 +161,7 @@ flowchart LR
 
 1. The way starts with what you **write** in the manifest, not with what the pod uses.
 2. The dotted arrow shows the usual mistake: a pod that uses little can still cost much.
-3. So measure the real use first, then set the requests a little above it.
+3. So measure the real use first, then set limits and requests to the same value, a little above it.
 
 ## 6.4 Prerequisites
 
@@ -363,6 +363,17 @@ oci ce virtual-node-pool update --virtual-node-pool-id <vnp-ocid> --size 2
 - Use the Horizontal Pod Autoscaler. The Cluster Autoscaler is not needed.
 - If capacity errors appear, leave `faultDomain` out so OKE can use any fault domain.
 
+### Changing the settings of a virtual node pool
+
+You never upgrade virtual nodes yourself. But if you change a setting of the pool, such as labels or taints, only new virtual nodes get it. Since July 2026 you can **cycle** virtual nodes with the CLI or the API: OKE cordons, drains and replaces them, like managed nodes. You must change at least one setting in the same command. Here, as an example, the display name of the pool:
+
+```bash
+oci ce virtual-node-pool update --virtual-node-pool-id <vnp-ocid> --display-name vpool-2 \
+  --virtual-node-pool-cycling-details '{"isVirtualNodeCyclingEnabled":true,"maximumSurge":1,"maximumUnavailable":0}'
+```
+
+If your OCI CLI does not know the option, update the CLI.
+
 ## Common problems
 
 | Symptom | Cause |
@@ -375,7 +386,7 @@ oci ce virtual-node-pool update --virtual-node-pool-id <vnp-ocid> --size 2
 ## Key points to remember
 
 - Virtual nodes need an enhanced cluster and VCN-native networking.
-- You pay for what pods **request**, so set requests carefully.
+- You pay for the size you **write** in the manifest, rounded up, and not for the real use. Limits decide, so set limits and requests to the same careful value.
 - No DaemonSets and no login to the machine. Use sidecars for logs.
 - Check the list of missing features before you decide.
 - Several virtual nodes in different domains give high availability.

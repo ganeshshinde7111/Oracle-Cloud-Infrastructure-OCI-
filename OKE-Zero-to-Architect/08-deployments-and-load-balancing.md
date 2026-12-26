@@ -288,7 +288,7 @@ The kubelet looks at `imagePullPolicy`. `IfNotPresent` uses an image that is alr
 
 | Part of the secret | Value for OCIR |
 |---|---|
-| Server | `<region>.ocir.io` |
+| Server | Exactly the same host as in the image name, here `$OCIR_HOST` (`ocir.<region>.oci.oraclecloud.com`). If the image name uses the older `<region>.ocir.io`, use that one |
 | User name | `<namespace>/<user>`, or `<namespace>/<domain>/<user>` when the user is in an identity domain |
 | Password | An **auth token**, not the Console password |
 | Policy | The user's group needs `read repos` |
@@ -478,11 +478,15 @@ When you delete the service, all of this is deleted. If you delete the *cluster*
 | Listener protocol | `service.beta.kubernetes.io/oci-load-balancer-backend-protocol: "HTTP"`. Also `TCP`, `HTTP2`, `GRPC` |
 | Health check values | `service.beta.kubernetes.io/oci-load-balancer-health-check-retries`, `-interval` and `-timeout`. Times are in milliseconds |
 | Client address in TCP mode | `service.beta.kubernetes.io/oci-load-balancer-connection-proxy-protocol-version: "2"`. The application must understand it |
+| Fixed private address (internal LB or NLB) | `oci.oraclecloud.com/reserved-private-ips`. Kubernetes 1.32 and later. Create the reserved private IP first |
+| Limit connections to the backends | `oci-load-balancer.oraclecloud.com/backendset-backend-max-connections: "<value>"` |
 | Create in another compartment | `oci.oraclecloud.com/compartment-id: "<ocid>"` |
 | Tags for cost reports | `oci.oraclecloud.com/initial-freeform-tags-override: '{"team":"shop"}'` |
 | Zero trust packet routing | `oci.oraclecloud.com/security-attributes` |
 
 An NLB often uses its own prefix, `oci-network-load-balancer.oraclecloud.com/`. For example, a private NLB needs `oci-network-load-balancer.oraclecloud.com/internal: "true"`. The [annotation summary](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengcreatingloadbalancer_topic-Summaryofannotations.htm) lists all of them for both types.
+
+**Faster failover with an NLB.** With `oci-network-load-balancer.oraclecloud.com/is-instant-failover-enabled: "true"`, existing traffic moves to a healthy backend when the current one becomes unhealthy.
 
 ### Security rule management in detail
 
@@ -512,7 +516,7 @@ An LB can keep a user on the same backend with a cookie. Use one of the two meth
 
 Better design: keep sessions in a cache or database, so any pod can answer.
 
-`"NSG"` is the best choice for production. OKE then creates a front-end NSG, and with `oci.oraclecloud.com/oci-backend-network-security-group` it also manages the node side.
+`"NSG"` is the best choice for production. OKE then creates a front-end NSG, and with `oci.oraclecloud.com/oci-backend-network-security-group` it also manages the node side. You can also give the **cluster** a default backend NSG. Then not every Service needs its own annotation, and a Service can still choose another one.
 
 ### externalTrafficPolicy
 
@@ -711,8 +715,8 @@ oci iam policy create -c "$COMPARTMENT_ID" --name oke-native-ingress --descripti
 **2. cert-manager and the add-on:**
 
 ```bash
-kubectl apply -f https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml
-kubectl -n cert-manager wait deploy --all --for=condition=Available --timeout=180s
+oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name CertManager \
+  --wait-for-state SUCCEEDED --wait-for-state FAILED
 
 cat > nic-addon.json <<JSON
 {"addonName": "NativeIngressController",
@@ -726,7 +730,7 @@ oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name NativeIngre
 kubectl -n native-ingress-controller-system get pods
 ```
 
-On a basic cluster, install the same controller from its [Helm chart](https://github.com/oracle/oci-native-ingress-controller) and use instance principals.
+Install cert-manager only **once** in a cluster: as an add-on, as here, or from its own manifest. On a basic cluster there are no managed add-ons. Install cert-manager from its [manifest](https://cert-manager.io/docs/installation/kubectl/), then install the same controller from its [Helm chart](https://github.com/oracle/oci-native-ingress-controller) and use instance principals.
 
 **3. Class, parameters and Ingress.** On the free profile, delete the first load balancer now with `kubectl -n demo delete svc demo-lb`.
 
@@ -1093,12 +1097,12 @@ CREATE USER IF NOT EXISTS 'wordpress'@'%' IDENTIFIED BY '$APP_PW-Aa1';
 GRANT ALL ON wordpress.* TO 'wordpress'@'%';
 SQL
 kubectl -n shop create secret generic mysql-auth-managed --from-literal=app="$APP_PW-Aa1"
-kubectl -n shop set env deploy/wordpress WORDPRESS_DB_HOST="$DB_IP"
-kubectl -n shop patch deploy wordpress --type=strategic -p '{"spec":{"template":{"spec":{"containers":[{"name":"wordpress","env":[{"name":"WORDPRESS_DB_PASSWORD","valueFrom":{"secretKeyRef":{"name":"mysql-auth-managed","key":"app"}}}]}]}}}}'
-kubectl -n shop rollout status deploy/wordpress
+kubectl -n shop set env deploy/web WORDPRESS_DB_HOST="$DB_IP"
+kubectl -n shop patch deploy web --type=strategic -p '{"spec":{"template":{"spec":{"containers":[{"name":"wordpress","env":[{"name":"WORDPRESS_DB_PASSWORD","valueFrom":{"secretKeyRef":{"name":"mysql-auth-managed","key":"app"}}}]}]}}}}'
+kubectl -n shop rollout status deploy/web
 ```
 
-WordPress now uses the managed database. It starts empty, because no data was copied. In production use the `InternalFQDN` value, not the IP address.
+WordPress now uses the managed database. The Deployment is called `web`, and the container inside it is called `wordpress`. It starts empty, because no data was copied. In production use the `InternalFQDN` value, not the IP address.
 
 | Problem | Check |
 |---|---|
@@ -1111,6 +1115,7 @@ WordPress now uses the managed database. It starts empty, because no data was co
 
 ```bash
 kubectl -n shop delete dbsystem shop-db        # wait until it has gone in the Console too
+kubectl apply -f shop.yaml                     # the shop uses its own MySQL pod again
 operator-sdk cleanup oci-service-operator-mysql -n oci-service-operator-mysql-system
 oci iam policy list -c "$COMPARTMENT_ID" --name oke-osok-mysql --query 'data[0].id' --raw-output | \
   xargs -I{} oci iam policy delete --policy-id {} --force
@@ -1373,11 +1378,10 @@ oci ce node-pool delete --node-pool-id "$GPU_POOL" --force --wait-for-state SUCC
 ```bash
 kubectl delete -f gateway.yaml -f ingress.yaml --ignore-not-found
 kubectl -n demo delete svc demo-lb demo-nlb --ignore-not-found
-kubectl delete namespace shop                 # after the DbSystem has gone
 # Delete the Arm and GPU node pools if you created them
 ```
 
-Keep the `demo` namespace for later modules.
+Keep the namespaces `demo` and `shop`. Modules 9 and 13 continue with them. They use no load balancer now, so they cost nothing extra on your nodes.
 
 ## References
 

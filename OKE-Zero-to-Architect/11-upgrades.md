@@ -132,7 +132,7 @@ Watch your application during this step with a loop such as `while sleep 1; do c
 | **Cycle: replace nodes** | OKE adds new nodes and removes old ones | Enhanced | Automated, with surge capacity | Needs spare capacity |
 | **In place, manual** | Update the pool, then remove nodes one by one | Any | Works on basic clusters | Manual |
 | **Out of place** | New pool, move pods, delete old pool | Any | Easiest rollback | Double capacity for a while |
-| Virtual nodes | Automatic with the control plane | Enhanced | No work | Less control |
+| Virtual nodes | Automatic with the control plane. For changed pool settings: cycling ([Module 6](06-virtual-nodes.md)) | Enhanced | No work | Less control |
 | Self-managed | Replace instances yourself | Enhanced | | Manual |
 
 ## 11.5 Lab 11B: Out of place (any cluster, recommended to learn first)
@@ -158,9 +158,10 @@ kubectl get pods -A -o wide
 
 ## 11.6 Lab 11C: Node cycling (enhanced)
 
-First set the target, then cycle:
+First set the target, then cycle. `NODE_POOL_ID` must be the pool you want to change:
 
 ```bash
+IMG=$(oke_image "$NEW")
 oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --force \
   --kubernetes-version "$NEW" \
   --node-source-details "{\"sourceType\":\"IMAGE\",\"imageId\":\"$IMG\"}" \
@@ -231,12 +232,25 @@ oci ce cluster reboot-cluster-node --cluster-id "$CLUSTER_ID" --node-id <instanc
 ## 11.7 Lab 11D: In place, manual (basic cluster)
 
 ```bash
+IMG=$(oke_image "$NEW")
 oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --force --kubernetes-version "$NEW" \
   --node-source-details "{\"sourceType\":\"IMAGE\",\"imageId\":\"$IMG\"}"
 # For each old node, one at a time:
 kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
 oci ce node-pool delete-node --node-pool-id "$NODE_POOL_ID" --node-id <instance-ocid> --is-decrement-size false --force
 kubectl get nodes -w     # wait for the replacement to be Ready before the next one
+```
+
+### After the upgrade: update your settings
+
+`env.sh` still holds the old version, and after Lab 11B also the OCID of the deleted pool. Later labs read both. The last line of a variable wins, so add the new values:
+
+```bash
+echo "export K8S_VERSION=\"$NEW\"" >> ~/oke-course/env.sh
+# Only after Lab 11B:
+NODE_POOL_ID=$(oci ce node-pool list -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name pool-new --query 'data[0].id' --raw-output)
+echo "export NODE_POOL_ID=\"$NODE_POOL_ID\"" >> ~/oke-course/env.sh
+source ~/oke-course/env.sh && echo "$K8S_VERSION $NODE_POOL_ID"
 ```
 
 ## 11.8 Patching node images

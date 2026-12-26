@@ -153,6 +153,8 @@ spec:
     matchLabels: {app: demo}
 ```
 
+Apply it with `kubectl apply -f pdb.yaml`.
+
 With one replica and `minAvailable: 1`, a drain can never finish. Run at least two replicas.
 
 ### How many node pools?
@@ -596,7 +598,7 @@ On enhanced clusters Oracle can **update add-ons automatically**, or you can pin
 ```bash
 oci ce addon-option list --kubernetes-version "$K8S_VERSION" --query 'data[].name'
 oci ce cluster list-addons --cluster-id "$CLUSTER_ID" --query 'data[].{name:name,state:"lifecycle-state",version:"current-installed-version"}' --output table
-oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name CertManager
+oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name CertManager      # not needed again if you did Lab 8G
 oci ce cluster disable-addon --cluster-id "$CLUSTER_ID" --addon-name ClusterAutoscaler --is-remove-existing-add-on true --force
 ```
 
@@ -691,11 +693,30 @@ spec:
       default: {memory: 256Mi}
 ```
 
+```bash
+kubectl apply -f quota.yaml
+kubectl -n demo describe quota team
+```
+
 `services.loadbalancers` is a simple and effective cost control.
 
 ### Admission controllers
 
 After RBAC allows a request, **admission controllers** can change or refuse it. `ResourceQuota` and `LimitRange` above are two of them. OKE selects the built-in set for each Kubernetes version, and you cannot change it. You can add your own rules with webhooks or `ValidatingAdmissionPolicy`. Never let your rules match `kube-system`, because they could block OKE's own components and stop a cluster upgrade.
+
+### Protection against too many objects
+
+A script with an error can create thousands of pods or Secrets and overload the control plane. In clusters with **ten or fewer worker nodes**, OKE therefore installs the webhook `oke-resource-leak-protection.cluster.com`. It refuses new objects above 10,000 pods or 2,000 Secrets. The error message begins with `OKE resource leak protection was engaged`. Normally, look for the program that creates the objects. If you really need so many, the [documentation](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengprotectingclustersfromresourceleaks.htm) shows how to turn it off.
+
+## Common problems
+
+| Symptom | Fix |
+|---|---|
+| HPA shows `<unknown>` | Install Metrics Server, and give the containers a CPU request |
+| The Cluster Autoscaler adds no node | Pods without requests, maximum reached, service limit, or a selector that no pool satisfies |
+| `exceeded quota` when you create a Service or pod | A `ResourceQuota` in the namespace. See it with `kubectl -n demo describe quota` |
+| Node pool shows **Needs attention** | A PDB blocks the drain, or a node could not be created. Read `node-error` |
+| Nodes with a custom cloud-init script never join | The script does not run the OKE init script |
 
 ## Key points to remember
 
@@ -729,6 +750,30 @@ After RBAC allows a request, **admission controllers** can change or refuse it. 
 7. Preemptible.
 
 </details>
+
+## Clean up
+
+Do this before Module 11. The quota would block later labs, and the extra pools cost money.
+
+```bash
+source ~/oke-course/env.sh && cd ~/oke-course
+for F in quota.yaml hpa.yaml vpa.yaml coredns-custom.yaml; do
+  if [ -f "$F" ]; then kubectl delete -f "$F" --ignore-not-found; fi
+done
+# The pools from Lab 10B, if you created them
+for P in pool-spot pool-reserved; do
+  ID=$(oci ce node-pool list -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name "$P" --query 'data[0].id' --raw-output)
+  if [ -n "$ID" ] && [ "$ID" != "null" ]; then oci ce node-pool delete --node-pool-id "$ID" --force --wait-for-state SUCCEEDED --wait-for-state FAILED; fi
+done
+oci compute capacity-reservation list -c "$COMPARTMENT_ID" --query 'data[].{name:"display-name",id:id}' --output table
+# Only if you did Lab 10F: the upgrade labs change the pool, so remove the autoscaler first
+oci ce cluster disable-addon --cluster-id "$CLUSTER_ID" --addon-name ClusterAutoscaler --is-remove-existing-add-on true --force
+```
+
+- **Reservation:** you pay for it also when nothing uses it. If the list shows one, delete it with the command from Lab 10B.
+- **Karpenter:** first run `kubectl delete -f karpenter.yaml` and wait until its instances have gone in the Console. Only then run `helm uninstall karpenter -n karpenter`. In the other order, the instances stay and cost money.
+- **Vertical Pod Autoscaler:** `(cd autoscaler/vertical-pod-autoscaler && ./hack/vpa-down.sh)`.
+- **Keep** the Metrics Server and the namespace `demo`.
 
 ## References
 

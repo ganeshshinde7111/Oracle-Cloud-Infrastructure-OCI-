@@ -278,6 +278,7 @@ helm uninstall shop -n shop
 ```bash
 source ~/oke-course/env.sh && cd ~/oke-course/helm
 helm package ./shop
+oci artifacts container repository create -c "$COMPARTMENT_ID" --display-name charts/shop --is-public false
 helm registry login "$OCIR_HOST"
 helm push shop-0.1.0.tgz "oci://$OCIR_HOST/$OCIR_NS/charts"
 ```

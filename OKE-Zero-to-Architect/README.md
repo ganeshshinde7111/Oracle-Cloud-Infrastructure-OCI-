@@ -82,8 +82,9 @@ flowchart LR
 1. **Learning objectives**: what you can do afterwards.
 2. **Start from zero**: the problem, the idea with an everyday comparison, and all new words. No earlier knowledge except the modules named there.
 3. **Theory in depth**: what the feature is, how it works inside, its limits, and when to choose it. It explains the main points of Oracle's documentation in plain words. For every single parameter, use the linked pages.
-4. **Labs**: numbered by module, such as Lab 8D, with commands you can copy.
-5. **Key points to remember**, a **skill check** with answers, and links to the official pages.
+4. **Pictures**: diagrams with a "How to read it" list, and 15 animations that show a process step by step, with the steps as text.
+5. **Labs**: numbered by module, such as Lab 8D, with commands you can copy.
+6. **Key points to remember**, a **skill check** with answers, and links to the official pages.
 
 **On your first reading, you may skip the deep parts.** Read *Start from zero*, do the labs, learn the key points, and go on. Read the theory in depth on the second round. If a word is unknown, look in the [glossary](20-cheat-sheet-glossary.md).
 
@@ -118,6 +119,6 @@ flowchart LR
 
 ## Accuracy
 
-Facts were checked against Oracle's documentation in **December 2026**. Standard Kubernetes manifests were checked against the Kubernetes schemas (custom resources only for valid YAML), CLI command names and options against OCI CLI 3.99.1, and the Terraform code with `terraform validate`. The Helm chart and the Kyverno policy in Module 32 were tested with their command line tools. The labs were **not** run end to end on a live OCI tenancy, so expect small differences and please report them. Cloud services change often. When this course and [Oracle's documentation](https://docs.oracle.com/en-us/iaas/Content/ContEng/home.htm) disagree, follow Oracle.
+The whole course was reviewed again at the end of December 2026. Facts were checked against Oracle's documentation in **December 2026**. Standard Kubernetes manifests were checked against the Kubernetes schemas (custom resources only for valid YAML), CLI command names and options against OCI CLI 3.99.1, and the Terraform code with `terraform validate`. The Helm chart and the Kyverno policy in Module 32 were tested with their command line tools. The labs were **not** run end to end on a live OCI tenancy, so expect small differences and please report them. Cloud services change often. When this course and [Oracle's documentation](https://docs.oracle.com/en-us/iaas/Content/ContEng/home.htm) disagree, follow Oracle.
 
 This is an independent community course. It is not affiliated with or endorsed by Oracle. Oracle, MyLearn and OCI are trademarks of Oracle.

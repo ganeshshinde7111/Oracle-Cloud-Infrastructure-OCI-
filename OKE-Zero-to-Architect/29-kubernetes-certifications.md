@@ -89,7 +89,7 @@ flowchart LR
 3. So you repair a broken API server by repairing its file.
 4. `kubectl` does not help you there, because its partner is down. Use `crictl` on the node.
 
-**Practise with kind** ([Module 3](03-kubernetes-basics.md)). Its control plane is a container that is built the same way:
+**Practise with kind.** If you deleted the cluster in the clean-up of [Module 3](03-kubernetes-basics.md), create it again with Lab 3A. Its control plane is a container that is built the same way:
 
 ```bash
 docker exec oke-basics-control-plane ls /etc/kubernetes/manifests

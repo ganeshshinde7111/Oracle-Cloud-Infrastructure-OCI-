@@ -266,9 +266,11 @@ oci ce cluster-options get --cluster-option-id all --query 'data."kubernetes-ver
 Always check the [release calendar](https://docs.oracle.com/en-us/iaas/Content/ContEng/Concepts/contengaboutk8sversions.htm). Notable recent changes:
 
 - **1.34:** CRI-O requires **fully qualified image names**. `nginx` fails, `docker.io/library/nginx:alpine` works. All OKE labs here use full names.
-- **1.35:** nodes need cgroups v2, and platform images are not recommended.
+- **1.35:** nodes need cgroups v2. Oracle Linux 7 does not have it, so use OKE images for Oracle Linux 8 with build number 1367 or higher. Platform images are not recommended.
 - **1.36.1:** customer-managed encryption of Secrets uses KMS provider v2.
 - **1.37:** default load balancers are flexible at 100 Mbps, and a `LoadBalancer` service can only use a TLS secret from its own namespace.
+
+**Version with or without the patch number?** You can write `v1.37.1`, or only `1.37`. With the short form, OKE takes the newest supported patch version, and Oracle recommends this. The labs write the full number, so that you always see which version you run and which image belongs to it.
 
 ## 4.5 IAM policies
 
@@ -558,7 +560,7 @@ The labs use **stateful** rules: the reply to an allowed connection is allowed a
 | NSGs, cloud-init, tags, service CIDR | No | Yes |
 | Use for | First look, demos | Everything else |
 
-Quick Create builds a VCN, subnets, gateways and rules for you. Open each one and compare it with section 4.7. When you have finished, you can keep this cluster for Module 5, or delete it and build Lab 4B. Trial and pay-as-you-go accounts can have only one basic cluster per region.
+Quick Create builds a VCN, subnets, gateways and rules for you. Open each one and compare it with section 4.7. When you have finished, you can keep this cluster for Module 5, or delete it and build Lab 4B. Trial and pay-as-you-go accounts start with **one basic and one enhanced** cluster per region. You can ask Oracle for more enhanced clusters, but not for more basic ones.
 
 ## 4.9 Lab 4B: Custom cluster with your own network (CLI)
 

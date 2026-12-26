@@ -677,6 +677,15 @@ parameters:
 | Existing file system | Static PV, from Kubernetes 1.29 |
 | Not for | Virtual nodes, small files, general sharing. Use File Storage |
 
+### Two more options
+
+| Option | What it does | When |
+|---|---|---|
+| **CSI Driver SMB add-on** | Mounts SMB/CIFS file shares as persistent volumes, also for several nodes | Windows file servers and shares that already exist |
+| **Block volumes in a cluster placement group** | The StorageClass parameter `clusterPlacementGroupId` puts the disk physically near the nodes. The pods must run on nodes of the same group | Databases that need very short delays |
+
+Both came in 2026. The [add-on overview](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengintroducingclusteraddons.htm) and the page about [block volume PVCs](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengcreatingpersistentvolumeclaim_topic-Provisioning_PVCs_on_BV.htm) have the details.
+
 ## 9.9 Choosing storage: an architect's view
 
 | Requirement | Choice |

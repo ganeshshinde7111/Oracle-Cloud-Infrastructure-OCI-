@@ -62,7 +62,7 @@ Taken from Oracle's Always Free page, December 2026. Check the [current page](ht
 | Basic cluster control plane | No cluster fee |
 | Enhanced cluster control plane | Hourly fee. Needed for virtual nodes, workload identity, self-managed nodes, add-on management and node cycling |
 | Worker nodes | Normal compute and boot volume prices |
-| Virtual nodes | Hourly fee per node plus the CPU and memory your pods use |
+| Virtual nodes | Hourly fee per node plus the CPU and memory reserved for your pods |
 | Load balancers, block volumes, file storage, NAT gateway traffic, logs | Billed separately and often forgotten |
 
 See the [OCI price list](https://www.oracle.com/cloud/price-list/) and [cost estimator](https://www.oracle.com/cloud/costestimator.html) for current rates. This course does not quote prices because they change.
