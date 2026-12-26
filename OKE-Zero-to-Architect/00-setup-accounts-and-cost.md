@@ -1,6 +1,6 @@
-# Module 0: Set Up Your Free Lab and Control Cost
+# Module 0: Set Up Your Account, Lab Size and Cost Control
 
-**Level:** Beginner · **Cost:** Free
+**Level:** Beginner · **Cost:** The setup itself is free. The later labs depend on the profile you choose
 
 [Course home](README.md) · Next: [Module 1: Containerization](01-containerization.md)
 
@@ -8,16 +8,27 @@ Read this module before creating anything in OCI. It protects you from an unexpe
 
 ## What you will be able to do
 
-- Choose the cheapest way to practice each part of the course
+- Choose a lab size that fits a paid or a free account
+- Know the service limits of your account type
 - Create an OCI account, a compartment, a budget alert and a working CLI
 - Clean up completely after every session
 
-## 0.1 Three ways to practice
+## 0.1 Choose how you practice
+
+All labs read their size from one setting, `LAB_PROFILE`.
+
+| Profile | Cluster | Nodes | For |
+|---|---|---|---|
+| **`standard`** (default) | Enhanced | 3 × `VM.Standard.E5.Flex`, 2 OCPUs and 16 GB each, one per availability domain where possible | Paid accounts. Every lab works, and the design matches real production practice |
+| `free` | Basic | 2 × `VM.Standard.A1.Flex`, 1 OCPU and 6 GB each | Always Free. Labs marked as needing an enhanced cluster are for reading only |
+
+You can also work without OCI at all in some modules:
 
 | Option | Use for | Cost |
 |---|---|---|
 | Local cluster (`kind`) | Modules 1 and 3, most YAML practice | Free |
-| OCI Free Trial (credit for a limited period) | Every OKE module | Free until the credit or the period ends |
+| Paid account (pay-as-you-go or Universal Credits) | Every module, with the `standard` profile | Pay for what runs. Delete the lab after each session |
+| OCI Free Trial (credit for a limited period) | Most OKE modules | Free until the credit or the period ends |
 | Always Free resources | Small Arm-based clusters, OCIR, Vault, Bastion | Free inside the limits below |
 
 New to OCI? Do Modules 1 and 3 locally **before** you activate the trial. The trial clock starts at sign-up.
@@ -56,7 +67,39 @@ See the [OCI price list](https://www.oracle.com/cloud/price-list/) and [cost est
 
 **Default cluster type:** the Console creates an *enhanced* cluster unless you choose basic. The CLI and API create a *basic* cluster by default until June 15, 2027, when that default also becomes enhanced. Always state the type explicitly.
 
-Limits for pay-as-you-go and trial accounts are lower than for committed contracts: **1 basic and 1 enhanced cluster per region, 3 virtual nodes per region and 2 pods per virtual node**. The labs are designed to fit.
+### Service limits by account type
+
+A paid account is not automatically a large account. Oracle gives different starting limits to committed contracts and to pay-as-you-go:
+
+| Limit per region | Universal Credits contract | Pay-as-you-go or trial |
+|---|---|---|
+| Basic clusters | 15 | 1 |
+| Enhanced clusters | 15 | 1 |
+| Virtual nodes | 9 | 3 |
+| Pods per virtual node | 1,000 | 2 |
+
+GPU, bare metal and some flexible shapes also start at a low limit, or at zero. Check before a lab, and ask for more under **Governance & Administration > Limits, Quotas and Usage > Request a service limit increase**. Approval is not instant, so request GPU capacity days ahead. You can request more *enhanced* clusters and nodes. Basic cluster limits cannot be raised.
+
+```bash
+oci limits service list -c "$TENANCY_ID" --all --query 'data[].name' | grep -iE 'container|compute|load'
+oci limits value list -c "$TENANCY_ID" --service-name container-engine --all --output table
+```
+
+**Service limit, quota, budget: three different controls**
+
+| Control | Who sets it | Effect |
+|---|---|---|
+| Service limit | Oracle | Hard maximum for the tenancy or region |
+| Compartment quota | You, with policy-like statements | Hard maximum inside a compartment. This **does** stop spending |
+| Budget | You | Sends an alert. It never stops anything |
+
+A quota is the best protection for a shared training account. For example, this limits the lab compartment to 16 E5 cores, whatever a script or an autoscaler asks for:
+
+```text
+set compute-core quota standard-e5-core-count to 16 in compartment oke-course
+```
+
+Write quotas in the root compartment, under **Governance & Administration > Quota policies**.
 
 ## 0.4 Lab 0A: Create the account safely
 
@@ -102,7 +145,31 @@ export REGION="CHANGE_ME"          # for example ap-mumbai-1
 export K8S_VERSION="v1.37.1"       # see Module 4 to list supported versions
 export OCIR_NS="$(oci os ns get --query data --raw-output)"
 ENV
+
+cat >> env.sh <<'ENV'
+# Lab size: "standard" for a paid account, "free" for Always Free
+export LAB_PROFILE="standard"
+if [ "$LAB_PROFILE" = "free" ]; then
+  export CLUSTER_TYPE=BASIC_CLUSTER NODE_SHAPE=VM.Standard.A1.Flex NODE_ARCH=arm64
+  export NODE_OCPUS=1 NODE_MEM=6 NODE_COUNT=2
+else
+  export CLUSTER_TYPE=ENHANCED_CLUSTER NODE_SHAPE=VM.Standard.E5.Flex NODE_ARCH=amd64
+  export NODE_OCPUS=2 NODE_MEM=16 NODE_COUNT=3
+fi
+# oke_image <version> [arm64|amd64|gpu]: OCID of the newest Oracle Linux 8 OKE image
+oke_image() {
+  oci ce node-pool-options get --node-pool-option-id all | \
+    jq -r --arg v "OKE-${1#v}-" --arg a "${2:-$NODE_ARCH}" '
+      [.data.sources[] | {n: ."source-name", id: ."image-id"}
+       | select(.n | startswith("Oracle-Linux-8") and contains($v) and (endswith("-878") | not))
+       | select((.n | contains("aarch64")) == ($a == "arm64"))
+       | select((.n | contains("GPU")) == ($a == "gpu"))]
+      | sort_by(.n | [scan("20[0-9]{2}\\.[0-9]{2}\\.[0-9]{2}")][0]) | last | .id // empty'
+}
+ENV
 ```
+
+`oke_image` needs `jq`. Images ending in `-878` are skipped because Oracle says not to use them for self-managed nodes. For a cheaper paid lab, set `NODE_COUNT=2`. If E5 is not offered in your region, use `VM.Standard.E4.Flex`.
 
 Edit `env.sh`, set your region, then load it. Do this at the start of every session:
 
@@ -110,12 +177,12 @@ Edit `env.sh`, set your region, then load it. Do this at the start of every sess
 source ~/oke-course/env.sh
 ```
 
-Create a budget with an email alert. A budget **warns** you. It does not stop spending.
+Create a budget with an email alert. Set the amount to what you are willing to spend in a month, in your account's currency. A budget **warns** you. It does not stop spending.
 
 ```bash
 read -rp "Alert email: " ALERT_EMAIL
 BUDGET_ID=$(oci budgets budget budget create \
-  --compartment-id "$TENANCY_ID" --amount 5 --reset-period MONTHLY \
+  --compartment-id "$TENANCY_ID" --amount 50 --reset-period MONTHLY \
   --target-type COMPARTMENT --targets "[\"$COMPARTMENT_ID\"]" \
   --display-name oke-course-budget --query 'data.id' --raw-output)
 oci budgets budget alert-rule create --budget-id "$BUDGET_ID" \
@@ -126,6 +193,14 @@ oci budgets budget alert-rule create --budget-id "$BUDGET_ID" \
 If a new compartment is not visible at once, wait a minute and try again.
 
 ## 0.7 The clean-up routine
+
+On a paid account this is the most important habit in the course. Three nodes, a cluster fee, a load balancer and a few volumes keep costing money all night.
+
+| You want to | Do this |
+|---|---|
+| Stop for an hour | Nothing |
+| Stop until tomorrow | Scale node pools to 0. The control plane, load balancers and volumes still cost money |
+| Stop for days | Delete everything, then rebuild with Lab 4B or the Terraform in Module 15 |
 
 Do this in order. Deleting the cluster first leaves load balancers and volumes behind, and they keep costing money.
 

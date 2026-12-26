@@ -32,6 +32,25 @@ Linux provides the building blocks:
 - **cgroups** limit what a process can *use* (CPU, memory). OKE worker images on recent Kubernetes versions use cgroups v2.
 - **Union filesystems** (such as overlayfs) stack read-only image layers under one writable layer.
 
+### How isolation really works
+
+When you start a container, the kernel does not create anything called a "container". It starts a normal process and applies several kernel features to it.
+
+| Namespace | What the process sees as its own |
+|---|---|
+| `pid` | Process list. The main process is PID 1 inside, and an ordinary number on the host |
+| `net` | Interfaces, IP address, ports and routes |
+| `mnt` | Mounted file systems |
+| `uts` | Host name |
+| `ipc` | Shared memory and message queues |
+| `user` | User IDs. Root inside can be a normal user outside |
+
+A Kubernetes **pod** is a direct use of this idea: its containers share one `net` namespace, so they reach each other on `localhost` and cannot use the same port.
+
+**cgroups** give you the two limits you use every day in Kubernetes. A CPU limit is a *quota*: when the process has used its share of a time slice, it waits. A memory limit is a *wall*: when the process passes it, the kernel kills a process in the group. This is why too much CPU makes an application slow, and too much memory makes it restart.
+
+**Security follows from this design.** All containers on a host use one kernel, so a kernel bug can affect all of them. For stronger separation, run different tenants on different nodes, or use OKE virtual nodes, which isolate each pod with a hypervisor.
+
 ## 1.2 Docker components
 
 ```mermaid
@@ -52,6 +71,68 @@ flowchart LR
 | Volume | Storage that outlives a container |
 
 > **OKE does not run Docker.** Kubernetes worker nodes use CRI-O as the container runtime. Images you build with Docker still work because both follow the Open Container Initiative (OCI) image standard. In that sentence "OCI" means the *Open Container Initiative*, not Oracle Cloud Infrastructure. On a worker node you debug with `crictl`, not `docker`.
+
+### What each layer does
+
+| Layer | Responsibility |
+|---|---|
+| `docker` CLI | Sends your command to the daemon as a REST request |
+| `dockerd` | API, image builds, networks, volumes |
+| `containerd` | Pulls images, manages snapshots and the container life cycle |
+| `runc` | Asks the kernel to create the namespaces and cgroups, starts the process, then exits |
+
+The Open Container Initiative defines three standards, and every tool in this course relies on them:
+
+| Standard | Defines | Result |
+|---|---|---|
+| Image specification | Layers, configuration and manifest | An image built by Docker runs on CRI-O |
+| Runtime specification | How to start a container from an unpacked image | `runc` can be replaced |
+| Distribution specification | The HTTP API of a registry | One `docker push` works for Docker Hub and OCIR |
+
+Kubernetes adds its own interface, the **Container Runtime Interface (CRI)**, between kubelet and the runtime. CRI-O implements it directly, without the Docker daemon.
+
+### Container life cycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> Created: docker create
+  Created --> Running: docker start
+  Running --> Paused: docker pause
+  Paused --> Running: docker unpause
+  Running --> Exited: process ends or docker stop
+  Exited --> Running: docker start
+  Exited --> [*]: docker rm
+```
+
+A container lives exactly as long as its main process, PID 1. `docker stop` sends `SIGTERM`, waits ten seconds by default, then sends `SIGKILL`. Kubernetes does the same with a default of 30 seconds. An application that ignores `SIGTERM` loses requests on every update.
+
+**The exit code tells you what happened:**
+
+| Code | Meaning |
+|---|---|
+| 0 | Finished normally |
+| 1 to 125 | The application reported an error |
+| 126, 127 | Command cannot be executed, or was not found |
+| 137 | Killed with `SIGKILL` (128 + 9). Often out of memory |
+| 143 | Stopped with `SIGTERM` (128 + 15) |
+
+### Networks and storage
+
+| Docker network | Behaviour |
+|---|---|
+| `bridge` (default) | Private network on the host. Publish ports with `-p` |
+| User-defined bridge | The same, plus containers find each other **by name** |
+| `host` | Uses the host's network directly |
+| `none` | No network |
+
+| Storage | Lives in | Use |
+|---|---|---|
+| Writable layer | The container | Temporary files only |
+| Named volume | Managed by Docker | Data that must survive |
+| Bind mount | A folder of your host | Source code during development |
+| `tmpfs` | Memory | Sensitive temporary files |
+
+Kubernetes has a matching idea for each one: pod network, Services with DNS names, `emptyDir`, persistent volumes and `hostPath`.
 
 ## 1.3 Lab 1A: Docker basic commands
 
@@ -87,6 +168,22 @@ docker rm -f t1
 
 This is why Kubernetes has persistent volumes ([Module 9](09-storage.md)).
 
+### Two containers, one network, one volume
+
+This is the smallest multi-tier application. It shows name resolution and persistence, which Kubernetes also gives you.
+
+```bash
+docker network create shop
+docker volume create redis-data
+docker run -d --name cache --network shop -v redis-data:/data redis:7-alpine redis-server --appendonly yes
+docker run --rm --network shop redis:7-alpine redis-cli -h cache set course oke
+docker rm -f cache
+docker run -d --name cache --network shop -v redis-data:/data redis:7-alpine redis-server --appendonly yes
+sleep 2; docker run --rm --network shop redis:7-alpine redis-cli -h cache get course    # still "oke"
+docker run --rm --memory 64m --cpus 0.5 redis:7-alpine cat /sys/fs/cgroup/memory.max    # the memory limit in bytes
+docker rm -f cache; docker network rm shop; docker volume rm redis-data
+```
+
 ## 1.4 Working with images
 
 Each filesystem-changing instruction in a Dockerfile makes a layer. Layers are cached, so **put things that change rarely first**.
@@ -102,6 +199,44 @@ Each filesystem-changing instruction in a Dockerfile makes a layer. Layers are c
 | `USER` | User the process runs as |
 | `ENTRYPOINT` | The program to run |
 | `CMD` | Default arguments, or the default command |
+
+### What is inside an image
+
+| Part | Content |
+|---|---|
+| **Layer** | A compressed archive of file changes. Read-only, shared between images |
+| **Config** | Environment, command, user, architecture and the list of layers |
+| **Manifest** | Points to one config and its layers, by digest |
+| **Index** (manifest list) | Points to several manifests, one for each CPU architecture |
+
+When a node pulls `app:1.0`, it first reads the index, chooses the manifest for its own architecture, and downloads only the layers it does not have yet. This explains three things you will see in practice: the second image from the same base pulls fast, one tag works on x86 and Arm, and a missing architecture gives an error although the tag exists.
+
+**Copy-on-write.** All containers from one image share the read-only layers. When a process changes a file, the file is first copied up into the container's own writable layer. This is slow for heavy writing, which is another reason to put databases on volumes.
+
+### Tag and digest
+
+| | Tag | Digest |
+|---|---|---|
+| Looks like | `app:1.0` | `app@sha256:9f2c...` |
+| Chosen by | You | Calculated from the content |
+| Can change | Yes. Someone can push other content to the same tag | Never |
+| Use for | People, releases | Production deployments, signatures |
+
+### ENTRYPOINT and CMD
+
+| Dockerfile | `docker run image` runs | `docker run image x` runs |
+|---|---|---|
+| `CMD ["a","b"]` | `a b` | `x` |
+| `ENTRYPOINT ["a"]` | `a` | `a x` |
+| `ENTRYPOINT ["a"]` and `CMD ["b"]` | `a b` | `a x` |
+
+In Kubernetes, `command` replaces `ENTRYPOINT` and `args` replaces `CMD`.
+
+Use the **exec form** with brackets. The shell form (`CMD python app.py`) starts `/bin/sh` as PID 1. The shell does not pass `SIGTERM` to your application, so it is always killed hard.
+
+### How the build cache decides
+
+For each instruction, the builder looks for an existing layer with the same parent and the same input. For `COPY` the input is the content of the files. For `RUN` it is only the **text** of the command, so `RUN apt-get update` can reuse a very old result. Once one step misses the cache, every later step runs again. That is why the order matters, and why `apt-get update && apt-get install` belong in one instruction.
 
 ## 1.5 Lab 1B: Build the course application
 

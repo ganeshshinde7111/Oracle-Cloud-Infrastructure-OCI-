@@ -1,6 +1,6 @@
 # Module 9: Storage
 
-**Level:** Intermediate · **Cost:** Two 50 GB volumes fit beside two 50 GB boot volumes in Always Free. File Storage and high-performance volumes are paid · **MyLearn module covered:** 9
+**Level:** Intermediate · **Cost:** Volumes and file systems are billed by size, performance and time. On the free profile, two 50 GB volumes fit beside two 50 GB boot volumes · **MyLearn module covered:** 9
 
 Previous: [Module 8: Deployments and load balancing](08-deployments-and-load-balancing.md) · [Course home](README.md) · Next: [Module 10: Administration and scaling](10-administration-and-scaling.md)
 
@@ -21,6 +21,42 @@ Previous: [Module 8: Deployments and load balancing](08-deployments-and-load-bal
 | Minimum size | **50 GB** | Grows with use | Large | None |
 | Location | One availability domain | One availability domain | One availability domain | Regional |
 | Virtual nodes | No | Yes | No | Yes, by SDK |
+
+### The objects, and how they work together
+
+| Object | Meaning | Written by |
+|---|---|---|
+| **StorageClass** | A recipe: which driver, which performance, which key | Platform team |
+| **PersistentVolumeClaim (PVC)** | "I need 50 GB of this class" | Application team |
+| **PersistentVolume (PV)** | The real disk or file system in Kubernetes | The driver, or an administrator |
+
+*Dynamic* provisioning creates the disk when a claim appears. *Static* provisioning describes a disk that already exists.
+
+**What the Container Storage Interface (CSI) driver does.** The controller part runs in the control plane that Oracle manages. It calls the OCI API to create, attach, expand and snapshot volumes. The node part runs as the DaemonSet `csi-oci-node` on your nodes. It formats and mounts them.
+
+```mermaid
+sequenceDiagram
+  participant P as PVC and pod
+  participant S as Scheduler
+  participant C as CSI controller
+  participant N as CSI node driver
+  P->>S: Pod needs the claim
+  S->>C: Node chosen, in AD 2
+  C->>C: Create volume in AD 2, attach to node
+  C->>N: Volume is attached
+  N->>N: Format, mount, start the pod
+```
+
+**Access modes**
+
+| Mode | Meaning | Block Volume | File Storage |
+|---|---|---|---|
+| `ReadWriteOnce` | One **node** | Yes | Yes |
+| `ReadWriteOncePod` | One **pod** | Yes | Yes |
+| `ReadOnlyMany` | Many nodes read | No | Yes |
+| `ReadWriteMany` | Many nodes write | Only raw block, see 9.4 | Yes |
+
+**Life cycle.** A claim is `Pending`, then `Bound`. When you delete it, the reclaim policy decides: `Delete` removes the disk, and `Retain` leaves a `Released` volume. In-tree and FlexVolume drivers from older courses are retired. Volumes made with them must be [migrated to CSI](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengcreatingpersistentvolumeclaim_topic-Provisioning_PVCs_on_BV-PV_Migrating-from-FlexVolume.htm).
 
 A block volume lives in **one availability domain**. The pod can run only on nodes in that domain. The default class uses `WaitForFirstConsumer`, so the volume is created where the pod is scheduled.
 
@@ -93,6 +129,38 @@ volumeClaimTemplates:
         requests: {storage: 50Gi}
 ```
 
+### Limits and permissions
+
+- A block volume is 50 GB to 32 TB. A smaller request is rounded up.
+- The driver allows **32 volumes per node**. From Kubernetes 1.34 you can change this number with the node label `oci.oraclecloud.com/volume-attachment-limit-override`. This does not change the OCI limit of the shape.
+- The cluster creates volumes in its own compartment. If nodes and cluster are in **different** compartments, the cluster needs an extra policy that lets `any-user` `manage volumes` and `manage volume-attachments` where `request.principal.type = 'cluster'`.
+- Volumes receive the cluster's *initial block volume tags*, so you can report cost per team.
+
+**Attach a volume that already exists** (static provisioning), for example after a restore:
+
+```yaml
+# bv-static.yaml
+apiVersion: v1
+kind: PersistentVolume
+metadata: {name: legacy-data}
+spec:
+  capacity: {storage: 50Gi}
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: oci-bv
+  csi:
+    driver: blockvolume.csi.oraclecloud.com
+    volumeHandle: "<volume-ocid>"
+    fsType: ext4
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - {key: topology.kubernetes.io/zone, operator: In, values: ["<short-ad-name>"]}
+```
+
+The `nodeAffinity` part tells the scheduler in which availability domain the volume is. Then create a claim with `volumeName: legacy-data`.
+
 ## 9.3 Lab 9B: Expand a volume
 
 Growing is online. Shrinking is impossible.
@@ -104,6 +172,10 @@ kubectl -n storage exec deploy/writer -- df -h /data      # can take a few minut
 ```
 
 This needs `allowVolumeExpansion: true` in the storage class, which `oci-bv` has. Take a backup first in production.
+
+**What happens inside:** the driver first makes the OCI volume bigger, then grows the file system on the node. The claim shows the condition `FileSystemResizePending` between these steps. If no pod uses the volume, the second step waits for the next pod.
+
+For a StatefulSet, change every claim, for example `data-mysql-0`. The `volumeClaimTemplates` field itself cannot be changed.
 
 ## 9.4 Lab 9C: Performance, file system and retention
 
@@ -130,7 +202,41 @@ allowVolumeExpansion: true
 | `kms-key-id` | Your own Vault key ([Module 14](14-security-images-encryption.md)) |
 | `reclaimPolicy` | `Delete` (default) removes the volume with the PVC. `Retain` keeps it |
 
-Performance also depends on volume size and on the node's shape. Ultra High Performance needs a shape that supports multipath, and extra setup described in the docs. Measure it yourself with `fio`:
+### Performance levels
+
+| Level | `vpusPerGB` | IOPS per GB | Maximum IOPS per volume | Use |
+|---|---|---|---|---|
+| Lower Cost | 0 | 2 | 3,000 | Backups, logs, large sequential reads |
+| Balanced | 10 | 60 | 25,000 | Default for most applications |
+| Higher Performance | 20 | 75 | 50,000 | Databases |
+| Ultra High Performance | 30 to 120 | 90 to 225 | 75,000 to 300,000 | Very busy databases |
+
+IOPS grow with size, so a 50 GB Balanced volume gives only 3,000 IOPS. Sometimes a **larger** volume is the cheapest way to more speed. The shape is a second limit: network bandwidth depends on the number of OCPUs.
+
+You cannot change `vpusPerGB` in an existing StorageClass. Create another class. The performance of an existing volume can be changed in the Block Volume service.
+
+### File system types
+
+| Type | Choose when |
+|---|---|
+| `ext4` | Default. Good for general use and many small files |
+| `xfs` | Large files and many parallel writers, for example databases and media |
+| `ext3` | Only for old software |
+
+The type is set when the volume is first formatted. To change it, create a new volume and copy the data.
+
+### Attachment types
+
+| Type | Meaning |
+|---|---|
+| `paravirtualized` | Simple, for virtual machines. Needed for in-transit encryption |
+| `iscsi` | Default. More direct, and used for the highest performance |
+
+### Raw block volumes
+
+With `volumeMode: Block`, a pod gets the disk as a device, without a file system. Some databases and clustered file systems want this. A raw volume can be used with `ReadWriteMany` by several nodes, but **your software** must coordinate the writes. It does not work with Ultra High Performance.
+
+Performance also depends on volume size and on the node's shape. Measure it yourself with `fio`:
 
 ```bash
 kubectl -n storage run fio --image=docker.io/library/alpine:3.22 --restart=Never -- sleep 3600
@@ -141,6 +247,89 @@ kubectl -n storage delete pod fio
 That example tests the boot volume. Mount a PVC and point `--filename` at it to compare storage classes.
 
 > With `Retain`, deleting the PVC leaves a `Released` PV and a volume you still pay for. Delete it with `oci bv volume delete`.
+
+### Lab 9C, part 2: Ultra High Performance (paid)
+
+This level needs a *multipath* attachment: several network paths to one volume. You need a suitable shape, the Block Volume Management plugin of the Oracle Cloud Agent, and permission for the nodes.
+
+**1. Check the shape.** Flexible shapes such as E4, E5, E6 and A1 need **16 OCPUs or more**. For others, look for *Yes* in the column *Supports Ultra High Performance* in [Oracle's performance table](https://docs.oracle.com/en-us/iaas/Content/Block/Concepts/blockvolumeperformance.htm).
+
+**2. Let the nodes manage their own plugin:**
+
+```bash
+oci iam dynamic-group create -c "$TENANCY_ID" --name oke-uhp-nodes --description "UHP nodes" \
+  --matching-rule "ALL {instance.compartment.id = '$COMPARTMENT_ID'}"
+oci iam policy create -c "$COMPARTMENT_ID" --name oke-uhp --description "Block Volume Management plugin" --statements \
+  '["Allow dynamic-group oke-uhp-nodes to use instances in compartment oke-course","Allow dynamic-group oke-uhp-nodes to use volume-attachments in compartment oke-course"]'
+```
+
+**3. Create a node pool that turns on the plugin at boot:**
+
+```bash
+cat > uhp-init.sh <<'INIT'
+#!/bin/bash
+curl --fail -H "Authorization: Bearer Oracle" -L0 \
+  http://169.254.169.254/opc/v2/instance/metadata/oke_init_script | base64 --decode >/var/run/oke-init.sh
+bash /var/run/oke-init.sh
+yum install -y python36-oci-cli
+ID=$(curl -s -H "Authorization: Bearer Oracle" -L http://169.254.169.254/opc/v2/instance/id)
+oci compute instance update --instance-id "$ID" --force --auth instance_principal --agent-config \
+  '{"is-agent-disabled": false, "plugins-config": [{"name": "Block Volume Management", "desiredState": "ENABLED"}]}'
+INIT
+AD=$(oci iam availability-domain list -c "$TENANCY_ID" --query 'data[0].name' --raw-output)
+oci ce node-pool create -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name pool-uhp \
+  --kubernetes-version "$K8S_VERSION" --node-shape VM.Standard.E5.Flex --node-shape-config '{"ocpus":16,"memoryInGBs":64}' \
+  --node-image-id "$(oke_image "$K8S_VERSION" amd64)" --size 1 \
+  --placement-configs "[{\"availabilityDomain\":\"$AD\",\"subnetId\":\"$WRK_SUBNET\"}]" \
+  --cni-type OCI_VCN_IP_NATIVE --pod-subnet-ids "[\"$POD_SUBNET\"]" --max-pods-per-node 31 \
+  --initial-node-labels '[{"key":"uhp","value":"supported"}]' \
+  --node-metadata "{\"user_data\":\"$(base64 -w0 uhp-init.sh)\"}" \
+  --wait-for-state SUCCEEDED --wait-for-state FAILED
+```
+
+**4. Use it.** The node selector keeps the pod on suitable nodes:
+
+```yaml
+# uhp.yaml
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: oci-uhp}
+provisioner: blockvolume.csi.oraclecloud.com
+parameters: {vpusPerGB: "30", attachment-type: "iscsi"}
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: uhp, namespace: storage}
+spec:
+  storageClassName: oci-uhp
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 100Gi}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: uhp-fio, namespace: storage}
+spec:
+  restartPolicy: Never
+  nodeSelector: {uhp: supported}
+  containers:
+    - name: fio
+      image: docker.io/library/alpine:3.22
+      command: ["sh", "-c", "apk add -q fio && fio --name=t --size=10g --rw=randread --bs=4k --iodepth=64 --numjobs=4 --direct=1 --ioengine=libaio --runtime=60 --time_based --group_reporting --filename=/data/t"]
+      volumeMounts: [{name: d, mountPath: /data}]
+  volumes:
+    - name: d
+      persistentVolumeClaim: {claimName: uhp}
+```
+
+```bash
+kubectl apply -f uhp.yaml && kubectl -n storage logs -f uhp-fio
+```
+
+In the Console, open the instance, then **Attached block volumes**, and check that *Multipath* says *Yes*. Compare the IOPS with a volume of class `oci-bv` and the same size. Then delete the pod, the claim and the node pool `pool-uhp`.
 
 ## 9.5 Lab 9D: Snapshots, restore and clone
 
@@ -192,6 +381,15 @@ kubectl -n storage get volumesnapshot -w         # wait for READYTOUSE true
 kubectl apply -f restore.yaml                    # stays Pending until a pod uses it
 ```
 
+| Rule | Detail |
+|---|---|
+| `backupType` | `full` or `incremental` |
+| Restore | Always into a **new** claim. You cannot overwrite an existing volume |
+| Size | The new claim must be as large as the source, or larger |
+| Place | A backup is regional, so a restored volume can be in another availability domain. This is how you **move** a volume between domains |
+| Clone | Fast copy in the **same** availability domain. No backup is created |
+| Existing backups | Make a static `VolumeSnapshotContent` with the backup's OCID, then restore from it |
+
 To **clone** without a snapshot, use `dataSource: {kind: PersistentVolumeClaim, name: data}`.
 
 A snapshot is crash-consistent. For databases, also use the database's own backup tool, and copy backups to another region.
@@ -199,6 +397,14 @@ A snapshot is crash-consistent. For databases, also use the database's own backu
 ## 9.6 Lab 9E: File Storage, new file system
 
 FSS uses a **mount target**, which is an NFS endpoint in your subnet.
+
+| Term | Meaning |
+|---|---|
+| **File system** | The data. It has no fixed size, and you pay for what you store |
+| **Mount target** | The network address of the service, in one of your subnets |
+| **Export** | Connects a file system to a mount target under a path, with access options |
+
+`ReadWriteMany` means that pods on different nodes read and write the same files at the same time. Small files over a network are slower than on a block volume, so do not put a database here.
 
 **1. Policy** for the cluster to create file systems:
 
@@ -216,7 +422,31 @@ Tighten this in production by adding `request.principal.id = '<cluster-ocid>'`.
 | Ingress from workers | TCP 111, 2048-2050 and UDP 111, 2048 |
 | In-transit encryption | TCP 2051 |
 
-Workers need matching egress. The simplest lab setup puts the mount target in the worker subnet, and adds rules to `sl-workers` that allow these ports from and to `10.0.1.0/24`.
+Workers need matching egress.
+
+**Create this network.** A separate subnet for mount targets keeps the rules clear:
+
+```bash
+source ~/oke-course/env.sh; cd ~/oke-course
+r() { echo "{\"$1\":\"$2\",\"protocol\":\"$3\",\"isStateless\":false,\"$4\":{\"$5\":{\"min\":$6,\"max\":$7}}}"; }
+IN="[$(r source 10.0.1.0/24 6 tcpOptions destinationPortRange 111 111),$(r source 10.0.1.0/24 6 tcpOptions destinationPortRange 2048 2051)"
+IN="$IN,$(r source 10.0.1.0/24 17 udpOptions destinationPortRange 111 111),$(r source 10.0.1.0/24 17 udpOptions destinationPortRange 2048 2048)]"
+OUT="[$(r destination 10.0.1.0/24 6 tcpOptions sourcePortRange 111 111),$(r destination 10.0.1.0/24 6 tcpOptions sourcePortRange 2048 2051)"
+OUT="$OUT,$(r destination 10.0.1.0/24 17 udpOptions sourcePortRange 111 111)]"
+FSS_SL=$(oci network security-list create -c "$COMPARTMENT_ID" --vcn-id "$VCN_ID" --display-name sl-fss \
+  --ingress-security-rules "$IN" --egress-security-rules "$OUT" --query data.id --raw-output)
+FSS_SUBNET=$(oci network subnet create -c "$COMPARTMENT_ID" --vcn-id "$VCN_ID" --display-name fss --dns-label fss \
+  --cidr-block 10.0.5.0/24 --security-list-ids "[\"$FSS_SL\"]" --prohibit-public-ip-on-vnic true --query data.id --raw-output)
+echo "export FSS_SUBNET=$FSS_SUBNET" >> env.sh
+
+# Let the workers reach the mount targets
+SL_WRK=$(oci network security-list list -c "$COMPARTMENT_ID" --vcn-id "$VCN_ID" --display-name sl-workers --query 'data[0].id' --raw-output)
+oci network security-list get --security-list-id "$SL_WRK" | jq '.data["egress-security-rules"] | del(..|nulls) +
+  [{destination: "10.0.5.0/24", "destination-type": "CIDR_BLOCK", protocol: "all", "is-stateless": false}]' > wrk-out.json
+oci network security-list update --security-list-id "$SL_WRK" --egress-security-rules file://wrk-out.json --force
+```
+
+Nodes mount File Storage for the pods, so the rules use the **worker** subnet. Virtual nodes mount it from the pod subnet.
 
 **3. Storage class and PVC:**
 
@@ -229,7 +459,7 @@ metadata: {name: fss-dyn}
 provisioner: fss.csi.oraclecloud.com
 parameters:
   availabilityDomain: $AD_SHORT
-  mountTargetSubnetOcid: $WRK_SUBNET
+  mountTargetSubnetOcid: $FSS_SUBNET
   compartmentOcid: $COMPARTMENT_ID
   encryptInTransit: "false"
 ---
@@ -269,6 +499,21 @@ kubectl -n storage exec deploy/shared-writers -- sh -c 'sort /shared/log.txt | u
 
 Each storage class with `mountTargetSubnetOcid` creates a new mount target per file system. Mount targets have limits. For many PVCs, create one mount target and use `mountTargetOcid`.
 
+### Storage class parameters
+
+| Parameter | Meaning |
+|---|---|
+| `availabilityDomain` | Required. Where the file system is created |
+| `mountTargetSubnetOcid` **or** `mountTargetOcid` | Create a mount target, or use an existing one. Exactly one of them |
+| `compartmentOcid` | Compartment of the new resources |
+| `exportPath`, `exportOptions` | Path and access rules of the export |
+| `encryptInTransit` | `"true"` or `"false"` ([Lab 14G](14-security-images-encryption.md)) |
+| `kmsKeyOcid` | Your own key for data at rest |
+
+**What gets created and deleted.** Dynamic resources have names that start with `csi-fss-`. Do not change them in the Console. When you delete the claim, the file system is deleted **with all its data**. A mount target that the driver created is deleted too. Use `reclaimPolicy: Retain` for important data.
+
+**Permission denied inside the pod?** A new file system belongs to root. If your container runs as another user, set `fsGroup` in the pod's `securityContext`. For a big file system also set `fsGroupChangePolicy: OnRootMismatch`, or Kubernetes changes the owner of every file at each start.
+
 ## 9.7 Lab 9F: File Storage, existing file system
 
 Create the file system and export in the Console, then describe it with a static PV:
@@ -299,9 +544,44 @@ spec:
 
 The size is required by Kubernetes, but FSS does not enforce it.
 
-## 9.8 Lustre (reading)
+**When to choose static:** the file system existed before the cluster, several clusters share it, or its life must not depend on a Kubernetes object. Mount options such as `mountOptions: [nosuid]` can be added to the PV.
 
-OCI File Storage with Lustre gives very high throughput for AI and HPC. Dynamic provisioning needs Kubernetes 1.32 or later, and nodes need the Lustre client. The minimum size is large, so read the [guide](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengcreatingpersistentvolumeclaim_Provisioning_PVCs_on_Lustre.htm) instead of practising on a trial account.
+## 9.8 Lab 9G: Lustre (reading)
+
+OCI File Storage with Lustre gives very high throughput for AI and HPC. Dynamic provisioning needs Kubernetes 1.32 or later, and nodes need the Lustre client. The minimum size is large, so check the price first and follow the [guide](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengcreatingpersistentvolumeclaim_Provisioning_PVCs_on_Lustre.htm) if you need it.
+
+```yaml
+# lustre.yaml: large and expensive, read before you apply
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: lustre-dyn}
+provisioner: lustre.csi.oraclecloud.com
+parameters:
+  availabilityDomain: "<ad-name>"
+  subnetId: "<subnet-ocid>"
+  performanceTier: MBPS_PER_TB_250
+  setupLnet: "true"
+```
+
+| Point | Detail |
+|---|---|
+| Why it is fast | Files are split over many storage servers, and clients read from all of them in parallel |
+| Performance tier | Megabytes per second for each terabyte. Throughput grows with size |
+| Nodes | The Lustre client package must be installed: Oracle Linux 8 or Ubuntu 22.04, x86 only. Use a custom image or cloud-init |
+| Existing file system | Static PV, from Kubernetes 1.29 |
+| Not for | Virtual nodes, small files, general sharing. Use File Storage |
+
+## 9.9 Choosing storage: an architect's view
+
+| Requirement | Choice |
+|---|---|
+| Database in the cluster | Block volume, StatefulSet, Higher Performance, backups |
+| Production database | A managed database, not a pod |
+| Uploads shared by web servers | File Storage, or better, Object Storage by API |
+| Model weights and training data | Lustre, or Object Storage with a local cache |
+| Cache and scratch files | `emptyDir`, or local NVMe on DenseIO shapes |
+| Survive the loss of an availability domain | Replicate in the application. Block volumes and File Storage live in **one** domain |
+| Survive the loss of a region | Cross-region backup copies or replication, and a tested restore ([Module 16](16-architect-design.md)) |
 
 ## Common problems
 
@@ -339,7 +619,8 @@ OCI File Storage with Lustre gives very high throughput for AI and HPC. Dynamic 
 
 ```bash
 kubectl delete namespace storage
-kubectl delete sc fss-dyn oci-bv-fast-xfs --ignore-not-found
+kubectl delete sc fss-dyn oci-bv-fast-xfs oci-uhp --ignore-not-found
+# Delete the node pool pool-uhp if you created it
 kubectl get pv
 ```
 

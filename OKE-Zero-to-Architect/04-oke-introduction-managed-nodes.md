@@ -1,6 +1,6 @@
 # Module 4: Introduction to OKE and Managed Nodes
 
-**Level:** Beginner to intermediate · **Cost:** Fits Always Free if you follow the sizes shown · **MyLearn module covered:** 4
+**Level:** Beginner to intermediate · **Cost:** Paid with the `standard` profile. Fits Always Free with `LAB_PROFILE=free` · **MyLearn module covered:** 4
 
 Previous: [Module 3: Kubernetes basics](03-kubernetes-basics.md) · [Course home](README.md) · Next: [Module 5: Cluster access](05-cluster-access.md)
 
@@ -40,6 +40,51 @@ flowchart LR
 | Capacity | You | Oracle | You |
 | Applications, RBAC, images, data | You | You | You |
 
+### The control plane
+
+The control plane runs on instances in **Oracle's** tenancy, not in yours. You cannot log in to them, and you do not see them in your list of instances. Oracle runs several copies, spread over availability domains where the region has them, so that a control plane upgrade causes no downtime of the API.
+
+| Process | Job |
+|---|---|
+| `kube-apiserver` | The Kubernetes API, including the admission controllers that belong to the version |
+| `etcd` | Stores the cluster state |
+| `kube-scheduler` | Places pods |
+| `kube-controller-manager` | Standard Kubernetes controllers |
+| `cloud-controller-manager` | Oracle's controllers: nodes, load balancers, routes, and the storage drivers |
+
+### The API endpoint
+
+You reach the control plane through a **Kubernetes API endpoint** in a subnet of **your** VCN. Such a cluster is called *VCN-native*. The endpoint always has a private address. If its subnet is public, you can add a public address.
+
+> Do not confuse two terms. A **VCN-native cluster** has its API endpoint in your VCN. **VCN-native pod networking** gives pods addresses from your VCN. Every enhanced cluster is the first. The second is your choice.
+
+Very old clusters have an endpoint outside your VCN. They cannot become enhanced until they are [migrated](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengmigratingclusters.htm).
+
+### Node pools and the data plane
+
+Worker nodes form the **data plane**. Each runs `kubelet`, `kube-proxy`, a container runtime and the CNI plugin. A **node pool** is a group of nodes with the same configuration. A cluster can have many pools, and a pool can be empty.
+
+A pool is a promise about the *number* of nodes. If you terminate an instance yourself, OKE creates another one. Self-managed nodes belong to no pool, so nothing replaces them.
+
+### Work requests
+
+Creating a cluster or a pool takes minutes, so OKE answers at once and works in the background. The progress is a **work request** with the status *Accepted*, *In Progress*, *Succeeded*, *Failed*, *Canceling* or *Canceled*.
+
+- A resource can handle **one work request at a time**. A second change to the same pool fails with a conflict (`409`). Scripts must wait, which is what `--wait-for-state` does in the labs.
+- When something fails, the work request's log and error list contain the real reason. Always look there first.
+
+### Status values
+
+| Cluster | Node pool | Node |
+|---|---|---|
+| Creating | Creating | Creating |
+| Active | Active | Active |
+| Updating: the control plane version is changing | Needs attention: a node could not be drained or removed | Updating |
+| Failed: an unrecoverable error, for example a network conflict | Deleted | Inactive: the instance is stopped or down for maintenance |
+| Deleting, Deleted | | Deleting, Deleted |
+
+A cluster can be *Active* while all its nodes are broken. The status describes the control plane only.
+
 ## 4.2 Basic and enhanced clusters
 
 | | Basic | Enhanced |
@@ -55,9 +100,25 @@ flowchart LR
 | Availability commitment | Service level objective | Financially backed SLA |
 | Cluster fee | None | Hourly |
 
+### What each enhanced feature gives you
+
+| Feature | Why it matters |
+|---|---|
+| **Virtual nodes** | Run pods without managing nodes ([Module 6](06-virtual-nodes.md)) |
+| **Self-managed nodes** | Bring special instances, for example for RDMA ([Module 7](07-self-managed-nodes.md)) |
+| **Add-on management** | Oracle installs and updates components, or you pin a version. On a basic cluster the essential add-ons exist too, but you must update them yourself |
+| **Workload identity** | Gives one application an OCI permission. On a basic cluster you must use instance principals, which give the permission to every pod on the node |
+| **Node cycling** | Automatic cordon, drain and replacement for updates and upgrades ([Module 11](11-upgrades.md)) |
+| **OIDC discovery** | Pods can sign in to other clouds and systems without stored keys |
+| **Compute clusters for managed pools** | RDMA networking with normal node pool operations |
+| **Container Security Config** in Cloud Guard | Finds risky settings in the cluster |
+| **SLA** | Oracle pays credits if the API is not available as promised. A basic cluster has only an objective |
+
+**Decision:** on a paid account, use enhanced for everything that is not a short test. The fee is small compared with the nodes, and you avoid a one-way upgrade later. A basic cluster is right for learning on a budget and for simple development clusters.
+
 You can upgrade basic to enhanced. **You cannot go back.** Use basic to learn cheaply, and enhanced for production.
 
-Create the enhanced cluster only when you reach the modules that need it (6, 7 and parts of 11 to 14), and delete it when you finish.
+On the free profile, create an enhanced cluster only for the modules that need it (6, 7 and parts of 8 and 10 to 14), and delete it when you finish.
 
 ## 4.3 Node types
 
@@ -69,6 +130,8 @@ Create the enhanced cluster only when you reach the modules that need it (6, 7 a
 
 One enhanced cluster can mix them.
 
+**Placement.** For each pool you list one or more *placement configurations*: an availability domain, a subnet, and optionally fault domains and a capacity type. OKE spreads nodes evenly over them. In a region with three domains, a pool of three nodes gets one in each.
+
 ### Images and shapes
 
 | Image type | Meaning |
@@ -78,6 +141,24 @@ One enhanced cluster can mix them.
 | Custom image | Your own, ideally built from an OKE image. Chosen with the CLI or API |
 
 From Kubernetes 1.35, nodes need cgroups v2. Ubuntu is documented separately and has extra steps.
+
+### Reading an image name
+
+```text
+Oracle-Linux-8.10-aarch64-2025.06.17-0-OKE-1.33.1-878
+└── platform image ─────────────────┘ └ OKE ┘└version┘└ build
+```
+
+- `aarch64` means Arm. No architecture in the name means x86.
+- `GPU` means that NVIDIA drivers are included.
+- The Kubernetes version in the image must be **the same** as the version of the node pool.
+- List all images with `oci ce node-pool-options get --node-pool-option-id all`.
+
+**Boot time.** With an OKE image, everything is already installed, so a node joins quickly. With a platform image, OKE downloads and installs Kubernetes at first boot, which is slower and needs a yum repository.
+
+**When to build a custom image:** company agents, hardening, or an urgent security patch before the next OKE image. Start an instance from an OKE image, change it, create an image, and give its OCID to the node pool. You must then rebuild it for every Kubernetes version. If a small cloud-init script can do the job, prefer the script.
+
+**Boot volumes** can be 50 GB to 32 TB. The operating system does not use the extra space until you grow the file system ([Module 10](10-administration-and-scaling.md)). Large container images and `emptyDir` data are stored here, so 100 GB or more is a sensible production size.
 
 | Shape family | Notes |
 |---|---|
@@ -121,6 +202,35 @@ Allow group oke-admins to manage public-ips in compartment oke-course
 Allow group oke-admins to inspect compartments in compartment oke-course
 ```
 
+### Why each statement is needed
+
+| Statement | Reason |
+|---|---|
+| `manage cluster-family` | Clusters, node pools and work requests |
+| `manage instance-family` | OKE creates instances **on your behalf** |
+| `manage virtual-network-family`, `use subnets`, `use vnics`, `use private-ips` | Attach nodes and the endpoint to your network |
+| `use network-security-groups` | Apply NSGs to nodes and the endpoint |
+| `manage public-ips` | Only if the endpoint has a public address |
+| `manage volume-family` | Boot volumes and block volumes |
+| `inspect compartments` | Choose a compartment in the Console |
+
+For **Quick Create**, the group must also create network resources: `manage` on `vcns`, `subnets`, `internet-gateways`, `nat-gateways`, `route-tables` and `security-lists`. The statement `manage virtual-network-family` above already includes these.
+
+### Smaller roles
+
+| Role | Statement |
+|---|---|
+| See that clusters exist | `inspect clusters` |
+| Use kubectl | `use clusters` |
+| Scale and change node pools | `use cluster-node-pools` |
+| Audit operations | `read cluster-work-requests` |
+
+**Three rules about OKE policies**
+
+1. A policy with a *network source* condition does not work for `kubectl`. Limit API access with NSGs or security lists instead.
+2. If the group is not in the default identity domain, write `'<domain>'/'<group>'`. A missing domain name is a very common mistake.
+3. Policies in a parent compartment also apply to its children. Create them as low in the tree as possible.
+
 People who only *use* a cluster need much less:
 
 ```text
@@ -149,7 +259,40 @@ Allow any-user to use network-security-groups in compartment <network-compartmen
 | Pods per node | `MIN((VNICs − 1) × 31, 256)` in the standard setup | Up to 110 |
 | Can the cluster's type change later? | No. Choose carefully | No |
 
-**Example:** a shape with 2 VNICs supports (2 − 1) × 31 = **31 pods**, including system pods. A small free-tier Arm node therefore fills up on pod count or CPU quickly.
+**Example:** a shape with 2 VNICs supports (2 − 1) × 31 = **31 pods**, including system pods. Flexible shapes get about one VNIC per OCPU, with a minimum of two, so a 2-OCPU node stops at 31 pods and a 4-OCPU node at 93. Size nodes by pod count as well as by CPU.
+
+### How VCN-native pod networking works
+
+Each node has a **primary VNIC** in the worker subnet, for its own traffic. For pods, OKE attaches one or more **secondary VNICs** in the *pod subnet* and reserves addresses on them in advance. When a pod starts, the CNI plugin gives it one of these addresses. No packet is wrapped, so pod traffic runs at normal VCN speed, and VCN flow logs show real pod addresses.
+
+| Property | Detail |
+|---|---|
+| Pod subnet | Must be **private** and **regional**, in the same VCN as the workers |
+| One or several | Each node pool has its own setting, so different pools can use different pod subnets and NSGs |
+| Address use | Reserved per node, whether pods exist or not. `--max-pods-per-node` lowers the number |
+| Pod address | Changes when the pod is recreated. Never put it in a firewall rule. Use the subnet or NSG |
+| Plugin updates | From version 2.3.0, OKE never replaces the plugin on running nodes. New nodes get the new version, so replacing nodes is the clean way to update it |
+
+**The formula explained.** One VNIC can carry 32 addresses, and one of them belongs to the VNIC itself. That leaves 31 for pods. One VNIC is the node's own. The result is `(VNICs − 1) × 31`, with a maximum of 256.
+
+| Shape | VNICs | Pods per node |
+|---|---|---|
+| E5.Flex or A1.Flex, 1 or 2 OCPUs | 2 | 31 |
+| E5.Flex or A1.Flex, 4 OCPUs | 4 | 93 |
+| E5.Flex or A1.Flex, 8 OCPUs | 8 | 217 |
+| 10 OCPUs or more | 10+ | 256 |
+
+Newer clusters can also define **secondary VNIC profiles** with an `ipCount` for each VNIC, up to 256 addresses per node in total. Two extra uses exist: *application resources* pin a pod to one VNIC, and *Multus* gives a pod several interfaces. You need these only for special network designs.
+
+### How flannel works
+
+Flannel gives each node its own small network, a `/25`, from the cluster's pod CIDR. When a pod talks to a pod on another node, flannel wraps the packet inside a normal packet between the two nodes. The VCN sees only node addresses.
+
+- The pod CIDR can be the same in many clusters, because it never leaves the cluster. This saves VCN addresses.
+- The default `/16` is enough for 512 nodes. Choose `/14` for 2,000 nodes and `/12` for 5,000. **You cannot change it later.**
+- When a pod calls something outside the cluster, the source address is the node's.
+
+### Choosing
 
 **Choose NPN** when pods must be reached directly, for virtual nodes, or for fine-grained network security. **Choose flannel** when VCN IP space is scarce or you want more pods on small shapes.
 
@@ -167,6 +310,19 @@ Plan these subnets. Regional subnets are recommended.
 | Bastion | Private | 10.0.3.0/24 | |
 | Pods (NPN only) | Private | 10.0.32.0/19 | One IP per pod, pre-allocated |
 
+### Address planning, worked example
+
+*Expected: 3 node pools, up to 20 nodes each, 31 pods per node, one extra node per pool during upgrades.*
+
+| Item | Calculation | Choose |
+|---|---|---|
+| Workers | 3 × 21 = 63 addresses | `/25` (126 usable), or `/24` for growth |
+| Pods | 63 × 31 = 1,953 addresses | `/20` (4,093 usable) for double growth |
+| API endpoint | 1 | `/29` |
+| Load balancers | Each load balancer uses more than one address | `/24` |
+
+OCI reserves three addresses in every subnet. Oracle's own advice is that a `/19` pod subnet is enough for most clusters, and `/16` for very large ones. If the pod subnet becomes full, you can extend it when the next range is free, or add a **second CIDR block** to it. New pods then use the new range.
+
 Kubernetes service CIDR (default `10.96.0.0/16`) must not overlap with the VCN, peered VCNs or on-premises ranges.
 
 ### Gateways
@@ -176,6 +332,17 @@ Kubernetes service CIDR (default `10.96.0.0/16`) must not overlap with the VCN, 
 | Internet gateway | Public subnets |
 | NAT gateway | Private nodes and pods calling the internet |
 | Service gateway | Private nodes and pods calling OCI services such as OCIR, without internet |
+
+**Route table rules**
+
+- A **public** subnet has a route to the internet gateway. Do not add a service gateway route to the same table, because replies can then take another path than requests and get lost.
+- A **private** subnet has a route to the service gateway for *All Services in Oracle Services Network*, and to the NAT gateway for `0.0.0.0/0` if internet access is needed.
+- A private load balancer subnet can have an empty table.
+- Keep DNS resolution on in the VCN, with the default *Internet and VCN Resolver*.
+
+**Public and private load balancers.** From Kubernetes 1.34, a cluster can have separate default subnets for public and for private load balancers. Without a default subnet, every `LoadBalancer` service must name its subnet in an annotation, or its creation fails.
+
+**IPv6.** From Kubernetes 1.29 a cluster can be created for IPv4 only, or for IPv4 and IPv6 together (dual stack). You decide this at creation, and the VCN and subnets must have IPv6 prefixes.
 
 ### Required rules (VCN-native example, from Oracle's docs)
 
@@ -204,21 +371,77 @@ Three ports to remember: **6443** (API), **12250** (node to control plane), **10
 
 Network security groups (NSGs) are recommended over security lists in production because rules follow the resource, not the whole subnet. The lab uses security lists to keep the commands short. [Module 15](15-terraform-cicd-gitops.md) uses NSGs.
 
+### Example layouts
+
+Oracle documents four typical networks. They differ only in what is public.
+
+| Example | Pod network | API endpoint | Workers | Load balancers | Use |
+|---|---|---|---|---|---|
+| 1 | Flannel | Public | Private | Public | Tests, small teams |
+| 2 | Flannel | Private | Private | Public | Production with few VCN addresses |
+| 3 | VCN-native | Public | Private | Public | These labs |
+| 4 | VCN-native | Private | Private | Public | **Recommended for production.** Access through a bastion, VPN or FastConnect |
+
+See the [full rule lists](https://docs.oracle.com/en-us/iaas/Content/ContEng/Concepts/contengnetworkconfigexample.htm) for each example.
+
+### Stateful or stateless rules, and path MTU
+
+The labs use **stateful** rules: the reply to an allowed connection is allowed automatically. The rule for **ICMP type 3, code 4** looks strange, but is important. It carries the message "packet too big". Without it, small requests work and large responses hang, which is very hard to find.
+
 ## 4.8 Lab 4A: Quick Create in the Console
 
 1. Developer Services > Containers & Artifacts > Kubernetes Clusters (OKE) > **Create cluster** > **Quick create**.
 2. Name `oke-quick`, compartment `oke-course`, the latest non-preview version.
 3. API endpoint: **Public** for this lab. Node type: **Managed**. Workers: **Private**.
-4. Shape `VM.Standard.A1.Flex`, **1 OCPU, 6 GB**, node count **2**.
+4. Shape `VM.Standard.E5.Flex`, **2 OCPUs, 16 GB**, node count **3**. (Free profile: `VM.Standard.A1.Flex`, 1 OCPU, 6 GB, 2 nodes.)
 5. Boot volume: 50 GB. Add your SSH public key under advanced options.
-6. On the review page, choose **Create a Basic cluster** to avoid the cluster fee.
+6. On the review page, keep the **enhanced** cluster. (Free profile: choose **Create a Basic cluster** to avoid the cluster fee.)
 7. Create, then watch the **Work requests** tab.
+
+### Every Quick Create field explained
+
+| Field | Meaning and advice |
+|---|---|
+| Name, compartment | The new network goes into the same compartment |
+| Kubernetes version | Take the newest. Versions ending in `.0` are previews |
+| API endpoint | *Private* creates a private endpoint subnet. *Public* also gives a public address |
+| Node type | Managed or virtual |
+| Worker nodes | Private is recommended. The load balancer subnet is always public |
+| Shape and image | Only shapes that your tenancy can use are shown. Keep the OKE image |
+| Node count | Spread over availability domains, or fault domains |
+| Boot volume | Size, in-transit encryption, and your own Vault key (AES only) |
+| Image verification | Allow only signed images ([Module 14](14-security-images-encryption.md)) |
+| SSH key | Without it you can never sign in to these nodes. It can be added later only for new nodes |
+| Kubernetes labels | Extra labels for scheduling |
+
+**Quick or Custom?**
+
+| | Quick Create | Custom Create |
+|---|---|---|
+| Network | New, with default rules | Existing, chosen by you |
+| Pod network | VCN-native | VCN-native or flannel |
+| Your own key for etcd | **No** | Yes |
+| Capacity type | On-demand only | All types |
+| Several node pools | Later | At creation |
+| NSGs, cloud-init, tags, service CIDR | No | Yes |
+| Use for | First look, demos | Everything else |
 
 Quick Create builds a VCN, subnets, gateways and rules for you. Open each one and compare it with section 4.7. When you have finished, you can keep this cluster for Module 5, or delete it and build Lab 4B. Trial and pay-as-you-go accounts can have only one basic cluster per region.
 
 ## 4.9 Lab 4B: Custom cluster with your own network (CLI)
 
 This lab builds everything explicitly. It is the best way to understand OKE networking. The Console equivalent is **Custom create**.
+
+### The same in the Console: Custom Create, page by page
+
+| Page | Important fields |
+|---|---|
+| **Cluster** | Name, version. Advanced: image verification, **etcd encryption key (only now, never later)**, add-ons, OIDC discovery, tags for the cluster, and initial tags for load balancers and block volumes |
+| **Network setup** | Network type (**cannot change later**), VCN, endpoint subnet, public address, endpoint NSGs, default load balancer subnets. Advanced: services CIDR, pods CIDR for flannel, ZPR attributes |
+| **Node pools** | Name, managed or virtual, version, shape, image, node count, placement with availability domain, subnet, fault domains and capacity type, pod subnet and pod NSGs. Advanced: cordon and drain settings, boot volume, cloud-init script, labels, SSH key, pods per node |
+| **Review** | Basic or enhanced. **Save as stack** creates Terraform code from your choices |
+
+Do the CLI lab first, then walk through these pages without pressing *Create*. You will recognise every field.
 
 ### Step 1: VCN and gateways
 
@@ -337,7 +560,7 @@ ENV
 ### Step 5: The cluster
 
 ```bash
-export CLUSTER_TYPE=BASIC_CLUSTER        # use ENHANCED_CLUSTER for modules 6 and 7
+echo "$LAB_PROFILE: $CLUSTER_TYPE"      # set in env.sh, Module 0
 oci ce cluster create --name oke-lab -c "$COMPARTMENT_ID" --vcn-id "$VCN_ID" \
   --kubernetes-version "$K8S_VERSION" --type "$CLUSTER_TYPE" \
   --endpoint-subnet-id "$API_SUBNET" --endpoint-public-ip-enabled true \
@@ -354,33 +577,32 @@ echo "export CLUSTER_ID=\"$CLUSTER_ID\"" >> ~/oke-course/env.sh
 ### Step 6: The node pool
 
 ```bash
-VER="${K8S_VERSION#v}"
-# Newest OKE image for Arm and this Kubernetes version
-IMG=$(oci ce node-pool-options get --node-pool-option-id "$CLUSTER_ID" \
-  --query "data.sources[?contains(\"source-name\",'aarch64') && contains(\"source-name\",'OKE-$VER')].\"image-id\" | [0]" --raw-output)
+# Newest OKE image for your node architecture and this Kubernetes version
+IMG=$(oke_image "$K8S_VERSION")
 echo "$IMG"     # must be an image OCID, not empty
 
 [ -f ~/.ssh/id_rsa.pub ] || ssh-keygen -t rsa -b 4096 -N '' -f ~/.ssh/id_rsa
-AD=$(oci iam availability-domain list -c "$TENANCY_ID" --query 'data[0].name' --raw-output)
+# One placement for every availability domain in the region
+PLACEMENT=$(oci iam availability-domain list -c "$TENANCY_ID" | \
+  jq -c --arg s "$WRK_SUBNET" '[.data[] | {availabilityDomain: .name, subnetId: $s}]')
 
-oci ce node-pool create --cluster-id "$CLUSTER_ID" -c "$COMPARTMENT_ID" --name pool-arm \
+oci ce node-pool create --cluster-id "$CLUSTER_ID" -c "$COMPARTMENT_ID" --name pool-main \
   --kubernetes-version "$K8S_VERSION" \
-  --node-shape VM.Standard.A1.Flex --node-shape-config '{"ocpus":1,"memoryInGBs":6}' \
+  --node-shape "$NODE_SHAPE" --node-shape-config "{\"ocpus\":$NODE_OCPUS,\"memoryInGBs\":$NODE_MEM}" \
   --node-source-details "{\"sourceType\":\"IMAGE\",\"imageId\":\"$IMG\",\"bootVolumeSizeInGBs\":50}" \
-  --size 2 --placement-configs "[{\"availabilityDomain\":\"$AD\",\"subnetId\":\"$WRK_SUBNET\"}]" \
+  --size "$NODE_COUNT" --placement-configs "$PLACEMENT" \
   --cni-type OCI_VCN_IP_NATIVE --pod-subnet-ids "[\"$POD_SUBNET\"]" --max-pods-per-node 31 \
-  --initial-node-labels '[{"key":"pool","value":"arm"}]' \
+  --initial-node-labels '[{"key":"pool","value":"main"}]' \
   --ssh-public-key "$(cat ~/.ssh/id_rsa.pub)" \
   --wait-for-state SUCCEEDED --wait-for-state FAILED
 
-export NODE_POOL_ID=$(oci ce node-pool list -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name pool-arm \
+export NODE_POOL_ID=$(oci ce node-pool list -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name pool-main \
   --query 'data[0].id' --raw-output)
 echo "export NODE_POOL_ID=\"$NODE_POOL_ID\"" >> ~/oke-course/env.sh
 ```
 
-For x86, change the shape to `VM.Standard.E4.Flex` and select images whose name does **not** contain `aarch64` or `GPU`.
 
-**High availability:** in a region with three availability domains, list one placement per domain. In a single-domain region, OKE spreads nodes across fault domains.
+**High availability:** the placement list spreads three nodes over three availability domains. In a region with one domain, OKE spreads them over fault domains.
 
 ### Step 7: Verify
 
@@ -394,11 +616,27 @@ kubectl get pods -o wide        # pod IPs come from 10.0.32.0/19
 kubectl delete deployment hello
 ```
 
+## 4.10 After creation: a production checklist
+
+The lab uses a public API endpoint so you can start quickly. For real workloads, compare with this list:
+
+| Item | Lab 4B | Production |
+|---|---|---|
+| Cluster type | Enhanced | Enhanced |
+| API endpoint | Public, limited to your address | Private, reached by bastion or VPN |
+| Rules | Security lists | NSGs, one for each role |
+| Node pools | One | A system pool with 3 nodes, and separate application pools |
+| Node size | 2 OCPUs, 16 GB | 4 to 16 OCPUs. Very small nodes waste capacity on system pods |
+| Boot volume | 50 GB | 100 GB or more, own key if required |
+| etcd key | Oracle | Your own, if your rules demand it. **Decide before creation** |
+| Access | Administrator | Groups with `use clusters` and RBAC |
+| Created by | Commands | Terraform ([Module 15](15-terraform-cicd-gitops.md)) |
+
 ## Common problems
 
 | Symptom | Likely cause |
 |---|---|
-| `Out of host capacity` | No free Arm capacity in that availability domain. Change the AD or retry |
+| `Out of host capacity` | No capacity for the shape in that availability domain. Remove that domain from the placement, use another shape, or retry |
 | Nodes stay `Creating`, then fail to register | Rules for 6443 or 12250 are missing, or there is no service gateway or NAT route |
 | Nodes are `NotReady` | The CNI cannot get IPs: pod subnet missing, full or blocked |
 | Node pool creation says the image is invalid | The image version or architecture does not match |

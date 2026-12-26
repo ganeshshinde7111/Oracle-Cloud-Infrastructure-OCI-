@@ -1,6 +1,6 @@
 # Module 8: Deploying Applications and Load Balancing
 
-**Level:** Intermediate to advanced · **Cost:** One 10 Mbps load balancer fits Always Free. The native ingress add-on lab needs an enhanced cluster. MySQL and GPU labs are paid · **MyLearn module covered:** 8
+**Level:** Intermediate to advanced · **Cost:** Load balancers are billed per hour and by bandwidth. MySQL and GPU labs are the most expensive in the course. One 10 Mbps load balancer fits Always Free · **MyLearn module covered:** 8
 
 Previous: [Module 7: Self-managed nodes](07-self-managed-nodes.md) · [Course home](README.md) · Next: [Module 9: Storage](09-storage.md)
 
@@ -113,6 +113,17 @@ kubectl -n shop port-forward svc/web 8080:80      # open http://localhost:8080
 
 **Think:** the web tier finds the database only by the name `mysql`. Delete the MySQL pod and see what is lost. That is why Module 9 matters.
 
+### Why the manifest looks like this
+
+| Choice | Reason |
+|---|---|
+| **StatefulSet** for MySQL | Stable name and its own volume |
+| **Headless Service** (`clusterIP: None`) for MySQL | DNS returns the pod's own address, because a database is not load balanced |
+| **Deployment** for WordPress | Its pods are interchangeable and can be scaled |
+| **Secret** for passwords | The same value is used by both tiers, and is not in the YAML |
+
+A normal three-tier design on OKE is: load balancer in a public subnet, application pods in a private pod subnet, database in a separate private subnet. Only the load balancer is public.
+
 ## 8.2 Lab 8B: Pull a private image from OCIR
 
 Kubernetes needs a registry secret, in the **same namespace** as the pod.
@@ -179,6 +190,19 @@ To avoid repeating `imagePullSecrets`, attach the secret to the service account:
 
 In production, use a dedicated OCI user that has only `read repos`, and rotate its token.
 
+### What happens when a node pulls an image
+
+The kubelet looks at `imagePullPolicy`. `IfNotPresent` uses an image that is already on the node. `Always` asks the registry every time, and is the default for the tag `latest`. For a private registry, it uses the secrets named in `imagePullSecrets`, then those of the service account.
+
+| Part of the secret | Value for OCIR |
+|---|---|
+| Server | `<region>.ocir.io` |
+| User name | `<namespace>/<user>`, or `<namespace>/<domain>/<user>` when the user is in an identity domain |
+| Password | An **auth token**, not the Console password |
+| Policy | The user's group needs `read repos` |
+
+A public repository needs no secret. A secret works only in its own namespace.
+
 ## 8.3 Lab 8C: Placement with labels
 
 OKE adds these labels to nodes:
@@ -192,6 +216,20 @@ OKE adds these labels to nodes:
 ```bash
 kubectl get nodes -L topology.kubernetes.io/zone,oci.oraclecloud.com/fault-domain
 ```
+
+> **The zone label has special cases.** Normally the value is the region and domain, such as `AP-MUMBAI-1-AD-1`. The older regions Phoenix and Ashburn use `PHX-AD-1` and `US-ASHBURN-AD-1`. Copy the value from your own nodes and do not guess it.
+
+### The scheduling tools compared
+
+| Tool | Says | Strength |
+|---|---|---|
+| `nodeSelector` | Only nodes with this label | Hard |
+| Node affinity | The same, with operators such as `In` and `NotIn` | Hard or preferred |
+| Pod affinity and anti-affinity | Near to, or away from, other pods | Hard or preferred |
+| Topology spread | Keep the numbers equal between domains | Hard or preferred |
+| Taint and toleration | The **node** refuses pods without permission | Hard |
+
+A toleration does not attract a pod. For a reserved pool you need both: a taint to keep others out, and a selector to bring the right pods in.
 
 **Use case 1, pin to a location:**
 
@@ -247,11 +285,26 @@ flowchart TD
 | Bandwidth | You set minimum and maximum | Scales automatically |
 | Client source IP | In a header, or proxy protocol | Can be preserved |
 
+### More differences
+
+| | LB | NLB |
+|---|---|---|
+| Works as | Proxy. It ends the client connection and opens a new one | Pass-through. Packets go on to the backend |
+| Protocols, in full | HTTP, HTTPS, HTTP/2, gRPC, TCP | TCP, UDP, ICMP |
+| Bandwidth range | 10 to 8,000 Mbps | No setting |
+| Policies | Round robin, least connections, IP hash | Hash of two, three or five values (IP, port, protocol) |
+| Session persistence | Cookies | Hash of the source |
+| Proxy protocol | Versions 1 and 2 | Version 2 |
+| Web application firewall | Yes | No |
+| Typical use | Web sites and APIs | Very high connection numbers, UDP, games, databases, TLS to the pod |
+
+Old **fixed shapes** (100Mbps, 400Mbps and so on) have reached end of life for new load balancers. Always use `flexible`.
+
 A single LB per service gets expensive. Ingress or Gateway API lets many applications share one.
 
 ## 8.5 Lab 8D: Service of type LoadBalancer
 
-**This service fits Always Free because of the two shape annotations.**
+The two shape annotations set the bandwidth range. `10` and `10` is the smallest and cheapest, and fits Always Free. For a real application use a low minimum and a higher maximum, for example `"10"` and `"400"`: you always pay for the minimum, and for extra bandwidth only when it is used.
 
 ```yaml
 # demo-lb.yaml
@@ -282,6 +335,20 @@ Open the load balancer in the Console and find its listener, backend set and hea
 
 **Never edit this load balancer in the Console.** The controller overwrites your change. Change the manifest instead.
 
+### Who creates what
+
+The **cloud controller manager** in the control plane watches services. For a `LoadBalancer` service it creates:
+
+| Object | From |
+|---|---|
+| Load balancer | Annotations: type, shape, subnet, NSGs |
+| Listener | One for each entry in `spec.ports` |
+| Backend set | One for each port, with a policy and health check |
+| Backends | The nodes, or the pods |
+| Security rules | According to the management mode |
+
+When you delete the service, all of this is deleted. If you delete the *cluster* first, the load balancer can stay behind and cost money.
+
 ### Common variations
 
 | Need | Annotation |
@@ -290,9 +357,46 @@ Open the load balancer in the Console and find its listener, backend set and hea
 | Choose the subnet | `service.beta.kubernetes.io/oci-load-balancer-subnet1: "<subnet-ocid>"` |
 | Attach NSGs to the LB | `oci.oraclecloud.com/oci-network-security-groups: "<nsg-ocid>"` |
 | Balancing policy | `oci.oraclecloud.com/loadbalancer-policy: "LEAST_CONNECTIONS"` |
-| Only some nodes as backends | `oci.oraclecloud.com/node-label-selector: "pool=arm"` |
+| Only some nodes as backends | `oci.oraclecloud.com/node-label-selector: "pool=main"` |
 | Idle timeout | `service.beta.kubernetes.io/oci-load-balancer-connection-idle-timeout: "300"` |
 | Who manages security rules | `oci.oraclecloud.com/security-rule-management-mode: "SL-All"`, `"SL-Frontend"`, `"NSG"` or `"None"` |
+| Stay with a fixed public address | `oci.oraclecloud.com/reserved-ips: "203.0.113.10"`. Create the reserved IP first |
+| Listener protocol | `service.beta.kubernetes.io/oci-load-balancer-backend-protocol: "HTTP"`. Also `TCP`, `HTTP2`, `GRPC` |
+| Health check values | `service.beta.kubernetes.io/oci-load-balancer-health-check-retries`, `-interval` and `-timeout`. Times are in milliseconds |
+| Client address in TCP mode | `service.beta.kubernetes.io/oci-load-balancer-connection-proxy-protocol-version: "2"`. The application must understand it |
+| Create in another compartment | `oci.oraclecloud.com/compartment-id: "<ocid>"` |
+| Tags for cost reports | `oci.oraclecloud.com/initial-freeform-tags-override: '{"team":"shop"}'` |
+| Zero trust packet routing | `oci.oraclecloud.com/security-attributes` |
+
+An NLB often uses its own prefix, `oci-network-load-balancer.oraclecloud.com/`. For example, a private NLB needs `oci-network-load-balancer.oraclecloud.com/internal: "true"`. The [annotation summary](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengcreatingloadbalancer_topic-Summaryofannotations.htm) lists all of them for both types.
+
+### Security rule management in detail
+
+| Mode | OKE writes rules | Your work |
+|---|---|---|
+| `SL-All` | In the security lists of the load balancer **and** node subnets | None. Terraform may undo the changes |
+| `SL-Frontend` | Only in the load balancer subnet's list | Node rules |
+| `NSG` | In a new front-end NSG, and in the back-end NSG that you name | Put the nodes into the back-end NSG |
+| `None` | Nothing | All rules |
+
+`NSG` mode needs a policy, because the **cluster** acts as the caller:
+
+```text
+Allow any-user to manage network-security-groups in compartment oke-course where all {request.principal.type='cluster', request.principal.compartment.id='<compartment-ocid>'}
+Allow any-user to manage vcns in compartment oke-course where all {request.principal.type='cluster', request.principal.compartment.id='<compartment-ocid>'}
+Allow any-user to manage virtual-network-family in compartment oke-course where all {request.principal.type='cluster', request.principal.compartment.id='<compartment-ocid>'}
+```
+
+### Sticky sessions
+
+An LB can keep a user on the same backend with a cookie. Use one of the two methods, never both:
+
+| Method | Annotation | Cookie from |
+|---|---|---|
+| Application cookie | `oci-load-balancer.oraclecloud.com/session-persistence-config: '{"cookieName":"APPSESS","disableFallback":true}'` | Your application |
+| Load balancer cookie | `oci-load-balancer.oraclecloud.com/lb-cookie-session-persistence-config` | The load balancer |
+
+Better design: keep sessions in a cache or database, so any pod can answer.
 
 `"NSG"` is the best choice for production. OKE then creates a front-end NSG, and with `oci.oraclecloud.com/oci-backend-network-security-group` it also manages the node side.
 
@@ -302,6 +406,44 @@ Open the load balancer in the Console and find its listener, backend set and hea
 |---|---|
 | `Cluster` (default) | Any node forwards to any pod. Even spread, but an extra hop and the source IP is lost |
 | `Local` | Only nodes with a ready pod receive traffic. Keeps the source IP with an NLB |
+
+### Pods as backends
+
+Normally traffic goes from the load balancer to a **node port**, and from there to a pod. That is an extra hop, and the load balancer checks the health of nodes, not of pods. With VCN-native networking and Kubernetes 1.30 or later, the load balancer can send traffic **directly to pods**:
+
+```yaml
+# demo-pods-lb.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-pods-lb
+  namespace: demo
+  annotations:
+    oci.oraclecloud.com/load-balancer-type: "lb"
+    oci.oraclecloud.com/security-rule-management-mode: "None"
+    service.beta.kubernetes.io/oci-load-balancer-shape: "flexible"
+    service.beta.kubernetes.io/oci-load-balancer-shape-flex-min: "10"
+    service.beta.kubernetes.io/oci-load-balancer-shape-flex-max: "100"
+    oci-load-balancer.oraclecloud.com/health-check: '{"protocol":"HTTP","port":8080,"urlPath":"/healthz","returnCode":200,"retries":2,"timeoutInMillis":5000}'
+spec:
+  type: LoadBalancer
+  allocateLoadBalancerNodePorts: false
+  selector: {app: demo}
+  ports: [{name: http, port: 80, targetPort: 8080}]
+```
+
+```bash
+kubectl apply -f demo-pods-lb.yaml
+kubectl -n demo get pods -o wide       # compare these addresses with the backends in the Console
+kubectl -n demo delete svc demo-pods-lb
+```
+
+| Rule | Detail |
+|---|---|
+| Rules | The load balancer subnet must reach the **pod** subnet on the container port. Security list management for back ends does not work here |
+| Size | At most 512 backends |
+| NLB | Use `oci-network-load-balancer.oraclecloud.com/health-check` |
+| Benefit | One hop less, even balancing, and exact health checks |
 
 ## 8.6 Lab 8E: TLS at the load balancer
 
@@ -319,9 +461,33 @@ curl -k "https://$LB_IP"
 
 From Kubernetes 1.37 the TLS secret must be in the same namespace as the service. `-k` is needed because the certificate is self-signed.
 
+### Three places to end TLS
+
+| Design | Client to LB | LB to pod | How |
+|---|---|---|---|
+| **Termination** | Encrypted | Plain, inside your VCN | The lab above |
+| **End to end** | Encrypted | Encrypted again | Also set `service.beta.kubernetes.io/oci-load-balancer-tls-backendset-secret` |
+| **Pass-through** | Encrypted | The same connection | NLB, or an LB with a TCP listener. The pod owns the certificate |
+
+**Certificates from the OCI Certificates service** renew without a Kubernetes secret. A ConfigMap connects ports to certificates, and the service refers to it:
+
+```yaml
+# fragment
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: lb-tls-mapping, namespace: demo}
+data:
+  "443": "[\"<certificate-ocid>\"]"
+# On the Service: oci-load-balancer.oraclecloud.com/tls-certificate-map: "lb-tls-mapping"
+```
+
+You cannot use this together with `oci-load-balancer-tls-secret`. Restrict old TLS versions with `oci.oraclecloud.com/oci-load-balancer-listener-ssl-config: '{"CipherSuiteName":"<suite>","Protocols":["TLSv1.2","TLSv1.3"]}'`.
+
+**Calls from inside the cluster.** By default, a pod that calls the load balancer's public address is sent directly to the backend pods, and never reaches the load balancer. If TLS ends at the load balancer, such a call fails. Set `oci.oraclecloud.com/ingress-ip-mode: "proxy"` to send it through the load balancer.
+
 ## 8.7 Lab 8F: Network load balancer
 
-Delete `demo-lb` first if you want to stay near the free limits.
+You can keep `demo-lb` and compare both. On the free profile, delete it first.
 
 ```yaml
 # demo-nlb.yaml
@@ -342,11 +508,30 @@ spec:
 
 For NLBs the security list mode is `None` by default, so rules are your job unless you set it. With `externalTrafficPolicy: Local` the client IP is preserved, so node rules must allow the **client's** address range on the NodePort range, not only the load balancer subnet.
 
+**Internal NLB:** `oci-network-load-balancer.oraclecloud.com/internal: "true"` with `oci-network-load-balancer.oraclecloud.com/subnet: "<private-subnet-ocid>"`. The clients' source address is preserved by default when `externalTrafficPolicy` is `Local`.
+
+**Compare in the lab:** open both services in a browser, scale `demo` to 1 replica, and look at the backend health in the Console. With `Local`, only the node that runs the pod is healthy. That is correct, not an error.
+
 ## 8.8 Lab 8G: OCI Native Ingress Controller
 
 The native ingress controller turns `Ingress` objects into an OCI Load Balancer, with listeners, routing policies and certificates. No proxy pods run in your cluster, and with VCN-native networking traffic goes directly to pod IPs.
 
 > **Do not start new work with ingress-nginx.** The Kubernetes project retired it in March 2026, and it gets no more security fixes. The MyLearn course and older blogs still use it. Use this controller or the Gateway API.
+
+### How Kubernetes objects become OCI resources
+
+| Kubernetes object | OCI result |
+|---|---|
+| `IngressClassParameters` | Settings of the load balancer: compartment, subnet, bandwidth, private or public |
+| `IngressClass` | **The load balancer itself.** Two classes give two load balancers |
+| `Ingress` rule with a host or path | A routing policy rule on the listener |
+| `Ingress` backend (service and port) | A backend set, filled with pod addresses |
+| `Ingress` `tls` entry | A certificate and an HTTPS listener |
+| `defaultBackend` | The target when no rule matches |
+
+**Differences from a proxy such as NGINX:** there are no controller pods in the data path, so you do not scale or patch a proxy. On the other side, you have only the features of the OCI Load Balancer. There is no way to add your own proxy configuration.
+
+**One Ingress per team, one load balancer for all.** Ingress objects from different namespaces that use the same `IngressClass` share the load balancer.
 
 **1. Policies.** The add-on can use workload identity (enhanced clusters):
 
@@ -390,7 +575,7 @@ kubectl -n native-ingress-controller-system get pods
 
 On a basic cluster, install the same controller from its [Helm chart](https://github.com/oracle/oci-native-ingress-controller) and use instance principals.
 
-**3. Class, parameters and Ingress.** Free the Always Free load balancer first with `kubectl -n demo delete svc demo-lb`.
+**3. Class, parameters and Ingress.** On the free profile, delete the first load balancer now with `kubectl -n demo delete svc demo-lb`.
 
 ```bash
 cat > ingress.yaml <<YAML
@@ -450,7 +635,40 @@ tls:
     secretName: demo-tls
 ```
 
-To use an existing OCI certificate, set the annotation `oci-native-ingress.oraclecloud.com/certificate-ocid`. For a web application firewall, set `oci-native-ingress.oraclecloud.com/waf-policy-ocid`.
+To use an existing OCI certificate, set the annotation `oci-native-ingress.oraclecloud.com/certificate-ocid` on the **Ingress**. For a web application firewall, set `oci-native-ingress.oraclecloud.com/waf-policy-ocid` on the **IngressClass**, because the firewall belongs to the load balancer.
+
+**Path and host routing.** One Ingress can send different paths to different services:
+
+```yaml
+# fragment
+rules:
+  - host: shop.example.com
+    http:
+      paths:
+        - {path: /api, pathType: Prefix, backend: {service: {name: api, port: {number: 80}}}}
+        - {path: /, pathType: Prefix, backend: {service: {name: web, port: {number: 80}}}}
+```
+
+`Exact` matches only the full path. `Prefix` matches whole path parts, so `/api` matches `/api/v1` but not `/apiv1`. The longest match wins.
+
+**Important annotations** (all start with `oci-native-ingress.oraclecloud.com/`):
+
+| On the **IngressClass** | Purpose |
+|---|---|
+| `id` | Use an existing load balancer |
+| `network-security-group-ids` | NSGs for the load balancer |
+| `waf-policy-ocid` | Web application firewall |
+| `delete-protection-enabled` | Prevent accidental deletion |
+| `defined-tags`, `freeform-tags` | Tags |
+
+| On the **Ingress** | Purpose |
+|---|---|
+| `protocol` | Backend protocol: `HTTP2`, `GRPC`, `TCP` |
+| `http-listener-port`, `https-listener-port` | Other ports than 80 and 443 |
+| `policy` | `ROUND_ROBIN`, `LEAST_CONNECTIONS`, `IP_HASH` |
+| `backend-tls-enabled` | Encrypt between load balancer and pods |
+| `healthcheck-protocol`, `-port`, `-path`, `-interval-milliseconds`, `-timeout-milliseconds`, `-retries` | Health check |
+| `session-persistence-config` | Sticky sessions |
 
 **5. Zero-downtime updates.** Label the namespace so a pod counts as ready only when the load balancer sees it as healthy:
 
@@ -535,53 +753,295 @@ for i in $(seq 20); do curl -s -H "Host: demo.example.com" "http://$GW_IP"; done
 
 About 10% of requests should reach version 2.0. Change the weights to complete a **canary release**. The Istio add-on also supports Gateway API, and adds service mesh features.
 
-## 8.10 Lab 8I: OCI Service Operator and MySQL (paid, reading for most learners)
+### Istio as an add-on
 
-The OCI Service Operator for Kubernetes (OSOK) creates OCI services from Kubernetes manifests. Version 2 is split into one bundle per service and is currently marked **preview**, so do not use it in production.
+Istio is a **service mesh**. It adds a proxy to the data path between services, which gives mutual TLS, retries, traffic shifting and detailed metrics without code changes. OKE offers it as an add-on for **managed nodes** on enhanced clusters.
 
-| Step | Action |
-|---|---|
-| 1 | Install the [Operator SDK](https://sdk.operatorframework.io/), then `operator-sdk olm install` |
-| 2 | Allow the operator to manage MySQL and use the subnet. See the [OSOK docs](https://github.com/oracle/oci-service-operator/tree/main/docs) |
-| 3 | Install the MySQL bundle with `operator-sdk run bundle <bundle-image>`. Copy the image name and version from the repository |
-| 4 | Create the admin secret with keys `username` and `password` |
-| 5 | Apply a `DbSystem` like this one |
-
-```yaml
-# mysql-dbsystem.yaml
-apiVersion: mysql.oracle.com/v1beta1
-kind: DbSystem
-metadata: {name: shop-db}
-spec:
-  compartmentId: ocid1.compartment.oc1..replace
-  shapeName: MySQL.2
-  subnetId: ocid1.subnet.oc1..replace-with-private-subnet
-  adminUsername: {secret: {secretName: admin-secret}}
-  adminPassword: {secret: {secretName: admin-secret}}
+```bash
+kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.2.0/standard-install.yaml   # skip if Envoy Gateway installed them
+cat > istio.json <<'JSON'
+{"addonName": "Istio", "configurations": [{"key": "enableIngressGateway", "value": "false"}]}
+JSON
+oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name Istio --from-json file://istio.json \
+  --wait-for-state SUCCEEDED --wait-for-state FAILED
+kubectl -n istio-system get pods
+kubectl label namespace demo istio-injection=enabled && kubectl -n demo rollout restart deploy
+kubectl -n demo get pods      # 2/2: application and proxy
+kubectl get gatewayclass      # "istio" can now be used in a Gateway
 ```
 
-The subnet must be private, and must allow TCP 3306 from the pod subnet. Point WordPress from Lab 8A at the new endpoint by changing `WORDPRESS_DB_HOST`.
+| | Envoy Gateway | Istio add-on |
+|---|---|---|
+| Traffic into the cluster | Yes | Yes |
+| Traffic between services | No | Yes: mutual TLS, policies, telemetry |
+| Cost | One proxy group | A proxy in every pod |
+| Choose when | You need modern ingress | You need encryption and control between services |
 
-**Architect view:** using a managed database, created with Terraform or OSOK, usually beats running a database in pods. You get backups, patching and high availability.
+Do not install the add-on next to your own Istio. Remove it with `oci ce cluster disable-addon --cluster-id "$CLUSTER_ID" --addon-name Istio --is-remove-existing-add-on true`, and remove the namespace label.
+
+## 8.10 Lab 8I: OCI Service Operator and MySQL DB System (paid)
+
+### What the operator does
+
+The **OCI Service Operator for Kubernetes (OSOK)** lets you create OCI services with `kubectl apply`. It uses the *operator pattern*: a custom resource describes what you want, and a controller calls the OCI API until reality matches.
+
+```mermaid
+flowchart LR
+  A["DbSystem manifest"] --> B["Kubernetes API"]
+  B --> C["OSOK controller pod"]
+  C -->|OCI API, with IAM policy| D["MySQL DB System<br/>in a private subnet"]
+  C -->|writes a Secret with endpoints| E["Application pod"]
+  E -->|TCP 3306| D
+```
+
+| Part | Role |
+|---|---|
+| Operator Lifecycle Manager (OLM) | Installs and upgrades operators in a cluster |
+| OSOK bundle | One package per OCI service. Version 2 has separate bundles, for example for MySQL |
+| `DbSystem` | The custom resource for a MySQL DB System |
+| Admin secret | User name and password that **you** choose for the new database |
+| Endpoint secret | Created by the operator when the database is active. It has the **same name as the `DbSystem`** |
+
+> The version 2 bundles are marked **preview**. Use them to learn, and use Terraform for production databases.
+
+**1. A private subnet for databases.** It accepts port 3306 only from the pod subnet:
+
+```bash
+source ~/oke-course/env.sh; cd ~/oke-course
+cat > db-in.json <<'JSON'
+[{"source": "10.0.32.0/19", "protocol": "6", "isStateless": false,
+  "tcpOptions": {"destinationPortRange": {"min": 3306, "max": 3306}}, "description": "MySQL from pods"},
+ {"source": "10.0.32.0/19", "protocol": "6", "isStateless": false,
+  "tcpOptions": {"destinationPortRange": {"min": 33060, "max": 33060}}, "description": "MySQL X from pods"}]
+JSON
+DB_SL=$(oci network security-list create -c "$COMPARTMENT_ID" --vcn-id "$VCN_ID" --display-name sl-db \
+  --ingress-security-rules file://db-in.json --egress-security-rules '[]' --query data.id --raw-output)
+DB_SUBNET=$(oci network subnet create -c "$COMPARTMENT_ID" --vcn-id "$VCN_ID" --display-name db --dns-label db \
+  --cidr-block 10.0.4.0/24 --security-list-ids "[\"$DB_SL\"]" --prohibit-public-ip-on-vnic true \
+  --query data.id --raw-output)
+echo "export DB_SUBNET=$DB_SUBNET" >> env.sh
+```
+
+The pod subnet from Lab 4B allows only certain outgoing ports, so add MySQL to the rules that it already has:
+
+```bash
+SL_POD=$(oci network security-list list -c "$COMPARTMENT_ID" --vcn-id "$VCN_ID" --display-name sl-pods --query 'data[0].id' --raw-output)
+oci network security-list get --security-list-id "$SL_POD" | jq '.data["egress-security-rules"] | del(..|nulls) +
+  [{destination: "10.0.4.0/24", "destination-type": "CIDR_BLOCK", protocol: "6", "is-stateless": false,
+    "tcp-options": {"destination-port-range": {min: 3306, max: 3306}}}]' > pod-out.json
+oci network security-list update --security-list-id "$SL_POD" --egress-security-rules file://pod-out.json --force
+```
+
+An update replaces the whole list, which is why the command reads the old rules first. With flannel, use the worker subnet instead of the pod subnet in both steps.
+
+**2. Permissions.** The operator uses the identity of the worker nodes (instance principal):
+
+```bash
+oci iam dynamic-group create -c "$TENANCY_ID" --name oke-osok-nodes --description "Nodes that run OSOK" \
+  --matching-rule "ALL {instance.compartment.id = '$COMPARTMENT_ID'}"
+cat > osok-policy.json <<'JSON'
+["Allow dynamic-group oke-osok-nodes to {SUBNET_READ, SUBNET_ATTACH, SUBNET_DETACH, VCN_READ, COMPARTMENT_INSPECT} in compartment oke-course",
+ "Allow dynamic-group oke-osok-nodes to manage mysql-family in compartment oke-course"]
+JSON
+oci iam policy create -c "$COMPARTMENT_ID" --name oke-osok-mysql --description "OSOK MySQL" \
+  --statements file://osok-policy.json
+```
+
+If you set defined tags on the database, also allow `use tag-namespaces in tenancy` in a policy of the root compartment. **Security note:** every pod on these nodes gets these rights. In a shared cluster, run the operator on its own node pool and match only that pool.
+
+**3. Install OLM and the MySQL bundle.** Install the [Operator SDK](https://sdk.operatorframework.io/docs/installation/) first:
+
+```bash
+operator-sdk olm install
+kubectl create namespace oci-service-operator-mysql-system
+operator-sdk run bundle ghcr.io/oracle/oci-service-operator-mysql-bundle:v2.1.0-alpha \
+  -n oci-service-operator-mysql-system --timeout 5m
+kubectl -n oci-service-operator-mysql-system get csv,pods
+kubectl get crd | grep mysql.oracle.com
+```
+
+Check the [release page](https://github.com/oracle/oci-service-operator) for the newest version. Upgrade later with `operator-sdk run bundle-upgrade <new-bundle-image>`.
+
+**4. Choose a shape and create the database:**
+
+```bash
+oci mysql shape list -c "$COMPARTMENT_ID" --is-supported-for '["DBSYSTEM"]' --query 'data[].name' --output table
+kubectl -n shop create secret generic admin-secret --from-literal=username=shopadmin \
+  --from-literal=password="$(openssl rand -base64 15 | tr -d '/+=')-Aa1"
+cat > mysql-dbsystem.yaml <<YAML
+apiVersion: mysql.oracle.com/v1beta1
+kind: DbSystem
+metadata: {name: shop-db, namespace: shop}
+spec:
+  compartmentId: "$COMPARTMENT_ID"
+  displayName: shop-db
+  shapeName: MySQL.2
+  subnetId: "$DB_SUBNET"
+  hostnameLabel: shopdb
+  dataStorageSizeInGBs: 50
+  isHighlyAvailable: false
+  adminUsername: {secret: {secretName: admin-secret}}
+  adminPassword: {secret: {secretName: admin-secret}}
+YAML
+kubectl apply -f mysql-dbsystem.yaml
+kubectl -n shop get dbsystem shop-db -w        # wait until it is active, then Ctrl+C
+```
+
+| Field | Meaning |
+|---|---|
+| `shapeName` | CPU and memory of the database |
+| `dataStorageSizeInGBs` | First size of the data volume. The log volume is added for you |
+| `isHighlyAvailable` | `true` creates three instances in different domains, with automatic failover. Use it for production |
+| `backupPolicy` | Automatic backups and point-in-time recovery |
+| `deletionPolicy` | Protection from deletion, and a final backup |
+| `nsgIds` | Network security groups for the endpoint |
+
+**5. Connect the application.** Read the endpoint, create a database user and point WordPress to it:
+
+```bash
+kubectl -n shop get secret shop-db -o json | jq -r '.data | map_values(@base64d)'
+DB_IP=$(kubectl -n shop get secret shop-db -o jsonpath='{.data.PrivateIPAddress}' | base64 -d)
+ADMIN_PW=$(kubectl -n shop get secret admin-secret -o jsonpath='{.data.password}' | base64 -d)
+APP_PW=$(kubectl -n shop get secret mysql-auth -o jsonpath='{.data.app}' | base64 -d)
+kubectl -n shop run mysql-client --rm -i --restart=Never --image=docker.io/library/mysql:8.4 \
+  --env="MYSQL_PWD=$ADMIN_PW" -- mysql -h "$DB_IP" -u shopadmin <<SQL
+CREATE DATABASE IF NOT EXISTS wordpress;
+CREATE USER IF NOT EXISTS 'wordpress'@'%' IDENTIFIED BY '$APP_PW-Aa1';
+GRANT ALL ON wordpress.* TO 'wordpress'@'%';
+SQL
+kubectl -n shop create secret generic mysql-auth-managed --from-literal=app="$APP_PW-Aa1"
+kubectl -n shop set env deploy/wordpress WORDPRESS_DB_HOST="$DB_IP"
+kubectl -n shop patch deploy wordpress --type=strategic -p '{"spec":{"template":{"spec":{"containers":[{"name":"wordpress","env":[{"name":"WORDPRESS_DB_PASSWORD","valueFrom":{"secretKeyRef":{"name":"mysql-auth-managed","key":"app"}}}]}]}}}}'
+kubectl -n shop rollout status deploy/wordpress
+```
+
+WordPress now uses the managed database. It starts empty, because no data was copied. In production use the `InternalFQDN` value, not the IP address.
+
+| Problem | Check |
+|---|---|
+| `DbSystem` shows an authorization error | Dynamic group, policy, and a few minutes for them to become active |
+| Rejected password | MySQL needs upper and lower case, a number and a special character |
+| `connection timed out` from the pod | The database subnet must allow 3306 from the pods' addresses, and the pod subnet must allow egress |
+| Logs | `kubectl -n oci-service-operator-mysql-system logs deploy/<controller-name>` |
+
+**6. Clean up.** Deleting the resource deletes the database:
+
+```bash
+kubectl -n shop delete dbsystem shop-db        # wait until it has gone in the Console too
+operator-sdk cleanup oci-service-operator-mysql -n oci-service-operator-mysql-system
+oci iam policy list -c "$COMPARTMENT_ID" --name oke-osok-mysql --query 'data[0].id' --raw-output | \
+  xargs -I{} oci iam policy delete --policy-id {} --force
+```
+
+### Database options for OKE applications
+
+| Option | Backups and patches | Best for |
+|---|---|---|
+| MySQL in a StatefulSet | You | Learning, tests |
+| MySQL DB System with OSOK | Oracle | Teams that want everything in Kubernetes manifests. Preview |
+| MySQL DB System with Terraform | Oracle | **Production** |
+| Autonomous AI Database, PostgreSQL | Oracle | Other engines, same idea |
+| Oracle Database Operator add-on | Depends on the target | Managing Oracle databases from Kubernetes |
+
+**Architect view:** keep the life cycle of the database separate from the cluster. If someone deletes the namespace, the data must survive.
 
 ## 8.11 Arm workloads
 
-- Use `VM.Standard.A1.Flex` nodes, and an `aarch64` OKE image.
-- Images must include `linux/arm64`. Check with `docker buildx imagetools inspect <image>`.
-- In a mixed cluster, use the standard label:
+Arm nodes (`A1`, `A2`, `A4` shapes) often give more work for the same money. One OCPU on A1 is one physical core and counts as one vCPU. On x86, one OCPU is two vCPUs. Compare price per real throughput, not per OCPU.
 
-```yaml
-# fragment
-nodeSelector:
-  kubernetes.io/arch: arm64
+**What you need**
+
+- An Arm shape and an `aarch64` OKE image. `oke_image "$K8S_VERSION" arm64` finds it.
+- Container images that include `linux/arm64`. Check with `docker buildx imagetools inspect <image>`.
+- Compiled dependencies for Arm. Python wheels, Java agents and closed-source tools are the usual problem.
+
+**Add an Arm pool to an x86 cluster:**
+
+```bash
+source ~/oke-course/env.sh
+AD=$(oci iam availability-domain list -c "$TENANCY_ID" --query 'data[0].name' --raw-output)
+oci ce node-pool create -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name pool-arm \
+  --kubernetes-version "$K8S_VERSION" --node-shape VM.Standard.A1.Flex \
+  --node-shape-config '{"ocpus":2,"memoryInGBs":12}' --node-image-id "$(oke_image "$K8S_VERSION" arm64)" \
+  --size 1 --placement-configs "[{\"availabilityDomain\":\"$AD\",\"subnetId\":\"$WRK_SUBNET\"}]" \
+  --cni-type OCI_VCN_IP_NATIVE --pod-subnet-ids "[\"$POD_SUBNET\"]" --max-pods-per-node 31 \
+  --initial-node-labels '[{"key":"pool","value":"arm"}]' \
+  --wait-for-state SUCCEEDED --wait-for-state FAILED
+kubectl get nodes -L kubernetes.io/arch,node.kubernetes.io/instance-type
 ```
 
-## 8.12 GPU workloads (paid)
+| Image contains | Scheduling |
+|---|---|
+| Both architectures | No rule needed. Kubernetes may place it anywhere |
+| Only x86 | `nodeSelector: {kubernetes.io/arch: amd64}` |
+| Only Arm | `nodeSelector: {kubernetes.io/arch: arm64}` |
 
-- Use a GPU shape with an OKE image whose name contains `GPU`. You cannot change a pool between GPU and non-GPU shapes.
-- GPU shapes have a service limit of zero in most new tenancies. Request an increase first.
-- Virtual nodes do not support GPUs.
-- The NVIDIA GPU plugin (an OKE add-on) advertises GPUs as `nvidia.com/gpu`.
+The scheduler does **not** check the architecture of an image. Without a rule, an x86-only image on an Arm node fails with `exec format error` or `no match for platform`.
+
+**Safe migration to Arm:** build multi-architecture images, taint the Arm pool, let one service tolerate the taint, compare latency and cost, then move the next one.
+
+## 8.12 Lab 8J: GPU workloads (paid)
+
+### How a pod gets a GPU
+
+1. The **GPU image** contains the driver and the CUDA library for the graphics card. Its name contains `GPU`.
+2. The **device plugin** runs on every GPU node and reports `nvidia.com/gpu: 8`, for example, as a resource of the node.
+3. A pod asks for `nvidia.com/gpu: 1` under `limits`. The scheduler looks for a node with a free GPU.
+4. The runtime makes the device and the host's CUDA library visible inside the container. Your image does not need the driver.
+
+A GPU cannot be over-committed, and a request must be a whole number. To share one card, use *Multi-Instance GPU* (hardware partitions, `migStrategy`) or time slicing with the NVIDIA GPU Operator.
+
+### Rules and limits
+
+| Rule | Detail |
+|---|---|
+| Node types | Managed and self-managed. **Not** virtual nodes |
+| Cluster | API endpoint in your VCN |
+| Shape change | A pool cannot change between GPU and non-GPU shapes |
+| Availability | Not in every region or domain. The service limit is zero in most new tenancies |
+| Image size | GPU images are large. Use a boot volume of at least 100 GB, and grow the file system |
+
+### GPU add-ons
+
+| Add-on | Use |
+|---|---|
+| `NvidiaGpuPlugin` | Device plugin only. Enough for most workloads |
+| NVIDIA GPU Operator | Complete set: plugin, monitoring exporter, MIG manager |
+| AMD GPU Plugin, AMD GPU Operator | The same for AMD Instinct shapes |
+| Node Feature Discovery | Labels nodes with their hardware features |
+| NVIDIA Network Operator | RDMA networking between nodes |
+| `GpuHealthMonitoring` | Finds failing cards on bare metal nodes |
+
+Use the plugin **or** the operator, not both. Oracle recommends choosing a fixed version of the GPU plugin, so that an automatic update does not interrupt running training jobs.
+
+### Create the pool
+
+```bash
+source ~/oke-course/env.sh
+oci limits value list -c "$TENANCY_ID" --service-name compute --all \
+  --query "data[?contains(name,'gpu') && value > \`0\`].{limit:name,ad:\"availability-domain\",value:value}" --output table
+export GPU_SHAPE=VM.GPU.A10.1      # one that your limits allow
+AD=$(oci iam availability-domain list -c "$TENANCY_ID" --query 'data[0].name' --raw-output)
+oci ce node-pool create -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name pool-gpu \
+  --kubernetes-version "$K8S_VERSION" --node-shape "$GPU_SHAPE" --node-image-id "$(oke_image "$K8S_VERSION" gpu)" \
+  --node-boot-volume-size-in-gbs 200 --size 1 \
+  --placement-configs "[{\"availabilityDomain\":\"$AD\",\"subnetId\":\"$WRK_SUBNET\"}]" \
+  --cni-type OCI_VCN_IP_NATIVE --pod-subnet-ids "[\"$POD_SUBNET\"]" --max-pods-per-node 31 \
+  --initial-node-labels '[{"key":"pool","value":"gpu"}]' \
+  --wait-for-state SUCCEEDED --wait-for-state FAILED
+kubectl get nodes -l pool=gpu -o custom-columns='NODE:.metadata.name,GPUS:.status.allocatable.nvidia\.com/gpu,TAINTS:.spec.taints[*].key'
+```
+
+If `GPUS` is empty, install the plugin on an enhanced cluster:
+
+```bash
+oci ce addon-option list --kubernetes-version "$K8S_VERSION" --addon-name NvidiaGpuPlugin \
+  --query 'data[0].versions[]."version-number"'
+oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name NvidiaGpuPlugin \
+  --wait-for-state SUCCEEDED --wait-for-state FAILED
+```
+
+### Run a test
 
 ```yaml
 # gpu-test.yaml
@@ -600,7 +1060,65 @@ spec:
         limits: {nvidia.com/gpu: 1}
 ```
 
-Taint GPU nodes so ordinary pods do not use this expensive capacity, and scale the pool to zero when it is idle.
+```bash
+kubectl apply -f gpu-test.yaml && kubectl wait pod/gpu-test --for=jsonpath='{.status.phase}'=Succeeded --timeout=180s
+kubectl logs gpu-test          # shows the card, driver and CUDA version
+kubectl describe node -l pool=gpu | grep -A8 'Allocated resources'
+```
+
+### Run GPUs well
+
+- **Keep other pods away.** Taint the nodes with `nvidia.com/gpu=present:NoSchedule`, and give only GPU pods the toleration.
+- **Scale to zero.** Give the pool its own autoscaler entry with a minimum of 0, or run `oci ce node-pool update --size 0` after work.
+- **Save checkpoints.** A long training job must be able to continue after a node is lost.
+- **Reserve capacity.** For planned work, use a capacity reservation ([Module 10](10-administration-and-scaling.md)).
+- **Keep models close.** Load large models from a Lustre or File Storage volume, not from the container image.
+
+### Large training clusters
+
+Training on many machines needs **RDMA**: the cards of different nodes exchange data without the CPU. Use bare metal GPU shapes in a **compute cluster**, which places them close together on a special network. An enhanced cluster can create a managed node pool inside a compute cluster. You choose this when you create the pool, and cannot add it later. Oracle's [oci-hpc-oke](https://github.com/oracle-quickstart/oci-hpc-oke) project has complete examples.
+
+### GPU host repair
+
+Bare metal GPU nodes sometimes have hardware faults. On enhanced clusters with Kubernetes 1.32 or later, OKE can organise the repair. It cordons and drains the node first, then acts.
+
+| Type | Trigger | Action |
+|---|---|---|
+| User-initiated repair | You label a node as unhealthy | Terminates the instance. A managed pool then creates a new one. For a self-managed node, you do it |
+| GPU instance recovery | The `GpuHealthMonitoring` add-on reports a critical signal | Reboots the instance |
+| Maintenance event repair | A local fault matches a Compute maintenance event | Schedules the maintenance, or terminates the instance |
+
+A `NodeRepairConfig` chooses the nodes and the policy. Start in dry-run mode, which reports but changes nothing:
+
+```yaml
+# gpu-repair.yaml
+apiVersion: oci.oraclecloud.com/v1beta1
+kind: NodeRepairConfig
+metadata: {name: gpu-node-repair}
+spec:
+  nodeSelector:
+    matchLabels: {pool: gpu}
+  policy:
+    dryRun: true
+    pauseBeforeRepair: true
+    evictionGracePeriodMinutes: 60
+    forceActionAfterGracePeriod: false
+    maxUnhealthyNodeThreshold: "10%"
+    maximumParallelNodeRepairs: 1
+```
+
+- Read the results with `kubectl get nodehealthreports -o yaml`. Never edit them.
+- Each node must match exactly one `NodeRepairConfig`.
+- **Completed** means that the workflow ended. It does **not** prove that the fault is gone. Test the node before you use it.
+- User-initiated repair needs a tag namespace, a policy and a support request first. Follow [Repairing GPU hosts](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengautorepairgpuworkernodes.htm).
+
+**Clean up at once.** A forgotten GPU node is the most expensive mistake in this course:
+
+```bash
+kubectl delete pod gpu-test
+GPU_POOL=$(oci ce node-pool list -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name pool-gpu --query 'data[0].id' --raw-output)
+oci ce node-pool delete --node-pool-id "$GPU_POOL" --force --wait-for-state SUCCEEDED
+```
 
 ## Common problems
 
@@ -610,11 +1128,14 @@ Taint GPU nodes so ordinary pods do not use this expensive capacity, and scale t
 | Load balancer returns 502 | No healthy backend: failing readiness, wrong `targetPort`, or blocked NodePorts and 10256 |
 | Connection times out | The load balancer subnet or NSG does not allow the listener port |
 | `ImagePullBackOff` from OCIR | Secret in the wrong namespace, wrong username format, or expired token |
+| Backends healthy, but some calls fail | A mix of old and new pods during an update. Add a readiness probe, a `preStop` sleep and readiness gates |
+| `exec format error` | The image was built for another CPU architecture |
+| Pod `Pending` with `Insufficient nvidia.com/gpu` | No free GPU, or the device plugin does not run |
 | `ImageInspectError` with `short name mode` | Use the full image name |
 
 ## Skill check
 
-1. How do you keep a `LoadBalancer` service inside Always Free?
+1. How do you set the bandwidth of a `LoadBalancer` service, and which values fit Always Free?
 2. Which load balancer type supports UDP? Which terminates TLS?
 3. Where must the image pull secret be?
 4. What happens to manual Console changes on an OKE-created load balancer?
@@ -626,7 +1147,7 @@ Taint GPU nodes so ordinary pods do not use this expensive capacity, and scale t
 <details>
 <summary>Answers</summary>
 
-1. Use the flexible shape with minimum and maximum of 10 Mbps, and only one load balancer.
+1. Use the flexible shape with the `flex-min` and `flex-max` annotations. 10 and 10 Mbps, on a single load balancer, fit Always Free.
 2. NLB supports UDP. The OCI Load Balancer terminates TLS.
 3. In the same namespace as the pod.
 4. The cloud controller manager overwrites them.
@@ -642,7 +1163,8 @@ Taint GPU nodes so ordinary pods do not use this expensive capacity, and scale t
 ```bash
 kubectl delete -f gateway.yaml -f ingress.yaml --ignore-not-found
 kubectl -n demo delete svc demo-lb demo-nlb --ignore-not-found
-kubectl delete namespace shop
+kubectl delete namespace shop                 # after the DbSystem has gone
+# Delete the Arm and GPU node pools if you created them
 ```
 
 Keep the `demo` namespace for later modules.
@@ -655,4 +1177,7 @@ Keep the `demo` namespace for later modules.
 - [Native ingress controller as an add-on](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengsettingupnativeingresscontroller-cluster-addon-top-level.htm)
 - [ingress-nginx retirement announcement](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)
 - [Pulling images from OCIR](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengpullingimagesfromocir.htm)
+- [Repairing GPU hosts](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengautorepairgpuworkernodes.htm)
+- [OCI Service Operator, source and guides](https://github.com/oracle/oci-service-operator)
+- [Istio add-on for Gateway API](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengworkingwithistioaddonforgatewayapi.htm)
 - [Running applications on GPU nodes](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengrunninggpunodes.htm)

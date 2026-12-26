@@ -1,6 +1,6 @@
 # Module 15: Terraform, CI/CD and GitOps
 
-**Level:** Advanced · **Cost:** The default values below fit Always Free · **MyLearn module covered:** Beyond the course outline. Needed for real jobs
+**Level:** Advanced · **Cost:** Paid with the default values. The free profile values are shown in Lab 15A · **MyLearn module covered:** Beyond the course outline. Needed for real jobs
 
 Previous: [Module 14: Security II](14-security-images-encryption.md) · [Course home](README.md) · Next: [Module 16: Architect design](16-architect-design.md)
 
@@ -59,15 +59,16 @@ variable "kubernetes_version" {
 }
 variable "cluster_type" {
   type    = string
-  default = "BASIC_CLUSTER"
+  default = "ENHANCED_CLUSTER"
   validation {
     condition     = contains(["BASIC_CLUSTER", "ENHANCED_CLUSTER"], var.cluster_type)
     error_message = "Use BASIC_CLUSTER or ENHANCED_CLUSTER."
   }
 }
-variable "node_count" {
-  type    = number
-  default = 2
+variable "node" {
+  description = "Size and number of the worker nodes"
+  type        = object({ shape = string, ocpus = number, memory = number, count = number })
+  default     = { shape = "VM.Standard.E5.Flex", ocpus = 2, memory = 16, count = 3 }
 }
 
 locals {
@@ -281,31 +282,33 @@ data "oci_containerengine_node_pool_option" "this" {
 }
 
 locals {
-  arm_images = [
+  is_arm = strcontains(var.node.shape, "A1.")
+  images = [
     for s in data.oci_containerengine_node_pool_option.this.sources : s.image_id
-    if strcontains(s.source_name, "aarch64") && strcontains(s.source_name, "OKE-${trimprefix(var.kubernetes_version, "v")}")
+    if strcontains(s.source_name, "OKE-${trimprefix(var.kubernetes_version, "v")}") &&
+    strcontains(s.source_name, "aarch64") == local.is_arm && !strcontains(s.source_name, "GPU")
   ]
 }
 
-resource "oci_containerengine_node_pool" "arm" {
+resource "oci_containerengine_node_pool" "main" {
   compartment_id     = var.compartment_id
   cluster_id         = oci_containerengine_cluster.this.id
-  name               = "arm"
+  name               = "main"
   kubernetes_version = var.kubernetes_version
-  node_shape         = "VM.Standard.A1.Flex"
+  node_shape         = var.node.shape
   ssh_public_key     = var.ssh_public_key
 
   node_shape_config {
-    ocpus         = 1
-    memory_in_gbs = 6
+    ocpus         = var.node.ocpus
+    memory_in_gbs = var.node.memory
   }
   node_source_details {
     source_type             = "IMAGE"
-    image_id                = local.arm_images[0]
+    image_id                = local.images[0]
     boot_volume_size_in_gbs = 50
   }
   node_config_details {
-    size    = var.node_count
+    size    = var.node.count
     nsg_ids = [oci_core_network_security_group.this["workers"].id]
     dynamic "placement_configs" {
       for_each = data.oci_identity_availability_domains.ads.availability_domains
@@ -323,7 +326,7 @@ resource "oci_containerengine_node_pool" "arm" {
   }
   initial_node_labels {
     key   = "pool"
-    value = "arm"
+    value = "main"
   }
   lifecycle {
     ignore_changes = [node_source_details[0].image_id] # remove to roll out new images
@@ -343,6 +346,9 @@ source ~/oke-course/env.sh && cd ~/oke-course/tf
 export TF_VAR_region="$REGION" TF_VAR_tenancy_id="$TENANCY_ID" TF_VAR_compartment_id="$COMPARTMENT_ID"
 export TF_VAR_kubernetes_version="$K8S_VERSION" TF_VAR_ssh_public_key="$(cat ~/.ssh/id_rsa.pub)"
 export TF_VAR_admin_cidr="$(curl -s https://ifconfig.me)/32"
+# Free profile only:
+# export TF_VAR_cluster_type=BASIC_CLUSTER
+# export TF_VAR_node='{"shape":"VM.Standard.A1.Flex","ocpus":1,"memory":6,"count":2}'
 terraform init && terraform fmt -check && terraform validate
 terraform plan -out tf.plan
 terraform apply tf.plan
@@ -350,7 +356,7 @@ eval "$(terraform output -raw kubeconfig_command)" && kubectl get nodes
 terraform destroy         # after the lab. Delete LoadBalancer services and PVCs first
 ```
 
-Delete your Lab 4B cluster first if your account allows only one basic cluster.
+Delete your Lab 4B cluster first if your account allows only one cluster of that type. Pay-as-you-go accounts start with this limit.
 
 `LoadBalancer` services on this cluster need the load balancer NSG, because the security list is empty:
 

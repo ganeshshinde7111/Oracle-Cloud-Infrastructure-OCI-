@@ -4,44 +4,144 @@ Previous: [Module 20: Cheat sheet and glossary](20-cheat-sheet-glossary.md) · [
 
 This course is independent. It follows the public outline of Oracle's OKE Specialist course, but all text and labs were written separately. It is not an Oracle product.
 
-## Topic map
+## Coverage of the OKE Specialist outline
 
-| MyLearn module | MyLearn topic | Where in this course |
+Every topic in the public outline of the MyLearn course has a place here. Each of the 11 modules also has a skill check, and [Module 19](19-practice-exam.md) is a complete practice exam.
+
+This course is **not** a copy of the videos. The order of ideas, the examples and the questions are different, and passing the skill checks here does not give you an Oracle badge.
+
+### 1. Containerization
+
+| Topic in the outline | Module | Section |
 |---|---|---|
-| 1 Containerization | Introduction, Docker components, basic commands, images and repository | [1](01-containerization.md) |
-| 2 OCIR | Introduction, managing, image concepts | [2](02-container-registry-ocir.md), sections 2.1 and 2.2 |
-| | Demos: create repository, push, pull, manage images | [2](02-container-registry-ocir.md), Labs 2A to 2D |
-| 3 Kubernetes basics | Architecture, components and all command demos | [3](03-kubernetes-basics.md) |
-| 4 OKE and managed nodes | Introduction, basic and enhanced, virtual nodes overview | [4](04-oke-introduction-managed-nodes.md), 4.1 to 4.3 |
-| | Images and shapes, prerequisites | [4](04-oke-introduction-managed-nodes.md), 4.3 and [0](00-setup-accounts-and-cost.md) |
-| | Policy configuration | [4](04-oke-introduction-managed-nodes.md), 4.5 |
-| | Network configuration, pod networking, network examples | [4](04-oke-introduction-managed-nodes.md), 4.6 and 4.7 |
-| | Console workflows, Quick Create, Custom Create | [4](04-oke-introduction-managed-nodes.md), Labs 4A and 4B |
-| 5 Cluster access | kubectl, Cloud Shell, local access | [5](05-cluster-access.md), 5.1 to 5.3 |
-| | SSH to nodes, bastion for the API endpoint and nodes | [5](05-cluster-access.md), Labs 5C and 5D |
-| 6 Virtual nodes | Comparison, prerequisites, resource allocation, creation, management | [6](06-virtual-nodes.md) |
-| 7 Self-managed nodes | All topics | [7](07-self-managed-nodes.md) |
-| 8 Deployments | Multi-tier application | [8](08-deployments-and-load-balancing.md), Lab 8A |
-| | Pulling images from a registry | Lab 8B |
-| | Supported labels, use cases 1 to 3 | Lab 8C |
-| | LoadBalancer services | Labs 8D to 8F |
-| | Ingress controllers, native ingress controller | Lab 8G, and Gateway API in Lab 8H |
-| | OCI Service Operator and MySQL DB System | Lab 8I |
-| | Arm and GPU | 8.11 and 8.12 |
-| 9 Storage | Block volume PVC, expansion, performance, file system types | [9](09-storage.md), Labs 9A to 9D |
-| | File Storage, new and existing | Labs 9E and 9F |
-| 10 Administration | Dashboard | [5](05-cluster-access.md), 5.6 (Headlamp) |
-| | Modify cluster, node pools and nodes | [10](10-administration-and-scaling.md), 10.1 and 10.2 |
-| | Capacity types and reservations, cloud-init | 10.3 and 10.4 |
-| | Scaling, Cluster Autoscaler, Metrics Server, HPA, VPA | 10.5 to 10.9 |
-| | DNS servers | 10.11 |
-| | Upgrading control plane and workers | [11](11-upgrades.md) |
-| | Observing clusters | [12](12-observability.md) |
-| 11 Security | Service account token in kubeconfig | [13](13-security-access-control.md), Lab 13D |
-| | Access control, RBAC administrator, roles, listing secrets | Labs 13A to 13C |
-| | Secrets management | [14](14-security-images-encryption.md), 14.2, 14.3 and 14.6 |
-| | Image security, scan, sign, verify, enforce | Labs 14C and 14D |
-| | Block volume and file system encryption | Labs 14F and 14G |
+| Introduction to containerization | [1](01-containerization.md) | 1.1 |
+| Docker components | [1](01-containerization.md) | 1.2 |
+| Basic Docker commands (demo) | [1](01-containerization.md) | Lab 1A |
+| Images and repositories | [1](01-containerization.md) | 1.4, Labs 1B and 1C |
+
+### 2. OCI Container Registry
+
+| Topic in the outline | Module | Section |
+|---|---|---|
+| Introduction to OCIR | [2](02-container-registry-ocir.md) | 2.1 |
+| Managing OCIR, permissions | [2](02-container-registry-ocir.md) | 2.1 and 2.2 |
+| Image concepts | [2](02-container-registry-ocir.md) | 2.1, and 1.4 in Module 1 |
+| Demo: create a repository | [2](02-container-registry-ocir.md) | Lab 2A |
+| Demo: push an image | [2](02-container-registry-ocir.md) | Lab 2B |
+| Demo: pull an image | [2](02-container-registry-ocir.md) | Lab 2C |
+| Demo: image management, retention | [2](02-container-registry-ocir.md) | Lab 2D |
+
+### 3. Kubernetes basics
+
+| Topic in the outline | Module | Section |
+|---|---|---|
+| Kubernetes architecture and components | [3](03-kubernetes-basics.md) | 3.1 to 3.3 |
+| All kubectl demos: pods, deployments, services, scaling, updates, configuration, jobs | [3](03-kubernetes-basics.md) | Labs 3A to 3I |
+
+### 4. OKE and managed nodes
+
+| Topic in the outline | Module | Section |
+|---|---|---|
+| Introduction to OKE, control plane, node pools | [4](04-oke-introduction-managed-nodes.md) | 4.1 |
+| Basic and enhanced clusters | [4](04-oke-introduction-managed-nodes.md) | 4.2 |
+| Virtual nodes overview | [4](04-oke-introduction-managed-nodes.md) | 4.3 |
+| Supported images and shapes | [4](04-oke-introduction-managed-nodes.md) | 4.3 |
+| Prerequisites, limits | [4](04-oke-introduction-managed-nodes.md) | Module 0, section 0.1, and 4.4 |
+| Policy configuration | [4](04-oke-introduction-managed-nodes.md) | 4.5 |
+| Console workflows | [4](04-oke-introduction-managed-nodes.md) | 4.8, Quick or Custom |
+| Network resource configuration | [4](04-oke-introduction-managed-nodes.md) | 4.7 |
+| Pod networking I and II | [4](04-oke-introduction-managed-nodes.md) | 4.6 |
+| Example network configurations | [4](04-oke-introduction-managed-nodes.md) | 4.7, Example layouts |
+| Quick Create (demo) | [4](04-oke-introduction-managed-nodes.md) | Lab 4A |
+| Custom Create I to III (demos) | [4](04-oke-introduction-managed-nodes.md) | Lab 4B |
+
+### 5. Cluster access
+
+| Topic in the outline | Module | Section |
+|---|---|---|
+| Access with kubectl, kubeconfig | [5](05-cluster-access.md) | 5.1 |
+| Cloud Shell access (demo) | [5](05-cluster-access.md) | Lab 5A |
+| Local access (demo) | [5](05-cluster-access.md) | Lab 5B |
+| SSH to nodes, bastion for managed nodes | [5](05-cluster-access.md) | Lab 5D |
+| Bastion for the API endpoint | [5](05-cluster-access.md) | Lab 5C |
+
+### 6. Virtual nodes
+
+| Topic in the outline | Module | Section |
+|---|---|---|
+| Comparing virtual and managed nodes | [6](06-virtual-nodes.md) | 6.1 |
+| Prerequisites and policies | [6](06-virtual-nodes.md) | 6.2 to 6.4 |
+| Resource allocation | [6](06-virtual-nodes.md) | 6.3 |
+| Creation (demo) | [6](06-virtual-nodes.md) | Labs 6A and 6B |
+| Managing virtual node pools | [6](06-virtual-nodes.md) | Lab 6D and 6.9 |
+
+### 7. Self-managed nodes
+
+| Topic in the outline | Module | Section |
+|---|---|---|
+| Concept, prerequisites, creating, managing | [7](07-self-managed-nodes.md) | 7.1 to 7.5, Lab 7A |
+
+### 8. Deployments
+
+| Topic in the outline | Module | Section |
+|---|---|---|
+| Multi-tier application | [8](08-deployments-and-load-balancing.md) | Lab 8A |
+| Pulling images from a registry | [8](08-deployments-and-load-balancing.md) | Lab 8B |
+| Supported labels, use cases I to III | [8](08-deployments-and-load-balancing.md) | Lab 8C |
+| OCI Service Operator, MySQL DB System | [8](08-deployments-and-load-balancing.md) | Lab 8I |
+| LoadBalancer services I to V | [8](08-deployments-and-load-balancing.md) | 8.4, Labs 8D to 8F |
+| Ingress controllers | [8](08-deployments-and-load-balancing.md) | 8.4 and 8.8 |
+| OCI Native Ingress Controller I to V | [8](08-deployments-and-load-balancing.md) | Lab 8G |
+| Arm-based nodes | [8](08-deployments-and-load-balancing.md) | 8.11 |
+| GPU-based nodes | [8](08-deployments-and-load-balancing.md) | Lab 8J |
+
+### 9. Storage
+
+| Topic in the outline | Module | Section |
+|---|---|---|
+| Storage concepts, CSI | [9](09-storage.md) | 9.1 |
+| PVC on Block Volume | [9](09-storage.md) | Lab 9A |
+| Expanding a volume | [9](09-storage.md) | Lab 9B |
+| Performance levels | [9](09-storage.md) | Lab 9C |
+| File system types | [9](09-storage.md) | 9.4 |
+| File Storage, new file system | [9](09-storage.md) | Lab 9E |
+| File Storage, existing file system | [9](09-storage.md) | Lab 9F |
+
+### 10. Administration
+
+| Topic in the outline | Module | Section |
+|---|---|---|
+| Kubernetes Dashboard | [5](05-cluster-access.md) | 5.6 |
+| Modifying a cluster | [10](10-administration-and-scaling.md) | 10.1 |
+| Modifying node pools and worker nodes | [10](10-administration-and-scaling.md) | Lab 10A |
+| Capacity types | [10](10-administration-and-scaling.md) | 10.3, Lab 10B |
+| Capacity reservations | [10](10-administration-and-scaling.md) | 10.3, Capacity reservations |
+| Custom cloud-init | [10](10-administration-and-scaling.md) | Lab 10C |
+| Scaling clusters and node pools | [10](10-administration-and-scaling.md) | 10.2 and 10.5 |
+| Metrics Server, Horizontal Pod Autoscaler | [10](10-administration-and-scaling.md) | Lab 10D |
+| Vertical Pod Autoscaler | [10](10-administration-and-scaling.md) | Lab 10E |
+| Cluster Autoscaler | [10](10-administration-and-scaling.md) | Lab 10F |
+| Upgrading the control plane | [11](11-upgrades.md) | Lab 11A |
+| Upgrading worker nodes | [11](11-upgrades.md) | Labs 11B to 11D |
+| Configuring DNS servers | [10](10-administration-and-scaling.md) | Lab 10H |
+| Observing clusters I to VI: metrics, status, logs, audit, work requests, node health | [12](12-observability.md) | All sections. Status values are in 4.1 |
+
+### 11. Security
+
+| Topic in the outline | Module | Section |
+|---|---|---|
+| Service account token in kubeconfig | [13](13-security-access-control.md) | Lab 13D |
+| About access control | [13](13-security-access-control.md) | 13.2 |
+| RBAC: cluster administrator | [13](13-security-access-control.md) | Lab 13A |
+| RBAC: Role and RoleBinding | [13](13-security-access-control.md) | Lab 13B |
+| RBAC: ClusterRole that lists secrets | [13](13-security-access-control.md) | Lab 13C |
+| Secrets management | [14](14-security-images-encryption.md) | Labs 14A, 14B and 14E |
+| Image security | [14](14-security-images-encryption.md) | 14.4 |
+| Scanning images | [14](14-security-images-encryption.md) | Lab 14C |
+| Signing and verifying images | [14](14-security-images-encryption.md) | Lab 14D |
+| Enforcing signed images | [14](14-security-images-encryption.md) | Lab 14D |
+| Block volume encryption | [14](14-security-images-encryption.md) | Lab 14F |
+| File Storage encryption I to III | [14](14-security-images-encryption.md) | Lab 14G, parts 1 to 3 |
 
 **Added beyond the outline:** add-ons, Karpenter, Gateway API, node cycling, credential rotation, workload identity, Pod Security, network policies, ZPR, Vault with CSI, Terraform, CI/CD, GitOps, architecture, disaster recovery, cost, break/fix labs, capstones and a practice exam.
 
@@ -49,6 +149,8 @@ This course is independent. It follows the public outline of Oracle's OKE Specia
 
 | Older material says | Now (December 2026) |
 |---|---|
+| Clusters cost nothing extra | True for basic clusters only. Enhanced clusters have an hourly fee |
+| Fixed load balancer shapes such as `100Mbps` | End of life for new load balancers. Use `flexible` |
 | Always Free Arm is 4 OCPUs and 24 GB | 2 OCPUs and 12 GB |
 | Use ingress-nginx | Retired in March 2026. Use the native ingress controller or Gateway API |
 | Use the Kubernetes Dashboard | Archived. Use Headlamp |
