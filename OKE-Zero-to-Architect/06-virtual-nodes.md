@@ -67,6 +67,27 @@ Three results follow:
 | Container logs | `kubectl logs`, agents on the node | `kubectl logs`, or the application sends logs itself |
 | Metrics | Metrics Server, Prometheus node exporter | Metrics Server for pods. No node exporter |
 
+**Picture: managed and virtual node**
+
+```mermaid
+flowchart LR
+  subgraph M["Managed node"]
+    direction TB
+    M1["Pod"] & M2["Pod"] & M3["Unused space,<br/>you pay for it"] --- MK["One shared kernel"] --- MV["VM in your tenancy"]
+  end
+  subgraph V["Virtual node"]
+    direction TB
+    V1["Pod<br/>own kernel"] & V2["Pod<br/>own kernel"] --- VO["Run by Oracle.<br/>You pay for what pods request"]
+  end
+  M ~~~ V
+```
+
+**How to read it**
+
+1. On the left you see the machine. It has a fixed size, and the empty part costs money too.
+2. On the right there is no machine to see. Each pod is separate and has its own kernel.
+3. Agents that must run *on the machine* have no place on the right side. This explains almost every limit in the next section.
+
 ### Good and bad fits
 
 | Good fit | Poor fit |
@@ -127,6 +148,20 @@ On virtual nodes, resources decide your bill.
 The third row is well sized, and the first wastes most of what it pays for. For AMD shapes the largest pod is 64 OCPUs. Network bandwidth grows by 1 Gbps for each OCPU, from 1 Gbps up to 40 Gbps.
 
 **Example:** two containers with limits of 700m and 800m CPU total 1.5 vCPU, which is 0.75 OCPU, and is rounded up to 1 OCPU.
+
+**Picture: what is billed for a pod?**
+
+```mermaid
+flowchart LR
+  A["Requests of all<br/>containers"] --> B["Add them up"] --> C["Round up to the<br/>next possible size"] --> D["This size is<br/>reserved and billed"]
+  U["Real use:<br/>only 10%"] -.->|"does not count"| D
+```
+
+**How to read it**
+
+1. The way starts with what you **write** in the manifest, not with what the pod uses.
+2. The dotted arrow shows the usual mistake: a pod that uses little can still cost much.
+3. So measure the real use first, then set the requests a little above it.
 
 ## 6.4 Prerequisites
 

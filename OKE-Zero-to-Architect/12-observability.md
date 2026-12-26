@@ -32,6 +32,20 @@ A customer writes: "The shop is slow." You have 40 pods on 6 nodes. Where do you
 
 **Monitoring** tells you that something known is wrong. **Observability** means that you have enough data to answer questions that you did not expect.
 
+**Picture: find the cause with four signals**
+
+```mermaid
+flowchart LR
+  A["Alarm:<br/>errors rise"] --> M["Metrics:<br/>since 14:02,<br/>only service orders"] --> T["Traces:<br/>slow in the<br/>database call"] --> L["Logs:<br/>too many<br/>connections"] --> E["Audit, events:<br/>release at 14:00"] --> R["Roll back"]
+```
+
+**How to read it**
+
+1. Each signal answers one question and makes the search area smaller.
+2. Metrics: when, and which service? Traces: which step? Logs: what exactly? Audit: what changed?
+3. You could start with the logs of all services. But then you would search for a needle in a haystack.
+4. This works only if all systems use the same clock and the same names.
+
 ### New words
 
 | Word | Meaning |
@@ -166,6 +180,22 @@ The Console shows the OCI status, not the Kubernetes status. The meaning of each
 
 Compute, load balancer and block volume metrics are in their own namespaces (`oci_computeagent`, `oci_lbaas`, `oci_blockstore`).
 
+**Picture: from a number to your phone**
+
+```mermaid
+flowchart LR
+  N["Node or cluster"] -->|"every minute"| M["OCI Monitoring"] --> Q{"Alarm rule:<br/>CPU over 80%<br/>for 5 minutes"}
+  Q -->|no| M
+  Q -->|yes| T["Notifications:<br/>topic"] --> E["Email"] & S["Chat"] & P["On-call tool"]
+```
+
+**How to read it**
+
+1. The numbers arrive all the time, also when nobody looks.
+2. The rule contains a **duration**. So a short peak does not wake anybody.
+3. The topic is a distributor. You can add receivers without changing the alarm.
+4. If no email comes, check whether the subscription was confirmed. This is often forgotten.
+
 ## 12.4 Lab 12C: Control plane logs and audit
 
 **Service logs.** Console: Observability & Management > Logging > Logs > Enable service log. Service *Container Engine for Kubernetes*, your cluster, category *All*. This gives you the `kube-apiserver`, `kube-scheduler`, `kube-controller-manager` and `cloud-controller-manager` logs. Open the **cloud-controller-manager** log when a load balancer or volume does not appear.
@@ -258,6 +288,24 @@ kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.1
 | Fourth | Volumes with less than 15% free |
 
 **For production:** give Prometheus a persistent volume, keep detailed data for days and long-term data elsewhere, and limit labels with many different values, such as user IDs. They can use all memory.
+
+**Picture: Prometheus and Grafana**
+
+```mermaid
+flowchart LR
+  A["Application<br/>/metrics"] --> P["Prometheus<br/>fetches and stores"]
+  N["node-exporter<br/>CPU, disk"] --> P
+  K["kube-state-metrics<br/>pods, deployments"] --> P
+  P --> G["Grafana<br/>shows graphs"]
+  P --> M["Alertmanager<br/>groups and sends"]
+```
+
+**How to read it**
+
+1. Prometheus **fetches** the numbers from its targets. They do not send them.
+2. So a target that does not answer is itself a signal.
+3. The three boxes on the left give three views: your program, the machine, and the objects of Kubernetes.
+4. Grafana stores nothing. If a graph is empty, look at the targets in Prometheus first.
 
 ### An alert as code
 

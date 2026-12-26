@@ -1,0 +1,16 @@
+{
+  "name": "oke-course-html",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "gifs": "node gifs.mjs" },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/space-grotesk": "^6.0.0",
+    "gifenc": "^1.0.0",
+    "highlight.js": "^11.0.0",
+    "markdown-it": "^15.0.0",
+    "mermaid": "^11.0.0",
+    "playwright": "^1.40.0",
+    "pngjs": "^7.0.0"
+  }
+}

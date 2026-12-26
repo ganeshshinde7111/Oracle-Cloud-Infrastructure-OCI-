@@ -87,6 +87,24 @@ This is why you **cannot share a kubeconfig**: it acts as whoever runs the CLI. 
 
 For an instance principal, create a dynamic group with the VM and allow it to `use clusters`. For all of them, IAM must allow `use clusters`, or kubectl returns `Unauthorized` or `Forbidden`.
 
+**Animation: kubectl signs in to OKE**
+
+One `kubectl` command, from the token to the answer.
+
+![Animation: kubectl signs in to OKE](images/access.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. You type kubectl get pods. The kubeconfig says: ask the OCI CLI for a token.
+2. The OCI CLI creates a short-lived token with your OCI identity.
+3. kubectl sends the request together with the token.
+4. The API server asks IAM: who is this, and which rights do the policies give?
+5. It also looks at RBAC. One "yes" from IAM or RBAC is enough.
+6. You get the list of pods. Without any "yes" you would see: Forbidden.
+
+</details>
+
 ### Which endpoint?
 
 | `--kube-endpoint` | Use when |
@@ -103,6 +121,27 @@ For an instance principal, create a dynamic group with the VM and allow it to `u
 | **Operator VM** | Automation inside the VCN | You must patch it. Use an instance principal |
 | **Site-to-Site VPN or FastConnect** | Company networks | Traffic arrives from on-premises addresses. Allow them on 6443 |
 | **Peered VCN through a DRG** | Shared CI or management VCN | Routes and rules on both sides |
+
+**Picture: how do I get to the API?**
+
+```mermaid
+flowchart TD
+  A{"Is the endpoint<br/>public?"} -->|yes| B{"Is my address<br/>permitted in the NSG?"}
+  B -->|yes| B1["Use kubectl directly"]
+  B -->|no| B2["Add my address"]
+  A -->|"no, private"| C{"Is my network connected<br/>by VPN or FastConnect?"}
+  C -->|yes| C1["Use kubectl directly"]
+  C -->|no| D{"How long do<br/>I need it?"}
+  D -->|"a short task"| D1["Bastion session or<br/>Cloud Shell in the VCN"]
+  D -->|"every day"| D2["VPN, or a machine<br/>inside the VCN"]
+```
+
+**How to read it**
+
+1. The first question separates two worlds: public and private.
+2. A public endpoint still needs a rule for your address. A timeout often means that your address has changed.
+3. With a private endpoint you need a way **into** the network.
+4. For daily work a bastion session is tiring, because it ends after some hours. Then a VPN is better.
 
 ## 5.2 Lab 5A: Cloud Shell access
 

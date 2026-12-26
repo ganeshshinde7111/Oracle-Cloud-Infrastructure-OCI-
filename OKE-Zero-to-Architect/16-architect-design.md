@@ -103,6 +103,33 @@ flowchart TB
 | Availability domain | Node pools in three ADs, spread on `topology.kubernetes.io/zone` |
 | Region | A second cluster in another region |
 
+**Picture: copies in the right places**
+
+```mermaid
+flowchart TB
+  LB["Load balancer, regional"] --> A & B & C
+  subgraph A["AD 1 or FD 1"]
+    A1["shop 1"]
+    A2["shop 4"]
+  end
+  subgraph B["AD 2 or FD 2"]
+    B1["shop 2"]
+    B2["shop 5"]
+  end
+  subgraph C["AD 3 or FD 3"]
+    C1["shop 3"]
+    C2["shop 6"]
+  end
+  A & B & C --> DB[("Managed database<br/>with standby")]
+```
+
+**How to read it**
+
+1. Cover one of the three columns with your hand. Two thirds of the copies still work.
+2. So the remaining four pods must be able to carry the whole load. If you need four, run six.
+3. The load balancer and the database also have two halves. Otherwise they would be the single point of failure.
+4. Test it: stop all nodes of one column, and watch the users' view.
+
 Details that catch people out:
 
 - Many OCI regions have **one** availability domain. There, high availability means fault domains, and serious disaster recovery means another region.
@@ -122,6 +149,37 @@ Details that catch people out:
 | Active/active | Near zero | High | Both regions serve users. Hardest for data |
 
 The times above are typical planning ranges, not guarantees. Measure your own in a test.
+
+**Picture: RPO and RTO on a time line**
+
+```mermaid
+flowchart LR
+  A["13:55<br/>last copy<br/>of the data"] --> B["14:00<br/>disaster"] --> C["14:10<br/>decision"] --> D["14:40<br/>second region<br/>takes over"] --> E["15:00<br/>users can<br/>work again"]
+```
+
+**How to read it**
+
+1. Look **back** from the disaster: the last copy is five minutes old. These five minutes of data are lost. This is the *recovery point*.
+2. Look **forward**: users wait one hour. This is the *recovery time*.
+3. Backups and replication make the left side shorter. Automation and a prepared cluster make the right side shorter.
+4. The ten minutes for the decision count as well. Say before who may decide.
+
+**Animation: an availability domain fails**
+
+Watch the last line: what do the users see?
+
+![Animation: An availability domain fails](images/failover.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. Six copies of the shop are spread over three availability domains.
+2. AD 1 loses power. Two of six copies are gone.
+3. The health check fails. The load balancer sends nothing to node 1 any more.
+4. The other four copies carry the whole load. They were planned for this.
+5. After some minutes Kubernetes creates the missing pods on the healthy nodes.
+
+</details>
 
 | Part | How to protect it |
 |---|---|
@@ -196,6 +254,25 @@ A subnet loses three addresses to OCI. If addresses are scarce, use flannel, or 
 | Cost matters most | A failure must not affect everything |
 
 Always separate production from non-production. For tenants inside one cluster combine namespaces, RBAC, quotas, NetworkPolicy, Pod Security, and dedicated tainted pools for the most sensitive ones. A namespace alone is **not** a strong security boundary.
+
+**Picture: one cluster or several?**
+
+```mermaid
+flowchart TD
+  A["New team or application"] --> B{"Production and test<br/>together?"}
+  B -->|yes| C["Separate clusters"]
+  B -->|no| D{"Other compliance rules, or<br/>people who do not trust<br/>each other?"}
+  D -->|yes| C
+  D -->|no| E{"Other region, or other<br/>times for upgrades?"}
+  E -->|yes| C
+  E -->|no| F["Same cluster,<br/>own namespace"]
+```
+
+**How to read it**
+
+1. The default is at the bottom: share the cluster, separate by namespace.
+2. Each "yes" is a strong reason for a wall that a namespace cannot give.
+3. Each cluster more means one upgrade, one monitoring and one bill more. So a feeling is not a reason.
 
 ## 16.7 Large scale
 

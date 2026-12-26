@@ -20,6 +20,22 @@ Projects prove skill better than any certificate. Put each one in a public Git r
 
 **Done when:** you can delete any pod and the site returns with its content, and `curl -k https://<ip>` works.
 
+**Picture: the target of project 1**
+
+```mermaid
+flowchart LR
+  U["Browser"] --> L["OCI Load Balancer"] --> W["Shop pods<br/>2 replicas"] --> S["Service database"] --> D["Database pod"] --> V[("Block volume")]
+  R["OCIR"] -.->|image| W
+  C["Secret, ConfigMap"] -.-> W & D
+```
+
+**How to read it**
+
+1. The solid line is the way of a customer. Build it from the right to the left: first the disk and database, then the shop, then the entrance.
+2. The dotted lines are things that pods need at the start.
+3. Test after each box before you add the next one.
+4. The weak point is the single database pod. Write in your README what you would do in production.
+
 ## Project 2: Production-style platform (intermediate)
 
 **Goal:** Everything from code, with automatic delivery.
@@ -31,6 +47,29 @@ Projects prove skill better than any certificate. Put each one in a public Git r
 - Alarms for unschedulable pods and failing nodes, plus one Grafana dashboard
 
 **Done when:** you destroy everything, rebuild it with documented commands only, and the application is running again. Record how long it took.
+
+**Picture: the target of project 2**
+
+```mermaid
+flowchart TB
+  DEV["You"] --> GIT["Git"] --> CI["Pipeline:<br/>build, scan"] --> REG["OCIR"]
+  GIT --> TF["Terraform"] --> K
+  GIT --> ARGO
+  subgraph K["OKE cluster"]
+    ARGO["Argo CD"] --> APP["Application<br/>with HPA"]
+    MON["Prometheus,<br/>Grafana"] --> APP
+    AS["Autoscaler"]
+  end
+  REG --> APP
+  U["Users"] --> GW["Gateway, TLS"] --> APP
+```
+
+**How to read it**
+
+1. Everything begins in Git. There are three ways from there: images, infrastructure and applications.
+2. The users' way is separate from the delivery way. A broken pipeline does not disturb customers.
+3. Build in this order: Terraform, Argo CD, application, monitoring, autoscaling.
+4. The best proof at the end: delete everything, and build it again from Git.
 
 ## Project 3: Secure bank API (advanced)
 

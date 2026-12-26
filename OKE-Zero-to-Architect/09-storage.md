@@ -116,6 +116,47 @@ kubectl create namespace storage
 
 `oci-bv` is the class to use. The older `oci` class used the retired FlexVolume plugin.
 
+**Picture: why a volume holds a pod in one place**
+
+```mermaid
+flowchart LR
+  subgraph A1["AD 1"]
+    N1["Node 1"] --- V[("Block volume")]
+    N2["Node 2"]
+  end
+  subgraph A2["AD 2"]
+    N3["Node 3"]
+  end
+  P["Database pod"] --> N1
+  P -.->|"node 1 fails: possible"| N2
+  P -.-x|"not possible, disk is in AD 1"| N3
+```
+
+**How to read it**
+
+1. The volume was created in AD 1, and it stays there forever.
+2. If node 1 fails, the pod can move to node 2 in the same building.
+3. It cannot move to node 3, although this node may be completely free.
+4. So have at least two nodes in each AD where databases run, or copy the data at the level of the database.
+
+**Animation: a pod gets a disk**
+
+From the order to the finished disk.
+
+![Animation: A pod gets a disk](images/storage.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. You order a disk with a PVC: 50 GB please. A pod wants to use it.
+2. The StorageClass says which kind of disk. With oci-bv it waits until the pod has a node.
+3. Now the availability domain is known. The CSI driver starts its work.
+4. The driver creates a real block volume in OCI.
+5. Kubernetes writes it down as a PV and connects it to your PVC: Bound.
+6. The disk is attached to the node, and the pod starts.
+
+</details>
+
 ## 9.2 Lab 9A: Block volume PVC
 
 ```yaml
@@ -440,6 +481,24 @@ kubectl apply -f restore.yaml                    # stays Pending until a pod use
 To **clone** without a snapshot, use `dataSource: {kind: PersistentVolumeClaim, name: data}`.
 
 A snapshot is crash-consistent. For databases, also use the database's own backup tool, and copy backups to another region.
+
+**Picture: snapshot, restore and clone**
+
+```mermaid
+flowchart LR
+  P["PVC data"] -->|"snapshot"| S["VolumeSnapshot<br/>= backup in OCI"]
+  S -->|"restore"| N["New PVC with the<br/>state of that time"]
+  P -->|"clone"| C["New PVC with the<br/>state of now"]
+  P -->|"mistake: DELETE"| X["Data lost here"]
+  X -.->|"use the restore"| N
+```
+
+**How to read it**
+
+1. A snapshot is a photo of the disk at one moment.
+2. The restore does **not** repair the old disk. It creates a *new* one from the photo.
+3. So your pod must then use the new PVC.
+4. A clone makes a copy without the way over a backup. Use it for a quick test with real data.
 
 ## 9.6 Lab 9E: File Storage, new file system
 

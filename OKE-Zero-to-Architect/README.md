@@ -4,6 +4,8 @@ A free, hands-on course for **Oracle Cloud Infrastructure Kubernetes Engine (OKE
 
 You need no paid learning subscription. The labs are written for a **normal paid OCI account** with production-style sizes: an enhanced cluster and three x86 nodes. If you have no budget, one setting switches the core labs to an Always Free size.
 
+> **Browser version:** download [index.html](index.html) and open it in your browser. It holds the whole course in one file and works without internet, with search, clickable quizzes, animations and progress. On GitHub the link shows only the code, so use the download button there.
+
 > **Never heard of Docker or Kubernetes? Good, this course starts there.** Begin with [Foundation 1](00-1-foundations-computers-linux-networks.md). You need no knowledge of Linux, cloud or containers.
 
 ## Course design

@@ -72,6 +72,32 @@ Physical server  >  hypervisor  >  virtual machine (node)  >  container runtime 
 | **OOM kill** | "Out of memory": the kernel stops a program that used too much |
 | **NUMA** | In large servers, each processor has its "near" memory. Important only for very fast workloads |
 
+**Picture: boxes inside boxes**
+
+```mermaid
+flowchart TB
+  subgraph H["Physical server"]
+    subgraph V1["Virtual machine = Kubernetes node"]
+      subgraph P1["Pod"]
+        C1["Container<br/>web"]
+        C2["Container<br/>log helper"]
+      end
+      subgraph P2["Pod"]
+        C3["Container<br/>database"]
+      end
+    end
+    V2["Virtual machine<br/>of another customer"]
+  end
+```
+
+**How to read it**
+
+1. Begin outside: one physical server in the data centre.
+2. The hypervisor divides it into virtual machines. Yours is a Kubernetes *node*. The other one may belong to somebody else and cannot see yours.
+3. In the node, Kubernetes starts pods.
+4. In a pod run one or more containers with your programs.
+5. If a box breaks, everything **inside** it is gone, but nothing outside. This tells you what to protect.
+
 ### GPU and AI hardware
 
 A CPU has few, clever cores. A **GPU** has thousands of simple ones, which do the same calculation on many numbers at once. Neural networks need exactly this.
@@ -142,6 +168,28 @@ Kubernetes demands: every pod has its own address, and every pod can reach every
 | **Overlay** | Pod packets are put in an envelope and sent from node to node. Pod addresses exist only in the cluster | flannel (VXLAN) |
 | **Native** | Pods get real addresses of the cloud network | VCN-native pod networking |
 
+**Picture: overlay or native network**
+
+```mermaid
+flowchart TB
+  subgraph O["Overlay (flannel)"]
+    direction LR
+    OA["Pod 10.244.1.5"] --> ON1["Node 10.0.1.10<br/>puts it in an envelope"] -->|"10.0.1.10 to 10.0.1.11"| ON2["Node 10.0.1.11<br/>opens the envelope"] --> OB["Pod 10.244.2.7"]
+  end
+  subgraph N["Native (VCN-native)"]
+    direction LR
+    NA["Pod 10.0.32.5"] -->|"10.0.32.5 to 10.0.32.9"| NB["Pod 10.0.32.9"]
+  end
+  O ~~~ N
+```
+
+**How to read it**
+
+1. **Above:** the network between the nodes does not know the pod addresses. So the first node puts the packet in an envelope with the address of the second node.
+2. The second node opens it and gives the content to the pod.
+3. **Below:** pods have real addresses of the VCN. No envelope is needed, and firewalls can see each pod.
+4. The price of the lower way: each pod uses one address of your network.
+
 An envelope needs space. The biggest packet size is called **MTU**. If it is set wrongly, small requests work and large ones hang.
 
 There are always three separate ranges, and they must not overlap: **nodes**, **pods** and **services**.
@@ -180,6 +228,19 @@ The last command shows, in order: the connection to an address and port (layer 4
 
 **Session persistence** ("sticky") sends a user always to the same server. It is a workaround for applications that keep state in memory. It is better to keep the session in a cache or database.
 
+**Picture: the entrance, step by step**
+
+```mermaid
+flowchart LR
+  U["User"] --> D["DNS<br/>finds the address"] --> W["WAF<br/>stops attacks"] --> L["Load balancer<br/>ends TLS, picks a target"] --> G["Gateway<br/>reads host and path"] --> S["Service<br/>picks a pod"] --> P["Pod<br/>answers"]
+```
+
+**How to read it**
+
+1. Every station has exactly one main job. Read the second line in each box.
+2. A request passes all of them within milliseconds.
+3. If a page does not open, ask at which station it stops. An error 502 or 503 usually comes from the load balancer or gateway: it was reached, but found no healthy target.
+
 ## F3.5 Storage
 
 | Type | How you use it | Strong at | Weak at |
@@ -199,6 +260,26 @@ The last command shows, in order: the connection to an address and port (layer 4
 | **Replication** | Several copies at the same time. Protects against broken disks, **not** against deletion by mistake |
 | **Backup** | A copy from an earlier time, in another place. Protects also against mistakes and attacks |
 | **iSCSI, paravirtualized** | Two ways to connect a block volume to a machine |
+
+**Picture: which storage do I need?**
+
+```mermaid
+flowchart TD
+  A["I must keep data"] --> B{"Does the application<br/>use an API for files?"}
+  B -->|yes| O["Object Storage"]
+  B -->|no| C{"Must several nodes<br/>write at once?"}
+  C -->|no| BV["Block Volume"]
+  C -->|yes| D{"Huge speed for<br/>many servers?"}
+  D -->|no| F["File Storage"]
+  D -->|yes| L["Lustre"]
+```
+
+**How to read it**
+
+1. Answer the diamonds from top to bottom.
+2. Object Storage comes first, because it is the cheapest and simplest, if the application can use it.
+3. A database normally ends at Block Volume, a shared upload folder at File Storage.
+4. Lustre is only for special work, such as large AI training.
 
 **The 3-2-1 rule for backups:** three copies, on two kinds of storage, one of them in another place.
 
@@ -229,6 +310,24 @@ The last command shows, in order: the connection to an address and port (layer 4
 - A **cache** (Redis, Valkey) keeps frequent answers in memory. It makes the system faster and relieves the database. It may be lost at any time.
 - A **queue** (OCI Queue, RabbitMQ) or **stream** (OCI Streaming, Kafka) holds messages until somebody works on them. The shop accepts the order at once, and the email is sent later. If the email service is down, no order is lost.
 
+**Picture: cache and queue at work**
+
+```mermaid
+flowchart LR
+  U["Customer"] --> S["Shop"]
+  S -->|"1. ask first"| C["Cache"]
+  S -->|"2. only if not there"| D[("Database")]
+  S -->|"3. order placed"| Q["Queue"]
+  Q -->|"4. when there is time"| E["Email service"]
+```
+
+**How to read it**
+
+1. The shop looks in the cache first. Most questions end there, and the database stays calm.
+2. Only missing answers come from the database.
+3. After an order, the shop puts a message in the queue and answers the customer **at once**.
+4. The email service takes the message later. If it is down for an hour, the messages wait, and nothing is lost.
+
 ## F3.7 Identity, certificates and secrets
 
 ### Identity
@@ -254,6 +353,24 @@ How can a browser trust a server that it has never seen?
 ```text
 Root CA (trusted by your computer)  >  Intermediate CA  >  shop.example.com
 ```
+
+**Picture: the chain of trust**
+
+```mermaid
+flowchart TB
+  R["Root CA<br/>known by your computer"] -->|signs| I["Intermediate CA"]
+  I -->|signs| S["Certificate of<br/>shop.example.com"]
+  B["Browser"] -->|"1. gets"| S
+  B -->|"2. who signed it?"| I
+  B -->|"3. do I know this one?"| R
+```
+
+**How to read it**
+
+1. The arrows downwards show who signed whom.
+2. The browser goes the other way: from the shop up to a name that it already knows.
+3. If it arrives at a known root CA, it trusts the shop.
+4. A self-signed certificate has no box above it. So the browser finds nobody it knows, and warns you.
 
 If one certificate in the chain is missing, you see *unknown authority*. With **mutual TLS (mTLS)** the client also shows a certificate. Kubernetes uses this between its own parts. **Certificates end.** Automatic renewal, for example with *cert-manager*, prevents one of the most common outages.
 
@@ -345,6 +462,25 @@ cat app.yaml                  # replicas: 2
 
 You have just done what GitOps does with a cluster: change, review, merge, revert.
 
+**Picture: two branches in Git**
+
+```mermaid
+gitGraph
+  commit id: "2 replicas"
+  branch more-replicas
+  commit id: "5 replicas"
+  checkout main
+  merge more-replicas
+  commit id: "revert to 2"
+```
+
+**How to read it**
+
+1. Each dot is a saved state, a commit. Time goes to the right.
+2. The second line is the branch, where you can try something without disturbing the main line.
+3. At the merge, the change comes into the main line. In a team this happens after a review.
+4. The last dot is the revert. It does not delete history. It adds a new state that is equal to the old one.
+
 ### Automation tools
 
 | Tool | Job | Example |
@@ -365,6 +501,31 @@ You have just done what GitOps does with a cluster: change, review, merge, rever
 | **Rolling** | Replace one by one | No downtime. The default in Kubernetes | Both versions run for a while |
 | **Blue/green** | Complete second environment, then switch | Fast way back | Double cost for a while |
 | **Canary** | First 5% of the users, then more | Small risk | Needs good monitoring |
+
+**Picture: three ways to release**
+
+```mermaid
+flowchart TB
+  subgraph R["Rolling"]
+    direction LR
+    R1["v1 v1 v1"] --> R2["v2 v1 v1"] --> R3["v2 v2 v1"] --> R4["v2 v2 v2"]
+  end
+  subgraph B["Blue/green"]
+    direction LR
+    B1["100% on blue v1<br/>green v2 is ready"] --> B2["switch: 100% on green v2<br/>blue v1 waits"]
+  end
+  subgraph C["Canary"]
+    direction LR
+    C1["95% v1<br/>5% v2"] --> C2["50% v1<br/>50% v2"] --> C3["100% v2"]
+  end
+  R ~~~ B ~~~ C
+```
+
+**How to read it**
+
+1. **Rolling:** single copies are exchanged. For a time both versions answer users.
+2. **Blue/green:** the new version is complete and waiting. One switch moves everybody. Going back is the same switch.
+3. **Canary:** a small group tests the new version first. You go on only if the numbers are good.
 
 ## F3.10 Observability
 
@@ -398,6 +559,26 @@ People with **on-call** duty react to alarms. A **runbook** tells them what to d
 | A region fails | Second region, copied data, tested plan |
 | A person deletes data | Backup, limited rights |
 | A bad release | Rollback, canary |
+
+**Picture: in a row or side by side**
+
+```mermaid
+flowchart LR
+  subgraph A["In a row: 99.7%"]
+    A1["99.9%"] --> A2["99.9%"] --> A3["99.9%"]
+  end
+  subgraph B["Side by side: 99.99%"]
+    B1["Copy 1: 99%"]
+    B2["Copy 2: 99%"]
+  end
+  A ~~~ B
+```
+
+**How to read it**
+
+1. In the left group, a request needs all three parts. Each one can break the chain, so the result is **worse** than each part.
+2. In the right group, one working copy is enough. Both must fail together, so the result is **better** than each copy.
+3. This is the reason why cloud designs copy everything that is important.
 
 An **SLA** is a promise in a contract, usually with money back. An **SLO** is your own target.
 
@@ -434,6 +615,24 @@ An **SLA** is a promise in a contract, usually with money back. An **SLO** is yo
 9. At night a **backup** goes to another region. Tomorrow a node image gets **patched** without a break.
 
 Read this list again at the end of the course. You should then be able to build every step.
+
+**Animation: one order in the shop**
+
+The most important part of this story as an animation.
+
+![Animation: One order in the shop](images/order.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. The customer opens a product. The load balancer picks a healthy shop pod.
+2. The shop asks the cache first. The product is there, so the database can rest.
+3. The customer orders. The shop stores the order in the database.
+4. The shop puts a message in the queue: send an email.
+5. The customer gets the answer at once. Nobody waits for the email.
+6. The email service takes the message when it has time, and sends the email.
+
+</details>
 
 ## Key points to remember
 

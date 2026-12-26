@@ -67,6 +67,46 @@ flowchart LR
 
 The controller creates the load balancer for you, from a few lines of YAML. In Foundation 2 you did this work by hand.
 
+**Picture: two kinds of load balancer**
+
+```mermaid
+flowchart TB
+  subgraph L7["Load Balancer, layer 7"]
+    direction LR
+    A1["GET /shop"] --> B1["Opens the request,<br/>reads the path"] --> C1["Service shop"]
+    A2["GET /api"] --> B1 --> C2["Service api"]
+  end
+  subgraph L4["Network Load Balancer, layer 4"]
+    direction LR
+    D1["Packet to port 443"] --> E1["Reads only address<br/>and port"] --> F1["One backend"]
+  end
+  L7 ~~~ L4
+```
+
+**How to read it**
+
+1. Above, the device understands HTTP. So it can send two paths to two services.
+2. For this it must open the encryption. TLS normally ends here.
+3. Below, the device does not look inside. It is faster, works with every TCP and UDP protocol, and can leave the encryption closed.
+4. Question to choose: must somebody *read* the request, or only pass it on?
+
+**Animation: a user request reaches a pod on OKE**
+
+Follow two requests from the internet to different pods.
+
+![Animation: A user request reaches a pod on OKE](images/request.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. The user opens https://shop.example.com/shop. Only the load balancer is public.
+2. The load balancer ends TLS and passes the request to a healthy backend.
+3. The gateway reads the path. /shop belongs to the shop pods.
+4. The answer goes back the same way.
+5. The next request asks for /api. Same address, but other pods.
+
+</details>
+
 ### Private images
 
 A private image needs a login. In Kubernetes this login is stored in a Secret, and the pod names it as `imagePullSecrets`. Without it you see `ImagePullBackOff`.
@@ -254,6 +294,28 @@ The kubelet looks at `imagePullPolicy`. `IfNotPresent` uses an image that is alr
 | Policy | The user's group needs `read repos` |
 
 A public repository needs no secret. A secret works only in its own namespace.
+
+**Picture: a private image is pulled**
+
+```mermaid
+sequenceDiagram
+  participant K as kubelet
+  participant S as Secret in the namespace
+  participant R as OCIR
+  K->>S: Which login for this registry?
+  S-->>K: User name and auth token
+  K->>R: Login, then: give me demo:1.0
+  R->>R: May this user read the repository?
+  R-->>K: Layers that the node does not have yet
+  K->>K: Start the container
+```
+
+**How to read it**
+
+1. The *node* pulls the image, but it uses the login from the namespace of the *pod*.
+2. If the Secret is in another namespace, step 1 finds nothing, and OCIR refuses.
+3. OCIR then checks the policy of this user.
+4. Only missing layers are transferred. So the second start on the same node is much quicker.
 
 ## 8.3 Lab 8C: Placement with labels
 
@@ -459,6 +521,29 @@ Better design: keep sessions in a cache or database, so any pod can answer.
 | `Cluster` (default) | Any node forwards to any pod. Even spread, but an extra hop and the source IP is lost |
 | `Local` | Only nodes with a ready pod receive traffic. Keeps the source IP with an NLB |
 
+**Picture: Cluster or Local?**
+
+```mermaid
+flowchart TB
+  subgraph C["externalTrafficPolicy: Cluster"]
+    direction LR
+    CL["Load balancer"] --> CN1["Node 1<br/>no pod"] -->|"second hop"| CP["Pod on node 2"]
+    CL --> CN2["Node 2"] --> CP
+  end
+  subgraph L["externalTrafficPolicy: Local"]
+    direction LR
+    LL["Load balancer"] -.-x|"health check fails"| LN1["Node 1<br/>no pod"]
+    LL --> LN2["Node 2"] --> LP["Pod on node 2<br/>sees the client address"]
+  end
+  C ~~~ L
+```
+
+**How to read it**
+
+1. **Above:** every node accepts traffic and passes it on if it has no pod itself. This is simple, but costs a second hop, and the node usually replaces the client address.
+2. **Below:** only nodes with a pod take part. The hop disappears, and the client address stays.
+3. The danger below: with one pod on node 2 and five on node 3, both *nodes* get the same share. So the single pod works five times as much.
+
 ### Pods as backends
 
 Normally traffic goes from the load balancer to a **node port**, and from there to a pod. That is an extra hop, and the load balancer checks the health of nodes, not of pods. With VCN-native networking and Kubernetes 1.30 or later, the load balancer can send traffic **directly to pods**:
@@ -536,6 +621,22 @@ data:
 You cannot use this together with `oci-load-balancer-tls-secret`. Restrict old TLS versions with `oci.oraclecloud.com/oci-load-balancer-listener-ssl-config: '{"CipherSuiteName":"<suite>","Protocols":["TLSv1.2","TLSv1.3"]}'`.
 
 **Calls from inside the cluster.** By default, a pod that calls the load balancer's public address is sent directly to the backend pods, and never reaches the load balancer. If TLS ends at the load balancer, such a call fails. Set `oci.oraclecloud.com/ingress-ip-mode: "proxy"` to send it through the load balancer.
+
+**Picture: three places where encryption can end**
+
+```mermaid
+flowchart TB
+  A["1. At the load balancer"] --> A1["User"] -->|"encrypted"| A2["Load balancer"] -->|"open"| A3["Pod"]
+  B["2. At both"] --> B1["User"] -->|"encrypted"| B2["Load balancer"] -->|"encrypted again"| B3["Pod"]
+  C["3. At the pod"] --> C1["User"] ==>|"encrypted all the way, load balancer passes it on"| C3["Pod"]
+```
+
+**How to read it**
+
+1. **1** is the simplest: one certificate at the load balancer. Inside your private network the traffic is open.
+2. **2** protects also the inner way. You need certificates in two places.
+3. **3** gives the load balancer nothing to read. So path rules and a web firewall are not possible there.
+4. Banks and health systems often need 2 or 3.
 
 ## 8.7 Lab 8F: Network load balancer
 
@@ -731,6 +832,36 @@ kubectl label namespace demo podreadiness.ingress.oraclecloud.com/pod-readiness-
 **Limits to know:** an OCI Load Balancer supports 16 backend sets, and each service and port pair uses one. Large platforms need several IngressClasses.
 
 **Troubleshooting:** `kubectl -n native-ingress-controller-system logs deploy/oci-native-ingress-controller`. Most failures are policy errors (404 `NotAuthorizedOrNotFound`).
+
+**Picture: from YAML to OCI**
+
+```mermaid
+flowchart LR
+  subgraph K["In Kubernetes: you write"]
+    IC["IngressClass"]
+    I["Ingress:<br/>host and paths"]
+    S["Service"]
+    P["Pods"]
+  end
+  C["Native Ingress<br/>Controller"]
+  subgraph O["In OCI: it creates"]
+    L["Load balancer"]
+    R["Listener and<br/>routing rules"]
+    B["Backend set"]
+    E["Backends"]
+  end
+  IC --> C --> L
+  I --> C --> R
+  S --> C --> B
+  P --> C --> E
+```
+
+**How to read it**
+
+1. On the left are your objects, on the right the real parts in OCI.
+2. The controller in the middle translates one into the other, all the time.
+3. So never repair the right side by hand. Your change would be overwritten.
+4. If something is missing on the right, read the events of the Ingress and the logs of the controller.
 
 ## 8.9 Lab 8H: Gateway API with Envoy Gateway
 
@@ -1042,6 +1173,23 @@ The scheduler does **not** check the architecture of an image. Without a rule, a
 4. The runtime makes the device and the host's CUDA library visible inside the container. Your image does not need the driver.
 
 A GPU cannot be over-committed, and a request must be a whole number. To share one card, use *Multi-Instance GPU* (hardware partitions, `migStrategy`) or time slicing with the NVIDIA GPU Operator.
+
+**Picture: how a GPU pod finds its node**
+
+```mermaid
+flowchart LR
+  G["GPU node"] --> D["Device plugin:<br/>I have 1 GPU"] --> A["API server"]
+  P["Pod asks for<br/>nvidia.com/gpu: 1"] --> S["Scheduler"]
+  A --> S --> G2["Pod starts on<br/>the GPU node"]
+  N["Normal pod"] -.-x|"taint keeps it away"| G
+```
+
+**How to read it**
+
+1. Kubernetes does not know GPUs by itself. The device plugin reports them.
+2. The scheduler then counts them like CPU, but only in whole numbers.
+3. The taint protects the expensive node from pods that do not need a GPU.
+4. If a GPU pod is `Pending`, check first whether the node reports a GPU at all.
 
 ### Rules and limits
 

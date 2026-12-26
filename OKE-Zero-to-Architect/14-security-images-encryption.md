@@ -178,6 +178,28 @@ kubectl -n demo logs vault-app        # prints the length, not the secret
 | [External Secrets Operator](https://external-secrets.io/) | The application needs environment variables. It creates normal Kubernetes Secrets |
 | Sealed Secrets or SOPS | You want encrypted secrets in Git |
 
+**Picture: a secret comes from the Vault**
+
+```mermaid
+sequenceDiagram
+  participant P as Pod starts
+  participant D as Secrets Store CSI driver
+  participant V as OCI Vault
+  P->>D: I need the volume with secrets
+  D->>V: Give me db-password, as this pod identity
+  V->>V: Check the policy, write an audit entry
+  V-->>D: The value
+  D-->>P: File /mnt/secrets/db-password
+  P->>P: Reads the file
+```
+
+**How to read it**
+
+1. The manifest contains only the **name** of the secret, never the value. So it can be in Git.
+2. The Vault decides if this pod may read it, and records each access.
+3. The value lives in the memory of the node, and disappears with the pod.
+4. If the pod hangs in `ContainerCreating`, look at the events. Usually the policy or the name is wrong.
+
 ## 14.4 Lab 14C: Secure and scan images
 
 **Build securely:** small base image, pinned by digest, non-root user, no secrets in layers, and regular rebuilds ([Module 1](01-containerization.md)).
@@ -221,6 +243,23 @@ If the registry `url` form is not accepted in your region, use the Console: the 
 **Read the result.** Each finding has a risk level (critical, high, medium, low, minor) and a CVE number. A finding says that a vulnerable package is *present*, not that your application can be attacked through it. Fix critical and high findings that have a newer package first. The usual fix is a rebuild on a new base image.
 
 A target scans the images in its repositories, and new images when they are pushed. Results are in the repository, and in **Vulnerability Scanning > Container image reports**.
+
+**Picture: the way of a trusted image**
+
+```mermaid
+flowchart LR
+  B["Build"] --> S{"Scan:<br/>critical holes?"}
+  S -->|yes| X["Stop"]
+  S -->|no| R["Push to OCIR"] --> G["Sign with a<br/>Vault key"] --> C{"Cluster:<br/>right signature?"}
+  C -->|yes| P["Pod starts"]
+  C -->|no| Y["Refused"]
+```
+
+**How to read it**
+
+1. There are two gates. The first asks: is it healthy? The second asks: is it ours?
+2. An image that somebody pushed by hand has no signature. It fails at the second gate.
+3. An image can pass both gates today and be unsafe next month, because new holes are found. So scan again in the registry.
 
 ## 14.5 Lab 14D: Sign, verify and enforce
 

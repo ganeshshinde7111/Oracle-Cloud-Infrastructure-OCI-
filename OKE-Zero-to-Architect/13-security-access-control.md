@@ -50,6 +50,19 @@ It is like the building and the office: IAM opens the building, RBAC opens the r
 | **Pod Security Admission** | A check at the entrance that refuses dangerous pods |
 | **Privileged container** | A container with almost all rights on the node. Avoid it |
 
+**Picture: one attack, five locks**
+
+```mermaid
+flowchart LR
+  A["Attacker"] --> W["WAF and<br/>firewall"] --> I["IAM and RBAC"] --> P["Pod Security:<br/>no root"] --> N["Network policy:<br/>no other pods"] --> E["Encryption:<br/>data unreadable"] --> D["Your data"]
+```
+
+**How to read it**
+
+1. The attacker must open **all** locks to reach the data.
+2. No single lock is perfect. That is why there are several, of different kinds.
+3. Ask for each application: if this lock fails, what stops the attacker next?
+
 ## 13.1 Layers of defence
 
 | Layer | Controls |
@@ -107,6 +120,22 @@ A request is allowed if **either one** permits it. So `manage clusters` in IAM m
 OKE creates no extra roles for your OCI groups. New users with `use clusters` can sign in, but see nothing until you bind a role.
 
 In RBAC, an OCI user or group is named by its **OCID**, not by its name.
+
+**Picture: the RBAC objects**
+
+```mermaid
+flowchart LR
+  U["User, group or<br/>ServiceAccount<br/>WHO"] --- B["RoleBinding"] --- R["Role<br/>WHAT"]
+  R --> A["get, list on pods<br/>in namespace demo"]
+  CB["ClusterRoleBinding"] --- CR["ClusterRole"] --> C["The same for<br/>the whole cluster"]
+```
+
+**How to read it**
+
+1. A Role alone is only a list on paper. A person alone has no rights.
+2. The binding in the middle connects both.
+3. The upper line works in one namespace, the lower one everywhere.
+4. So before you use the word *Cluster* in a binding, ask if you really mean the whole cluster.
 
 ## 13.3 Lab 13A: Make someone a cluster administrator
 
@@ -302,6 +331,50 @@ kubectl -n demo logs -f job/list-objects
 
 Change `serviceAccountName` to `default` and run it again. It must fail with a 404 authorization error. The OCI SDKs for Python, Go, Java, .NET and Ruby support this. The OCI CLI and Console do not.
 
+**Picture: a pod gets access without a key**
+
+```mermaid
+sequenceDiagram
+  participant P as Pod with ServiceAccount
+  participant C as Cluster (OKE)
+  participant I as OCI IAM
+  participant O as Object Storage
+  P->>C: My Kubernetes token. I need an OCI token
+  C->>I: Pod of cluster X, namespace Y, account Z
+  I-->>C: Short-lived OCI token
+  C-->>P: OCI token
+  P->>O: Read the bucket with this token
+  O->>I: Does a policy permit X, Y, Z?
+  I-->>O: Yes
+  O-->>P: The data
+```
+
+**How to read it**
+
+1. At no step does a stored password or key appear.
+2. The pod shows its Kubernetes identity and exchanges it for a short-lived OCI token. The SDK does this for you.
+3. The policy names three things: cluster, namespace and ServiceAccount. All must fit.
+4. If the token is stolen, it is useless after a short time.
+
+**Animation: workload identity, no stored key**
+
+The same exchange as an animation.
+
+![Animation: Workload identity, no stored key](images/identity.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. The pod wants to read a bucket. It has no password and no key.
+2. It shows its Kubernetes token and asks for an OCI token.
+3. IAM hears: cluster X, namespace Y, ServiceAccount Z. It gives a short-lived token.
+4. The token goes back to the pod. The SDK does all this for you.
+5. The pod calls Object Storage with the token.
+6. Does a policy permit exactly this cluster, namespace and account? Yes.
+7. The pod gets its data. A stolen token would soon be useless.
+
+</details>
+
 ## 13.8 Lab 13F: Pod Security Admission
 
 Pod Security Policies were removed from Kubernetes. Use labels on namespaces instead.
@@ -418,6 +491,32 @@ spec:
 ```
 
 You also need a rule that lets users reach `web` on port 80. Write it yourself as an exercise. Prove that enforcement works by trying to connect to MySQL from a pod **without** the label `app: web`. That connection must time out.
+
+**Picture: before and after a network policy**
+
+```mermaid
+flowchart TB
+  subgraph V["Before: everybody may talk"]
+    direction LR
+    A1["web"] --> B1["api"] --> C1[("database")]
+    X1["other pod"] --> C1
+    A1 --> C1
+  end
+  subgraph N["After: deny all, then permit"]
+    direction LR
+    A2["web"] -->|permitted| B2["api"] -->|permitted| C2[("database")]
+    X2["other pod"] -.-x C2
+    A2 -.-x C2
+  end
+  V ~~~ N
+```
+
+**How to read it**
+
+1. Above, a hole in the web pod is enough to reach the database directly.
+2. Below, only the two needed connections exist.
+3. The first policy closes everything. Each further one opens exactly one arrow.
+4. Do not forget the invisible arrow to CoreDNS. Without DNS, `web` does not find `api`.
 
 ## 13.10 Protecting the API endpoint and network
 

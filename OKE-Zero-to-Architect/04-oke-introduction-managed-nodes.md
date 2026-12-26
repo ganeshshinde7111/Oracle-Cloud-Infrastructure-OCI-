@@ -147,6 +147,24 @@ A cluster can be *Active* while all its nodes are broken. The status describes t
 | Availability commitment | Service level objective | Financially backed SLA |
 | Cluster fee | None | Hourly |
 
+**Picture: basic or enhanced?**
+
+```mermaid
+flowchart TD
+  A["New cluster"] --> B{"Production, or an<br/>SLA needed?"}
+  B -->|yes| E["Enhanced"]
+  B -->|no| C{"Virtual nodes, workload identity,<br/>node cycling or own add-on versions?"}
+  C -->|yes| E
+  C -->|no| D["Basic is enough"]
+  D -->|"upgrade possible"| E
+```
+
+**How to read it**
+
+1. One "yes" is enough to need an enhanced cluster.
+2. The arrow at the bottom goes only in one direction. A basic cluster can become enhanced, but never back.
+3. For learning, a basic cluster is fine until a lab needs an enhanced feature.
+
 ### What each enhanced feature gives you
 
 | Feature | Why it matters |
@@ -178,6 +196,26 @@ On the free profile, create an enhanced cluster only for the modules that need i
 One enhanced cluster can mix them.
 
 **Placement.** For each pool you list one or more *placement configurations*: an availability domain, a subnet, and optionally fault domains and a capacity type. OKE spreads nodes evenly over them. In a region with three domains, a pool of three nodes gets one in each.
+
+**Picture: which node type?**
+
+```mermaid
+flowchart TD
+  A["Which nodes?"] --> B{"Special hardware, RDMA<br/>or own OS build?"}
+  B -->|yes| S["Self-managed nodes"]
+  B -->|no| C{"GPU, DaemonSets or<br/>block volumes needed?"}
+  C -->|yes| M["Managed nodes"]
+  C -->|no| D{"Do you want to<br/>look after servers?"}
+  D -->|"yes, or no matter"| M
+  D -->|no| V["Virtual nodes"]
+```
+
+**How to read it**
+
+1. The first question filters out the rare special cases.
+2. The second asks for things that virtual nodes cannot do.
+3. Only then is it a matter of taste and cost.
+4. Most teams end at managed nodes. A cluster can also use several types at the same time.
 
 ### Images and shapes
 
@@ -339,6 +377,28 @@ Flannel gives each node its own small network, a `/25`, from the cluster's pod C
 - The default `/16` is enough for 512 nodes. Choose `/14` for 2,000 nodes and `/12` for 5,000. **You cannot change it later.**
 - When a pod calls something outside the cluster, the source address is the node's.
 
+**Picture: where do pod addresses come from?**
+
+```mermaid
+flowchart TB
+  subgraph N["VCN-native"]
+    direction LR
+    N1["Node<br/>10.0.1.10"] --- V1["Second VNIC in<br/>the pod subnet"] --- P1["Pods 10.0.32.5,<br/>10.0.32.6 ..."]
+  end
+  subgraph F["Flannel"]
+    direction LR
+    F1["Node<br/>10.0.1.10"] --- V2["Bridge inside<br/>the node"] --- P2["Pods 10.244.1.2,<br/>10.244.1.3 ..."]
+  end
+  N ~~~ F
+```
+
+**How to read it**
+
+1. **Above:** the node gets additional network cards in the pod subnet. Every pod takes an address of your VCN.
+2. So the number of cards limits the number of pods on the node.
+3. **Below:** pod addresses exist only inside the cluster. Outside, everything looks as if it came from the node.
+4. If another system in the VCN must reach a pod directly, only the upper way works.
+
 ### Choosing
 
 **Choose NPN** when pods must be reached directly, for virtual nodes, or for fine-grained network security. **Choose flannel** when VCN IP space is scarce or you want more pods on small shapes.
@@ -417,6 +477,31 @@ Three ports to remember: **6443** (API), **12250** (node to control plane), **10
 > **A trap in Oracle's example.** It gives worker nodes only a service gateway route, which is enough to pull from OCIR. Images from Docker Hub are pulled by the *node*, not by the pod. If you use public images, workers also need a NAT gateway route and TCP 443 egress. The lab below adds both.
 
 Network security groups (NSGs) are recommended over security lists in production because rules follow the resource, not the whole subnet. The lab uses security lists to keep the commands short. [Module 15](15-terraform-cicd-gitops.md) uses NSGs.
+
+**Picture: the network of the course cluster with its ports**
+
+```mermaid
+flowchart TB
+  U["Users"] -->|"80, 443"| LB["Load balancer subnet<br/>10.0.2.0/24, public"]
+  A["You, kubectl"] -->|"6443"| API["API endpoint subnet<br/>10.0.0.0/29"]
+  LB -->|"30000-32767, 10256"| W["Worker subnet<br/>10.0.1.0/24, private"]
+  W -->|"6443, 12250"| API
+  API -->|"10250"| W
+  W <--> P["Pod subnet<br/>10.0.32.0/19, private"]
+  P -->|"6443, 12250"| API
+  W -->|"service gateway"| O["OCIR and other<br/>OCI services"]
+  W -->|"NAT gateway"| I["Internet, outgoing only"]
+```
+
+**How to read it**
+
+1. Each box is a subnet, and each arrow is a rule that you must permit. The number is the port.
+2. Users only touch the load balancer. They never reach a worker directly.
+3. Look at the two arrows between workers and API endpoint. They go in **both** directions, with different ports.
+4. If the arrow with 10250 is missing, `kubectl get` works, but `kubectl logs` does not.
+5. Workers have no public address. They go out through the two gateways.
+
+**Remember:** for each fault in the network, find the arrow that is missing.
 
 ### Example layouts
 

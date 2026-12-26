@@ -103,6 +103,22 @@ set compute-core quota standard-e5-core-count to 16 in compartment oke-course
 
 Write quotas in the root compartment, under **Governance & Administration > Quota policies**.
 
+**Picture: budget and quota**
+
+```mermaid
+flowchart LR
+  U["Script or autoscaler<br/>wants 50 nodes"] --> Q{"Quota<br/>permits it?"}
+  Q -->|no| N["Refused.<br/>No cost"]
+  Q -->|yes| C["Nodes are created"] --> M["Cost rises"] --> B{"Budget level<br/>reached?"}
+  B -->|yes| E["Email to you.<br/>Nodes keep running"]
+```
+
+**How to read it**
+
+1. The quota stands **before** the creation, like a closed door.
+2. The budget stands **behind** it, like a smoke detector: it calls, but does not put out the fire.
+3. So use both: a quota against accidents, and a budget to notice slow growth.
+
 ## 0.4 Lab 0A: Create the account safely
 
 1. Sign up at [oracle.com/cloud/free](https://www.oracle.com/cloud/free/). Choose the home region carefully.
@@ -225,6 +241,21 @@ oci nlb network-load-balancer list -c "$COMPARTMENT_ID" --query 'data.items[]."d
 oci bv volume list -c "$COMPARTMENT_ID" --lifecycle-state AVAILABLE --query 'data[]."display-name"'
 oci compute instance list -c "$COMPARTMENT_ID" --lifecycle-state RUNNING --query 'data[]."display-name"'
 ```
+
+**Picture: the right order when you clean up**
+
+```mermaid
+flowchart LR
+  A["1. Services,<br/>Ingresses"] --> B["2. PVCs"] --> C["3. Node pools"] --> D["4. Cluster"] --> E["5. Check for<br/>leftovers"]
+  A -.->|removes| L["Load balancers"]
+  B -.->|removes| V["Block volumes"]
+```
+
+**How to read it**
+
+1. The upper line is the order of your work.
+2. The dotted arrows show what disappears in OCI at this step.
+3. A controller *inside* the cluster does this deletion. If you delete the cluster first, nobody is left to remove load balancers and volumes, and you keep paying.
 
 To pause instead of deleting, scale the node pool to zero: `oci ce node-pool update --node-pool-id <id> --size 0 --force`. You still pay for an enhanced control plane, load balancers and volumes.
 

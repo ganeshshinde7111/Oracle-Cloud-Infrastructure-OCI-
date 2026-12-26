@@ -409,6 +409,26 @@ metadata:
     oci.oraclecloud.com/security-rule-management-mode: "None"
 ```
 
+**Picture: how Terraform decides**
+
+```mermaid
+flowchart LR
+  C["Code:<br/>3 nodes"] --> P["terraform plan"]
+  S["State:<br/>what I built"] --> P
+  R["Real cloud:<br/>2 nodes"] --> P
+  P --> D["Difference:<br/>+1 node"] --> Y{"You read it<br/>and agree?"}
+  Y -->|yes| A["apply"] --> R
+  A --> S
+  Y -->|no| N["Nothing happens"]
+```
+
+**How to read it**
+
+1. The plan compares three things: your wish, its memory and the reality.
+2. The result is only a proposal. The diamond is **your** task.
+3. Look for the words *destroy* and *replace* before you agree.
+4. After `apply`, reality and memory are updated. If the memory is lost, Terraform wants to build everything again.
+
 ### State
 
 The Terraform state holds sensitive data. For a team, store it remotely in a private, versioned Object Storage bucket (the native `oci` backend exists from Terraform 1.12) or let **OCI Resource Manager** keep it. Never commit `terraform.tfstate` or `*.tfvars` with secrets.
@@ -505,6 +525,43 @@ spec:
 1. Change replicas in Git, and watch the cluster follow.
 2. Run `kubectl -n demo scale deploy/demo --replicas=5`. Argo CD puts it back. This is *self-healing*, and it is also why you exclude `replicas` when you use an HPA.
 3. Roll back with `git revert`.
+
+**Picture: the GitOps loop**
+
+```mermaid
+flowchart LR
+  D["Developer"] -->|"pull request"| G["Git:<br/>desired state"]
+  A["Argo CD<br/>in the cluster"] -->|"reads"| G
+  A -->|"compares"| K["Cluster:<br/>actual state"]
+  A -->|"corrects"| K
+  H["Change by hand"] -.-> K
+  K -.->|"seen and undone"| A
+```
+
+**How to read it**
+
+1. Nobody pushes to the cluster from outside. Argo CD sits inside and **pulls**.
+2. So the pipeline needs no key for the cluster.
+3. The dotted way shows a change by hand. Argo CD sees the difference and sets it back, if self-healing is on.
+4. It is the same control loop as in Module 3. Only the wish now lives in Git.
+
+**Animation: from a commit to production**
+
+One change, from the commit to the running pods.
+
+![Animation: From a commit to production](images/gitops.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. A developer changes the code. After a review it is merged in Git.
+2. The pipeline starts by itself: build, test and scan.
+3. All tests are good. The new image goes to the registry.
+4. The pipeline writes the new version into the manifests. It never touches the cluster.
+5. Argo CD, inside the cluster, sees: Git and cluster are different.
+6. It updates the cluster. The nodes pull the new image.
+
+</details>
 
 ## 15.5 Promotion
 

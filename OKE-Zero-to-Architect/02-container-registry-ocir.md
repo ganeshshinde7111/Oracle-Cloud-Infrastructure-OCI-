@@ -130,6 +130,23 @@ Ways for a machine to sign in:
 
 Sign-in uses an **auth token**, not your Console password.
 
+**Picture: who may do what with an image**
+
+```mermaid
+flowchart TB
+  P["Pipeline<br/>manage repos"] -->|push| R["Private repository"]
+  N["Cluster with<br/>pull secret"] -->|pull| R
+  D["Developer<br/>read repos"] -->|pull| R
+  X["Stranger"] --x|"refused"| R
+```
+
+**How to read it**
+
+1. Only the pipeline can store new images. So nobody can put in an image by hand.
+2. Cluster and developers can take images, but not change them.
+3. A stranger gets an error that does not even say if the repository exists.
+4. The pull secret belongs to a user. If this user is removed, the cluster can no longer pull.
+
 ## 2.3 Lab 2A: Create a repository
 
 ```bash

@@ -162,6 +162,24 @@ A network is a *range* of addresses. **CIDR** notation writes it as a start addr
 
 A **subnet** is a smaller part of a network. For example, the network `10.0.0.0/16` can contain the subnets `10.0.1.0/24` and `10.0.2.0/24`. Subnets must not overlap.
 
+**Picture: one network cut into subnets**
+
+```mermaid
+flowchart TB
+  N["Network 10.0.0.0/16<br/>65,536 addresses"] --> A["Subnet 10.0.1.0/24<br/>256 addresses<br/>web servers"]
+  N --> B["Subnet 10.0.2.0/24<br/>256 addresses<br/>databases"]
+  N --> C["Still free<br/>for later"]
+  A --> A1["10.0.1.10"] & A2["10.0.1.11"]
+  B --> B1["10.0.2.20"]
+```
+
+**How to read it**
+
+1. The box at the top is the complete range. Think of a large piece of land.
+2. Each subnet is a plot cut out of it. The plots never overlap.
+3. The last row shows single machines. Their address always begins with the numbers of their subnet.
+4. Free space stays for the future. You cannot easily move the plots later, so plan before you build.
+
 ### Port and protocol
 
 One server can offer several services. The **port** tells which one is meant. If the IP address is the building, the port is the door number. A complete address is `10.0.1.25:443`.
@@ -178,6 +196,27 @@ A **protocol** is an agreed way of talking.
 
 - **TCP** makes a connection and checks that all data arrives. The web, SSH and databases use it.
 - **UDP** sends without checking. It is faster, and is used for DNS, video calls and games.
+
+**Picture: address and port work together**
+
+```mermaid
+flowchart LR
+  C["Client"] -->|"10.0.1.10 : 443"| W
+  C -->|"10.0.1.10 : 22"| S
+  C -->|"10.0.1.10 : 9999"| X
+  subgraph H["Server 10.0.1.10"]
+    W["Port 443<br/>web server"]
+    S["Port 22<br/>SSH"]
+    X["Port 9999<br/>nobody listens"]
+  end
+```
+
+**How to read it**
+
+1. All three arrows go to the same address, so they reach the same building.
+2. The port chooses the door. Behind port 443 is the web server, behind 22 is SSH.
+3. Nobody stands behind port 9999. The server answers "connection refused".
+4. If a firewall stops the arrow before the building, there is no answer at all. That is a timeout.
 
 ### DNS: names instead of numbers
 
@@ -219,6 +258,25 @@ An **API** is an interface for programs instead of people. Most APIs use HTTP. K
 | **Load balancer** | Spreads requests over several servers, and avoids broken ones | The person who sends each customer to a free counter |
 
 **Ingress** means traffic coming in. **Egress** means traffic going out. For a firewall rule you need the direction, the other side's address, the protocol and the port.
+
+**Animation: opening a website**
+
+Watch the way of one request first. The section below explains each step.
+
+![Animation: Opening a website](images/website.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. The browser knows only a name. It asks DNS: where is shop.example.com?
+2. DNS answers with a number: 203.0.113.10.
+3. The browser knocks at port 443. The firewall checks its rules.
+4. The rule permits port 443, so the connection reaches the server.
+5. The server shows its certificate. The browser checks it. From now on all is encrypted.
+6. The browser sends the request: GET /
+7. The server answers 200 OK and sends the page.
+
+</details>
 
 ### What happens when you open a website
 
@@ -276,6 +334,27 @@ ls -l ~/.ssh/practice_key*
 ```
 
 The same idea, one secret part and one public part, is used for TLS certificates, API keys and image signatures.
+
+**Picture: how a key pair proves who you are**
+
+```mermaid
+sequenceDiagram
+  participant L as Your laptop (private key)
+  participant S as Server (public key)
+  L->>S: I want to sign in
+  S-->>L: Here is a random text. Sign it
+  L->>L: Signs with the private key
+  L->>S: The signature
+  S->>S: Checks it with the public key
+  S-->>L: Correct, welcome
+```
+
+**How to read it**
+
+1. The server only knows the public key, the "lock".
+2. It sends a new random text each time, so an old answer cannot be used again.
+3. Only the owner of the private key can make the right signature.
+4. The private key itself never travels through the network. That is why this is safer than a password.
 
 **Encryption and encoding are different.** *Encryption* needs a key to read the data. *Encoding*, such as base64, only changes the form, and everybody can reverse it:
 
@@ -356,6 +435,22 @@ flowchart LR
 2. A **build** turns the code into something that can run.
 3. **Tests** check it.
 4. A **deployment** puts it on servers.
+
+**Picture: from an idea to the user**
+
+```mermaid
+flowchart LR
+  A["Code<br/>in Git"] --> B["Build"] --> C["Test"] --> D{"All tests<br/>good?"}
+  D -->|yes| E["Deploy"] --> F["User"]
+  D -->|no| G["Back to the<br/>developer"] --> A
+  F -->|feedback| A
+```
+
+**How to read it**
+
+1. Follow the upper line from left to right: this is the normal way.
+2. The diamond is a decision. A failed test stops the change **before** users see it.
+3. The arrow at the end goes back to the start. Software is a circle, not a line.
 
 Doing these steps automatically is called **CI/CD** (continuous integration and continuous delivery). **DevOps** means that the people who build and the people who run software work as one team, with automation.
 
