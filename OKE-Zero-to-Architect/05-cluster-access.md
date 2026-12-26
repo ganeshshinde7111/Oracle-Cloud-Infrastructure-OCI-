@@ -42,12 +42,37 @@ sequenceDiagram
 
 This is why you **cannot share a kubeconfig**: it acts as whoever runs the CLI. Everyone creates their own.
 
+**What the server checks.** The CLI signs a request to OCI with your API key, session token or instance principal, and encodes it as the token. The API server asks IAM who signed it. The token is valid for a few minutes only, so kubectl asks for a new one when needed. A copied token quickly becomes useless, which is the reason for this design.
+
+`--token-version 2.0.0` selects the current token format. Older tutorials with `1.0.0` or with a certificate in the kubeconfig are out of date.
+
+**Ways to give the CLI an identity:**
+
+| Method | Option | Use |
+|---|---|---|
+| API key in `~/.oci/config` | Default | Your laptop |
+| Browser session token | `--auth security_token` | Users from a company sign-in system, without a permanent key |
+| Instance principal | `--auth instance_principal` | An operator VM in OCI |
+| Cloud Shell | Automatic | Quick access |
+
+For an instance principal, create a dynamic group with the VM and allow it to `use clusters`. For all of them, IAM must allow `use clusters`, or kubectl returns `Unauthorized` or `Forbidden`.
+
 ### Which endpoint?
 
 | `--kube-endpoint` | Use when |
 |---|---|
 | `PUBLIC_ENDPOINT` | The cluster has a public IP and you are on the internet |
 | `PRIVATE_ENDPOINT` | You are inside the VCN, or connected by VPN, FastConnect or bastion |
+
+### Five ways to reach a private endpoint
+
+| Way | Good for | Note |
+|---|---|---|
+| **OCI Bastion** | People, small teams | Free, time-limited, audited |
+| **Cloud Shell with private network** | Quick administration | Connect Cloud Shell to a subnet of the VCN |
+| **Operator VM** | Automation inside the VCN | You must patch it. Use an instance principal |
+| **Site-to-Site VPN or FastConnect** | Company networks | Traffic arrives from on-premises addresses. Allow them on 6443 |
+| **Peered VCN through a DRG** | Shared CI or management VCN | Routes and rules on both sides |
 
 ## 5.2 Lab 5A: Cloud Shell access
 
@@ -92,6 +117,31 @@ Production clusters should have a private API endpoint. The OCI Bastion service 
 flowchart LR
   L["Your laptop<br/>kubectl → 127.0.0.1:6443"] -->|SSH tunnel| B["OCI Bastion<br/>bastion subnet"]
   B -->|TCP 6443| A["Private API endpoint"]
+```
+
+### Bastion concepts
+
+| Term | Meaning |
+|---|---|
+| **Bastion** | A managed entry point, connected to one target subnet |
+| **CIDR allowlist** | The client addresses that may connect. Never use `0.0.0.0/0` in production |
+| **Session** | A time-limited permission with one SSH public key and one target. At most 3 hours |
+| **Port forwarding session** | A tunnel to one address and port. Needs nothing on the target. Use it for the API endpoint, and also for SSH |
+| **Managed SSH session** | Signs in to an instance. Needs the Bastion plugin of the Oracle Cloud Agent and OpenSSH |
+| **Dynamic port forwarding (SOCKS5) session** | A proxy to every address that the bastion's subnet can reach |
+
+**Three roles, three sets of rights.** A network administrator creates the subnet and rules. A cluster administrator creates the bastion. A cluster user only creates sessions. Suitable policies are:
+
+```text
+Allow group oke-admins to manage bastion-family in compartment oke-course
+Allow group oke-users to use bastions in compartment oke-course
+Allow group oke-users to manage bastion-session in compartment oke-course
+Allow group oke-users to read instances in compartment oke-course
+Allow group oke-users to read vcn in compartment oke-course
+Allow group oke-users to read subnets in compartment oke-course
+Allow group oke-users to read vnics in compartment oke-course
+Allow group oke-users to read vnic-attachments in compartment oke-course
+Allow group oke-users to read instance-agent-plugins in compartment oke-course
 ```
 
 **Rules needed** (created in Lab 4B): bastion subnet egress to the API subnet on 6443, and API subnet ingress from the bastion subnet on 6443.
@@ -160,6 +210,12 @@ A **managed SSH** session is the alternative. It needs the Bastion plugin enable
 
 **Public nodes** can be reached directly with `ssh opc@<public-ip>` once port 22 is open. Avoid this. Never open port 22 to `0.0.0.0/0`.
 
+### When should you sign in to a node at all?
+
+Almost never. Treat nodes as replaceable. A change made by hand on one node disappears with it, and no one remembers it. Good reasons are reading a kubelet log when a node does not join, running Node Doctor, and learning. If a node behaves strangely in production, drain and replace it, and study the old one afterwards.
+
+If you created the pool without an SSH key, you cannot add one to existing nodes. Set the key on the pool, then replace the nodes.
+
 Useful commands on a node:
 
 ```bash
@@ -178,6 +234,12 @@ The upstream Kubernetes Dashboard project is archived, and Oracle no longer reco
 ```bash
 brew install --cask headlamp      # macOS. See headlamp.dev for Windows and Linux
 ```
+
+**The old Dashboard, for the exam.** In the MyLearn course you enable the Dashboard as an add-on, create a service account with a role, create a token with `kubectl create token`, run `kubectl proxy`, and sign in with the token at `localhost:8001`. Three ideas remain useful for every tool:
+
+- The tool has the rights of the token that you give it. With a `cluster-admin` token, everybody who opens it is an administrator.
+- Never put such a tool behind a public load balancer. Use `kubectl proxy` or `port-forward`.
+- Prefer a tool that uses the rights of each person, as Headlamp does.
 
 The MyLearn course still demonstrates the old Dashboard. Learn the idea there, but use Headlamp in practice. Other good tools are `k9s` (terminal) and the OKE pages in the OCI Console.
 

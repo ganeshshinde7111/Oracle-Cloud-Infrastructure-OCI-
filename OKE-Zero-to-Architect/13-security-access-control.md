@@ -42,6 +42,31 @@ A request is allowed if **either one** permits it. So `manage clusters` in IAM m
 | Developer | `use clusters` | Role in their namespaces |
 | Auditor | `use clusters` | `view` ClusterRole |
 
+### The four RBAC objects
+
+| Object | Contains |
+|---|---|
+| **Role** | Allowed verbs on resources in **one** namespace |
+| **ClusterRole** | The same for all namespaces, and for objects without a namespace, such as nodes |
+| **RoleBinding** | Gives a Role or ClusterRole to subjects, in one namespace |
+| **ClusterRoleBinding** | Gives a ClusterRole everywhere |
+
+- A subject is a `User`, a `Group` or a `ServiceAccount`.
+- RBAC can only **allow**. There is no deny rule, and all bindings add up.
+- `roleRef` cannot be changed. Delete the binding and create a new one.
+- **No privilege escalation:** you can create a Role only with rights that you already have yourself. This check also applies to people whom IAM lets in, so a user with only `use clusters` cannot give themselves more.
+
+**Built-in ClusterRoles**
+
+| Role | Rights |
+|---|---|
+| `cluster-admin` | Everything |
+| `admin` | Everything in a namespace, including Roles |
+| `edit` | Change workloads, and **read secrets** |
+| `view` | Read, but not secrets |
+
+OKE creates no extra roles for your OCI groups. New users with `use clusters` can sign in, but see nothing until you bind a role.
+
 In RBAC, an OCI user or group is named by its **OCID**, not by its name.
 
 ## 13.3 Lab 13A: Make someone a cluster administrator
@@ -153,6 +178,17 @@ unset KUBECONFIG
 
 > Oracle's example binds `cluster-admin` to the token. That is a permanent master key. Give the narrowest role instead, store the token in a secret manager, and delete the Secret to revoke it.
 
+### Which identity for which caller
+
+| Caller | Identity | Note |
+|---|---|---|
+| Person | OCI user through the OCI CLI | Short-lived, MFA possible |
+| CI system inside OCI | Instance or resource principal, with RBAC by dynamic group OCID | No stored secret |
+| CI system outside OCI | Service account token | Prefer short-lived |
+| Dashboard or other tool | Service account with a small role | |
+| Pod that calls the Kubernetes API | Its own service account | Never use `default` |
+| Pod that calls OCI | Workload identity | Next lab |
+
 ## 13.7 Lab 13E: Workload identity (enhanced cluster)
 
 Pods often need OCI services such as Object Storage. Compare the options:
@@ -162,6 +198,10 @@ Pods often need OCI services such as Object Storage. Compare the options:
 | API key in a Secret | A long-lived key that can leak |
 | Instance principal | **Every pod on the node** gets the node's permissions |
 | **Workload identity** | Only one service account in one namespace of one cluster. No key |
+
+**How it works.** Kubernetes gives the pod a signed service account token. The OCI SDK in the pod exchanges it through the cluster for a short-lived OCI token. IAM then sees the caller as `workload`, with the cluster, namespace and service account as attributes, and compares them with your policy. Nothing is stored, and rotation is automatic.
+
+**Requirements:** an enhanced cluster, an OCI SDK version with workload identity support, `automountServiceAccountToken: true`, and a policy that names **all three** attributes. If you leave out the cluster, the same namespace name in another cluster gets the same rights.
 
 **Policy.** No dynamic group is needed:
 
@@ -278,6 +318,20 @@ By default every pod can reach every other pod. NetworkPolicy objects change tha
 | VCN-native | Add Calico as a policy engine only |
 | Virtual nodes | Not supported. Use NSGs |
 
+### How to think about network policies
+
+- Policies select pods by label, not by address.
+- When at least one policy selects a pod for a direction, everything that is not allowed in that direction is blocked.
+- A connection needs permission on **both** sides: egress at the sender and ingress at the receiver.
+- Policies only add permissions. The order does not matter.
+
+| Tool | Works on | Use for |
+|---|---|---|
+| NSG and security list | VNICs and subnets | Borders between tiers, and to databases outside the cluster |
+| NetworkPolicy | Pods | Between applications in the cluster |
+| Service mesh | Services and HTTP requests | Encryption and rules by identity or path |
+| ZPR | OCI resources with security attributes | Rules by intent that a wrong route cannot bypass |
+
 Follow the [Oracle guide](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengsettingupcalico.htm), because the manifest must be edited, and the Calico version must match your Kubernetes version. Do it on a test cluster first.
 
 ```yaml
@@ -331,6 +385,14 @@ You also need a rule that lets users reach `web` on port 80. Write it yourself a
 - Use a private endpoint. If it must be public, allow only known addresses with an NSG.
 - **Zero Trust Packet Routing (ZPR)** adds intent-based rules on top of NSGs. It needs VCN-native networking and Kubernetes 1.32 or later, and does not work with virtual nodes. It complements NetworkPolicy and does not replace it. An endpoint with a ZPR attribute is blocked until a ZPR policy allows its traffic.
 - Turn on **Cloud Guard** to find public clusters, open ports and risky policies.
+
+### NSGs for pods
+
+With VCN-native networking each node pool can have its own **pod NSGs**. This gives you a border that works without Calico: put payment services on a separate pool, and allow only that pool's NSG to reach the database.
+
+### Cloud Guard and container security
+
+Cloud Guard watches the tenancy and reports problems, such as a cluster with a public endpoint. The **Container Security Config** recipe goes further and checks the settings inside enhanced clusters, such as privileged containers. Treat its findings as a list of work, and fix them in your manifests, not on the live cluster.
 
 ## Skill check
 

@@ -1,6 +1,6 @@
 # Module 10: Cluster Administration and Scaling
 
-**Level:** Intermediate to advanced · **Cost:** HPA labs fit Always Free. Add-on management and Karpenter labs need an enhanced cluster · **MyLearn module covered:** 10 (administration, capacity, scaling, DNS)
+**Level:** Intermediate to advanced · **Cost:** Extra nodes created by the scaling labs are billed. Add-on, autoscaler and Karpenter labs need an enhanced cluster · **MyLearn module covered:** 10 (administration, capacity, scaling, DNS)
 
 Previous: [Module 9: Storage](09-storage.md) · [Course home](README.md) · Next: [Module 11: Upgrades](11-upgrades.md)
 
@@ -24,6 +24,18 @@ source ~/oke-course/env.sh && kubectl config current-context
 | Basic to enhanced | GPU pool to non-GPU, or the reverse |
 | Node pool size, image, shape, cloud-init, labels | |
 
+### Update a cluster
+
+```bash
+oci ce cluster update --cluster-id "$CLUSTER_ID" --name oke-course-renamed --wait-for-state SUCCEEDED
+oci ce cluster update-endpoint-config --cluster-id "$CLUSTER_ID" --is-public-ip-enabled false   # private endpoint. Connect by bastion first
+oci ce cluster list -c "$COMPARTMENT_ID" --lifecycle-state ACTIVE --query 'data[].{name:name,type:type,version:"kubernetes-version"}' --output table
+```
+
+**Tags** help you find owners and cost. You can set tags on the cluster, on node pools and nodes, and *initial tags* for the load balancers and volumes that the cluster creates. Changing the initial tags does not change resources that already exist.
+
+**Delete a cluster in the right order.** First delete `LoadBalancer` services, Ingress objects and volume claims **with kubectl**. Then delete node pools and the cluster. If you delete the cluster first, load balancers, volumes and file systems remain, and nobody removes them for you.
+
 > **The most important rule of node pools:** changes to image, shape, SSH key, cloud-init or labels apply only to **new nodes**. Existing nodes keep the old settings until you replace or cycle them.
 
 ## 10.2 Lab 10A: Node pools and nodes
@@ -31,8 +43,9 @@ source ~/oke-course/env.sh && kubectl config current-context
 ```bash
 oci ce node-pool get --node-pool-id "$NODE_POOL_ID" \
   --query 'data.{name:name,version:"kubernetes-version",shape:"node-shape",size:"node-config-details".size}'
-oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --size 1 --force --wait-for-state SUCCEEDED --wait-for-state FAILED
-oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --size 2 --force --wait-for-state SUCCEEDED --wait-for-state FAILED
+oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --size $((NODE_COUNT + 1)) --force --wait-for-state SUCCEEDED --wait-for-state FAILED
+kubectl get nodes
+oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --size "$NODE_COUNT" --force --wait-for-state SUCCEEDED --wait-for-state FAILED
 ```
 
 Never delete a pool node with `oci compute instance terminate`. The node pool will replace it. Use:
@@ -45,6 +58,29 @@ oci ce node-pool delete-node --node-pool-id "$NODE_POOL_ID" --node-id <instance-
 ```
 
 OKE itself also cordons and drains nodes, waiting up to 60 minutes by default. A strict PodDisruptionBudget can block it, and then the pool shows **Needs attention**. Fix the budget, or repeat the action with *force terminate after grace period*.
+
+### What happens when OKE removes a node
+
+1. **Cordon:** the node accepts no new pods.
+2. **Drain:** OKE asks each pod to leave with the Eviction API, which respects every PodDisruptionBudget. DaemonSet pods are ignored.
+3. **Terminate:** the instance is deleted.
+
+| Setting on the node pool | Meaning |
+|---|---|
+| Eviction grace period | Time for the drain, 0 to 60 minutes. The default is 60 |
+| Force terminate after grace period | *On:* the node is deleted when time is over, although pods still run. *Off:* the node stays, and the pool shows **Needs attention** |
+
+```bash
+oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --force \
+  --node-eviction-node-pool-settings '{"evictionGraceDuration":"PT20M","isForceDeleteAfterGraceDuration":false}'
+oci ce node-pool get --node-pool-id "$NODE_POOL_ID" --query 'data.nodes[].{name:name,state:"lifecycle-state",error:"node-error"}'
+```
+
+The last command shows the reason for *Needs attention*.
+
+### Node conditions and automatic repair
+
+A managed node pool keeps the number of instances. If you terminate an instance, a new one appears. If an instance runs but Kubernetes reports `NotReady`, the pool does **not** always replace it. Look at the node conditions, run Node Doctor ([Module 12](12-observability.md)), and then delete the node with the command above.
 
 ### Protect applications during maintenance
 
@@ -72,14 +108,21 @@ Make a new pool when nodes must differ: shape, CPU architecture, capacity type, 
 | On-demand | Default | Most workloads |
 | Preemptible | Cheaper, but OCI can take it back at any time | Batch, CI, stateless extra replicas |
 | Capacity reservation | You pay to guarantee capacity | Critical or seasonal workloads |
-| Dedicated host | Isolated physical host | Licensing or compliance |
+| Compute host group | A group of bare metal hosts that is yours. A replaced node returns to the same hosts quickly | Large bare metal or GPU clusters |
+
+**Rules**
+
+- Quick Create uses only on-demand capacity.
+- One pool should have one capacity type. Make separate pools for on-demand and preemptible nodes.
+- When a preemptible instance is taken back, OKE cordons and drains it, and tries to create a new one when capacity is available. Your application gets only a short warning.
+- Preemptible capacity is not available for bare metal shapes.
+- Bare metal, GPU and very large shapes are often short in supply. A reservation is the only guarantee.
 
 ### Lab 10B: Preemptible pool (paid)
 
 ```bash
 AD=$(oci iam availability-domain list -c "$TENANCY_ID" --query 'data[0].name' --raw-output)
-X86=$(oci ce node-pool-options get --node-pool-option-id "$CLUSTER_ID" \
-  --query "data.sources[?contains(\"source-name\",'OKE-${K8S_VERSION#v}') && !contains(\"source-name\",'aarch64') && !contains(\"source-name\",'GPU')].\"image-id\" | [0]" --raw-output)
+X86=$(oke_image "$K8S_VERSION" amd64)
 oci ce node-pool create --cluster-id "$CLUSTER_ID" -c "$COMPARTMENT_ID" --name pool-spot \
   --kubernetes-version "$K8S_VERSION" --node-shape VM.Standard.E4.Flex --node-shape-config '{"ocpus":1,"memoryInGBs":8}' \
   --node-image-id "$X86" --size 1 --cni-type OCI_VCN_IP_NATIVE --pod-subnet-ids "[\"$POD_SUBNET\"]" \
@@ -108,6 +151,30 @@ Allow service oke to use compute-capacity-reservations in tenancy
 Allow any-user to use compute-capacity-reservations in tenancy where request.principal.type = 'nodepool'
 ```
 
+| Rule | Detail |
+|---|---|
+| Match | Shape, availability domain and fault domain of the pool must match the reservation |
+| One per domain | Each placement configuration can use one reservation |
+| Default reservation | If the tenancy has one for that domain, nodes use it unless you opt out |
+| Change | Only new nodes use a changed setting |
+
+**Lab (paid):** reserve one instance and use it for a pool.
+
+```bash
+AD=$(oci iam availability-domain list -c "$TENANCY_ID" --query 'data[0].name' --raw-output)
+RES=$(oci compute capacity-reservation create -c "$COMPARTMENT_ID" --availability-domain "$AD" --display-name oke-res \
+  --instance-reservation-configs '[{"instanceShape":"VM.Standard.E5.Flex","instanceShapeConfig":{"ocpus":2,"memoryInGBs":16},"reservedCount":1}]' \
+  --wait-for-state ACTIVE --query data.id --raw-output)
+oci ce node-pool create --cluster-id "$CLUSTER_ID" -c "$COMPARTMENT_ID" --name pool-reserved \
+  --kubernetes-version "$K8S_VERSION" --node-shape VM.Standard.E5.Flex --node-shape-config '{"ocpus":2,"memoryInGBs":16}' \
+  --node-image-id "$(oke_image "$K8S_VERSION" amd64)" --size 1 --cni-type OCI_VCN_IP_NATIVE --pod-subnet-ids "[\"$POD_SUBNET\"]" \
+  --placement-configs "[{\"availabilityDomain\":\"$AD\",\"subnetId\":\"$WRK_SUBNET\",\"capacityReservationId\":\"$RES\"}]" \
+  --wait-for-state SUCCEEDED --wait-for-state FAILED
+oci compute capacity-reservation get --capacity-reservation-id "$RES" --query 'data."used-instance-count"'     # 1
+```
+
+Delete the pool first, then `oci compute capacity-reservation delete --capacity-reservation-id "$RES" --force`.
+
 You pay for reserved capacity even when it is unused.
 
 ## 10.4 Lab 10C: Custom cloud-init
@@ -128,6 +195,17 @@ oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --force \
 ```
 
 > **Warning:** new nodes in this pool now have a taint. Use this on a separate pool, or restore the metadata after the lab.
+
+**What OKE does by default.** Without your script, the node runs only the `oke_init_script` from the instance metadata. It contains the cluster's address, its certificate and the join parameters. Your script replaces the default, so it has to call this one.
+
+| Good uses | Bad uses |
+|---|---|
+| Kubelet arguments, taints | Installing a large application |
+| Install a small package, such as `oci-fss-utils` | Secrets. Anyone on the node can read the metadata |
+| Grow the file system | Changing CNI or kubelet files by hand |
+| Company certificates or a proxy | Steps that need a person |
+
+**If a node does not join:** sign in by bastion and read `/var/log/cloud-init-output.log`.
 
 Keep cloud-init small. For large changes, build a custom image. For cluster-wide agents, use a DaemonSet.
 
@@ -150,6 +228,14 @@ flowchart LR
 | VPA | CPU and memory requests | Do not use on the same metric as HPA |
 | Cluster Autoscaler | Size of existing node pools | Simple. Works with node pools |
 | Karpenter (KPO) | Creates right-sized nodes directly | Flexible shapes, fast, enhanced clusters |
+
+**Three questions for any scaling design**
+
+1. *What is the limit?* Set a maximum for pods **and** for nodes, or an error or attack can create a huge bill.
+2. *How fast?* New pods start in seconds. New nodes take minutes. For sudden peaks keep some spare capacity, for example with low-priority placeholder pods.
+3. *What else must scale?* Database connections, pod addresses, load balancer bandwidth and service limits.
+
+Virtual nodes need no node autoscaler. HPA alone is enough there.
 
 ## 10.6 Lab 10D: Metrics Server and HPA
 
@@ -191,6 +277,28 @@ kubectl -n demo delete pod load
 
 The target is a percentage of the **request**, not of the node. For queue length or custom metrics, look at [KEDA](https://keda.sh/).
 
+### How HPA decides
+
+Every 15 seconds the controller compares the current value with the target:
+
+```text
+desired replicas = ceil( current replicas × current value ÷ target value )
+```
+
+*Example:* 3 pods use 90% of their CPU **request**, and the target is 60%. Then `ceil(3 × 90 ÷ 60) = 5` pods.
+
+| Detail | Why it matters |
+|---|---|
+| Percentages are of the **request** | A request that is too small makes HPA scale too early |
+| Small differences (10%) are ignored | Prevents constant changes |
+| Scale down waits 5 minutes by default | `behavior.scaleDown.stabilizationWindowSeconds` changes it |
+| Several metrics | The one that gives the most pods wins |
+| Memory | Rarely a good metric. Many applications never give memory back |
+
+CPU is often the wrong signal. For queues and requests per second, use **KEDA** or a metrics adapter with Prometheus.
+
+**Metrics Server** only holds the latest CPU and memory values. It is needed for `kubectl top`, HPA and VPA, and is not a monitoring system. As an add-on it depends on `CertManager`.
+
 ## 10.7 Lab 10E: Vertical Pod Autoscaler
 
 ```bash
@@ -215,9 +323,45 @@ kubectl -n demo describe vpa demo        # read the recommendations after a few 
 
 `"Off"` only recommends. This is the safest and most common use: read the advice, then set requests yourself. The Oracle page shows an old branch (0.8). Use a release that matches your Kubernetes version.
 
+### The three parts of VPA
+
+| Part | Job |
+|---|---|
+| **Recommender** | Watches usage and calculates better requests |
+| **Updater** | Evicts pods whose requests are far from the recommendation |
+| **Admission controller** | Writes the new requests into pods when they are created |
+
+The recommendation has four values: *lower bound*, *target*, *upper bound* and *uncapped target*. Use **target** for your manifest. VPA does not support virtual nodes. Do not combine VPA and HPA on CPU or memory for one workload.
+
 ## 10.8 Lab 10F: Cluster Autoscaler add-on (enhanced cluster)
 
 Keep one pool that the autoscaler does **not** manage, for critical pods.
+
+### How it decides
+
+Every 10 seconds it asks two questions:
+
+- **Scale up:** is a pod `Pending` because no node has enough free *requests*? Then it simulates which node pool would help and adds a node.
+- **Scale down:** is a node's sum of *requests* below 50% for 10 minutes, and can its pods move elsewhere? Then it drains and removes the node.
+
+It looks at **requests, never at real usage**. A cluster with wrong requests scales wrongly.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `nodes` | | `min:max:pool-ocid`. Several, separated by commas |
+| `nodeGroupAutoDiscovery` | | Find pools by tag, instead of a fixed list |
+| `expander` | `random` | How to choose between pools: `random`, `most-pods`, `least-waste`, `priority`. `price` is not supported |
+| `balanceSimilarNodeGroups` | `false` | Keep equal pools equally large, for example one per availability domain |
+| `scaleDownUnneededTime` | `10m` | How long a node must be unneeded |
+| `scaleDownDelayAfterAdd` | `10m` | Wait after a scale up |
+| `scaleDownUtilizationThreshold` | `0.5` | Below this, a node is a candidate for removal |
+| `maxNodeProvisionTime` | `15m` | Then it gives up on the new node and tries another pool |
+| `maxNodesTotal`, `coresTotal`, `memoryTotal` | | Hard limits for the whole cluster |
+| `skipNodesWithLocalStorage`, `skipNodesWithSystemPods` | `true` | Such nodes are never removed |
+
+**Protect a pod** from being moved with the annotation `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"`.
+
+**Good practice:** run more than one replica of the autoscaler, keep it on the pool that it does not manage, use the add-on version for your Kubernetes version, and give each managed pool only one shape.
 
 **1. Policy with workload identity:**
 
@@ -240,7 +384,7 @@ oci iam policy create -c "$COMPARTMENT_ID" --name oke-cluster-autoscaler --descr
 cat > ca.json <<JSON
 {"addonName": "ClusterAutoscaler",
  "configurations": [
-   {"key": "nodes", "value": "1:3:$NODE_POOL_ID"},
+   {"key": "nodes", "value": "$NODE_COUNT:$((NODE_COUNT + 2)):$NODE_POOL_ID"},
    {"key": "authType", "value": "workload"}]}
 JSON
 oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name ClusterAutoscaler \
@@ -248,11 +392,11 @@ oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name ClusterAuto
 kubectl -n kube-system get pods | grep autoscaler
 ```
 
-**3. Test** (extra nodes are paid if you pass the free allowance):
+**3. Test** (the extra nodes are billed while they run):
 
 ```bash
-kubectl create deployment big --image=registry.k8s.io/pause:3.10 --replicas=6
-kubectl set resources deployment big --requests=cpu=500m
+kubectl create deployment big --image=registry.k8s.io/pause:3.10 --replicas=12
+kubectl set resources deployment big --requests=cpu=1
 kubectl get pods -w            # some are Pending, then a node is added
 kubectl delete deployment big  # nodes are removed after a quiet period
 ```
@@ -304,13 +448,26 @@ spec:
     - {ocpus: 2, memoryInGbs: 16}
   volumeConfig:
     bootVolumeConfig:
-      imageConfig: {imageType: OKEImage, imageId: "<oke-image-ocid>"}
+      imageConfig:
+        imageType: OKEImage
+        imageFilter: {osFilter: "Oracle Linux", osVersionFilter: "8"}
   networkConfig:
     primaryVnicConfig:
       subnetConfig: {subnetId: "<worker-subnet-ocid>"}
+    secondaryVnicConfigs:
+      - subnetConfig: {subnetId: "<pod-subnet-ocid>"}
+        ipCount: 16
 ```
 
-This minimal node class matches flannel clusters. For VCN-native clusters you must also describe the pod VNICs. See the [OCINodeClass guide](https://github.com/oracle/karpenter-provider-oci/blob/main/docs/guide/ocinodeclass.md). Always set `limits`, because without them a bug in a deployment can create an unlimited bill.
+`secondaryVnicConfigs` describes the pod network of VCN-native clusters. `ipCount` is the number of pod addresses on that VNIC. Leave the whole block out for flannel, and set `settings.ociVcnIpNative=false`. The image filter always selects a current OKE image. For production, use a fixed `imageId`, so a new image does not replace all nodes by surprise. See the [OCINodeClass guide](https://github.com/oracle/karpenter-provider-oci/blob/main/docs/guide/ocinodeclass.md). Always set `limits`, because without them a bug in a deployment can create an unlimited bill.
+
+| | Cluster Autoscaler | Karpenter |
+|---|---|---|
+| Works with | Node pools that you define | No pools. Creates single instances |
+| Chooses the shape | No, the pool decides | Yes, from your allowed list |
+| Removes waste | Removes empty or little used nodes | Also replaces nodes with cheaper ones (*consolidation*) |
+| Node upgrades | By node pool | *Drift*: replaces nodes that no longer match the class |
+| Node type in OKE | Managed | Self-managed |
 
 **Choosing:** use Cluster Autoscaler for a few predictable pools. Use Karpenter for varied workloads, many shapes, or cost optimization. Do not let both manage the same nodes.
 
@@ -318,7 +475,7 @@ This minimal node class matches flannel clusters. For VCN-native clusters you mu
 
 | Type | Examples |
 |---|---|
-| Essential | CoreDNS, kube-proxy, the CNI plugin |
+| Essential | CoreDNS, kube-proxy, the CNI plugin, ObservabilityAgent, NodeProblemDetector |
 | Optional | Certificate Manager, Cluster Autoscaler, Istio, Metrics Server, Native Ingress Controller, NVIDIA and AMD GPU components, Database Operator, WebLogic Operator |
 
 On enhanced clusters Oracle can **update add-ons automatically**, or you can pin a version. On basic clusters you cannot manage them in this way.
@@ -330,9 +487,30 @@ oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name CertManager
 oci ce cluster disable-addon --cluster-id "$CLUSTER_ID" --addon-name ClusterAutoscaler --is-remove-existing-add-on true --force
 ```
 
+| Method | Good | Bad |
+|---|---|---|
+| **Automatic updates** | Always supported, no work | A change can come at any time |
+| **Chosen version** | You test first | You must update before support ends |
+
+**Configuration.** An add-on accepts only the documented key and value pairs, given as JSON as in the autoscaler lab. Settings that almost all add-ons share are `nodeSelectors`, `tolerations`, `affinity`, `numOfReplicas`, `rollingUpdate` and container resources. Do not edit an add-on's Deployment with `kubectl`, because OKE restores it.
+
+**Some add-ons need others.** Metrics Server and the native ingress controller need cert-manager. If you installed cert-manager yourself, the add-on's `skipAddonDependenciesCheck` setting tells OKE not to look for its own.
+
+**Disable or remove?** With `--is-remove-existing-add-on false`, OKE stops managing the component but leaves it running. With `true`, it deletes it.
+
 Pinning gives control, but the version falls out of support. Put a calendar reminder on every pinned add-on. Check add-on names with the first command, since the CLI is case-sensitive.
 
 ## 10.11 Lab 10H: DNS
+
+### How names are resolved
+
+1. A pod sends every query to the `kube-dns` service address.
+2. CoreDNS answers names under `cluster.local` itself.
+3. It forwards all other names to the resolver of the node, which is the **VCN resolver**. Private DNS zones and VCN host names therefore work in pods.
+
+**The `ndots` effect.** Pods have the setting `ndots:5`. For a name with fewer than five dots, such as `api.example.com`, the pod first tries `api.example.com.demo.svc.cluster.local` and other endings. One call can become several queries. For busy external calls, end the name with a dot (`api.example.com.`), or set `dnsConfig` with `ndots: "2"`.
+
+**For company DNS** you have two choices: forward in CoreDNS, as below, which affects only this cluster, or create a *forwarding endpoint* in the VCN resolver, which serves the whole VCN.
 
 **Forward a private domain** to your own DNS server:
 
@@ -358,6 +536,8 @@ Do not edit the main `coredns` ConfigMap. OKE overwrites it. Keys must end in `.
 
 **ExternalDNS** creates records in OCI DNS from Services and Ingresses. **NodeLocal DNSCache** reduces latency and CoreDNS load in big clusters.
 
+In big clusters, scale CoreDNS with the add-on settings `nodesPerReplica` and `minReplica`, and spread its pods over failure domains. Slow DNS looks like a slow application, so check it early.
+
 ## 10.12 Namespaces, quotas and defaults
 
 Shared clusters need limits, or one team can use everything.
@@ -381,6 +561,10 @@ spec:
 ```
 
 `services.loadbalancers` is a simple and effective cost control.
+
+### Admission controllers
+
+After RBAC allows a request, **admission controllers** can change or refuse it. `ResourceQuota` and `LimitRange` above are two of them. OKE selects the built-in set for each Kubernetes version, and you cannot change it. You can add your own rules with webhooks or `ValidatingAdmissionPolicy`. Never let your rules match `kube-system`, because they could block OKE's own components and stop a cluster upgrade.
 
 ## Skill check
 

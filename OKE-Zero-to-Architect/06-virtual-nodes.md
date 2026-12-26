@@ -25,6 +25,23 @@ A virtual node looks like a Kubernetes node, but Oracle runs it. There is no VM 
 | Shapes | Any supported shape | `Pod.Standard.E3.Flex`, `E4.Flex`, `E5.Flex` (AMD) and `A1.Flex` (Arm) |
 | DaemonSets, GPU, block volumes | Yes | No |
 
+### How it works inside
+
+The virtual node registers with the API server like any node. When the scheduler places a pod on it, Oracle starts the pod on its own infrastructure, with **hypervisor-level isolation**: each pod has its own kernel. The pod still gets an address in *your* pod subnet, so your NSGs, routes and flow logs apply.
+
+Three results follow:
+
+1. The size of the pool is **not** its capacity. One virtual node can run very large pods. More virtual nodes give you a higher pod count and better spread over failure domains.
+2. There is no idle capacity to pay for, and no node to fill. You also cannot save money by packing many small pods together, because every pod is rounded up.
+3. Isolation is stronger than on managed nodes, where pods share a kernel. This suits code that you do not fully trust.
+
+| Task | Managed nodes | Virtual nodes |
+|---|---|---|
+| Load balancing | Goes to nodes, or directly to pods with extra settings | Goes to **pods** |
+| Pod placement | Labels, taints, topology spread | The same, with the node's availability domain and fault domain |
+| Container logs | `kubectl logs`, agents on the node | `kubectl logs`, or the application sends logs itself |
+| Metrics | Metrics Server, Prometheus node exporter | Metrics Server for pods. No node exporter |
+
 ### Good and bad fits
 
 | Good fit | Poor fit |
@@ -50,6 +67,8 @@ Check this list before you move a workload:
 - Requests that differ from limits, `fsGroup`, `seccompProfile`, `hostPort`, and custom `terminationGracePeriodSeconds`
 - Container ports in the NodePort range 30000-32767
 
+> **Documentation note about `fsGroup`.** The comparison page lists it as not supported. The newer File Storage page says that virtual nodes do apply `fsGroup` and `fsGroupChangePolicy` to File Storage volumes. Test it before you depend on it.
+
 Because init containers and sidecar injection are missing, many Helm charts need changes. The [comparison page](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengcomparingvirtualwithmanagednodes_topic.htm) has the current list.
 
 ## 6.3 Pod sizing
@@ -65,6 +84,22 @@ On virtual nodes, resources decide your bill.
 | Storage | 15 GB of ephemeral storage per pod |
 | Network | About 1 Gbps per OCPU |
 | Jobs | Completed pods **keep billing until deleted**. Set `ttlSecondsAfterFinished` |
+
+### The calculation, step by step
+
+1. For every container, take the limit. If there is no limit, take the request. If there is neither, take 0.125 OCPU and 0.5 GB.
+2. Add up all containers in the pod.
+3. Add about 0.25 GB of memory for the system part.
+4. Apply the minimum, then round CPU **up to a whole OCPU** and memory **up to a whole GB**.
+
+| Pod | CPU sum | Memory sum | You get and pay for |
+|---|---|---|---|
+| 250m, 512Mi | 0.125 OCPU | about 0.75 GB | 1 OCPU, 1 GB |
+| 1 CPU, 1Gi | 0.5 OCPU | about 1.25 GB | 1 OCPU, 2 GB |
+| 2 CPU, 3.5Gi | 1 OCPU | about 3.75 GB | 1 OCPU, 4 GB |
+| 3 CPU, 4Gi | 1.5 OCPU | about 4.25 GB | 2 OCPU, 5 GB |
+
+The third row is well sized, and the first wastes most of what it pays for. For AMD shapes the largest pod is 64 OCPUs. Network bandwidth grows by 1 Gbps for each OCPU, from 1 Gbps up to 40 Gbps.
 
 **Example:** two containers with limits of 700m and 800m CPU total 1.5 vCPU, which is 0.75 OCPU, and is rounded up to 1 OCPU.
 
@@ -94,7 +129,7 @@ Kubernetes Clusters > Create cluster > Quick create > Node type **Virtual**. Pic
 
 ## 6.6 Lab 6B: Add a virtual node pool to your cluster (CLI)
 
-You need an enhanced cluster. Either recreate Lab 4B with `CLUSTER_TYPE=ENHANCED_CLUSTER`, or upgrade yours. **The upgrade cannot be undone and the hourly fee starts at once.**
+You need an enhanced cluster. With the `standard` profile you already have one, and can skip the first command. A basic cluster can be upgraded. **The upgrade cannot be undone and the hourly fee starts at once.**
 
 ```bash
 source ~/oke-course/env.sh
@@ -113,7 +148,7 @@ kubectl get nodes -L pool
 
 The taint keeps ordinary pods away. Only pods that tolerate it can use the paid capacity.
 
-For production use three virtual nodes, one per availability domain or fault domain.
+For production use three virtual nodes, one per availability domain or fault domain. Lab 6D shows how.
 
 ## 6.7 Lab 6C: Run a workload
 
@@ -187,12 +222,82 @@ spec:
 
 Apply it, then watch `kubectl get jobs,pods -w` until Kubernetes removes it.
 
-## 6.8 Managing virtual node pools
+## 6.8 Lab 6D: A highly available, autoscaled service
+
+This lab needs a Universal Credits limit, or a raised one. A pay-as-you-go account starts with 2 pods per virtual node, so use `minReplicas: 1` and `maxReplicas: 2` there.
+
+**1. Grow the pool to three virtual nodes, spread over the region:**
+
+```bash
+VNP_ID=$(oci ce virtual-node-pool list -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --query 'data[0].id' --raw-output)
+oci ce virtual-node-pool update --virtual-node-pool-id "$VNP_ID" --size 3 --force
+kubectl get nodes -l pool=virtual -L topology.kubernetes.io/zone,oci.oraclecloud.com/fault-domain
+```
+
+If the pool from Lab 6B has only one placement, all three nodes are in the same domain. For real availability, delete the pool and create it with one placement for every availability domain:
+
+```bash
+VPLACE=$(oci iam availability-domain list -c "$TENANCY_ID" | \
+  jq -c --arg s "$POD_SUBNET" '[.data[] | {availabilityDomain: .name, subnetId: $s}]')
+echo "$VPLACE"      # use this value for --placement-configurations
+```
+
+**2. Spread, autoscale and expose the service:**
+
+```yaml
+# vn-ha.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: vn-web}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: vn-web}
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 60}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vn-web
+  annotations:
+    oci.oraclecloud.com/load-balancer-type: "lb"
+    service.beta.kubernetes.io/oci-load-balancer-shape: "flexible"
+    service.beta.kubernetes.io/oci-load-balancer-shape-flex-min: "10"
+    service.beta.kubernetes.io/oci-load-balancer-shape-flex-max: "100"
+spec:
+  type: LoadBalancer
+  selector: {app: vn-web}
+  ports: [{port: 80, targetPort: 80}]
+```
+
+```bash
+kubectl patch deploy vn-web --type merge -p '{"spec":{"template":{"spec":{"topologySpreadConstraints":[{"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"ScheduleAnyway","labelSelector":{"matchLabels":{"app":"vn-web"}}}]}}}}'
+kubectl apply -f vn-ha.yaml          # HPA needs Metrics Server, see Module 10
+kubectl get pods -l app=vn-web -o wide
+VN_IP=$(kubectl get svc vn-web -o jsonpath='{.status.loadBalancer.ingress[0].ip}'); curl -s "http://$VN_IP" | head -4
+kubectl run load --image=docker.io/library/busybox:1.37 --restart=Never -- sh -c 'while true; do wget -qO- http://vn-web >/dev/null; done'
+kubectl get hpa vn-web -w            # Ctrl+C to stop
+kubectl delete pod load
+```
+
+**Observe:** no node is added while the number of pods grows. That is the main difference from the Cluster Autoscaler in Module 10.
+
+## 6.9 Managing virtual node pools
 
 ```bash
 oci ce virtual-node-pool list -c "$COMPARTMENT_ID" --query 'data[].{name:"display-name",size:size,id:id}' --output table
 oci ce virtual-node-pool update --virtual-node-pool-id <vnp-ocid> --size 2
 ```
+
+| Property | Can you change it later? |
+|---|---|
+| Size, labels, taints, placement | Yes |
+| Pod shape, pod subnet | For new pods. Recreate the pods to use it |
+| Kubernetes version | Follows the control plane automatically |
 
 - Adding virtual nodes raises pod capacity and spread. It does not make existing pods bigger.
 - Use the Horizontal Pod Autoscaler. The Cluster Autoscaler is not needed.
@@ -230,6 +335,7 @@ oci ce virtual-node-pool update --virtual-node-pool-id <vnp-ocid> --size 2
 
 ```bash
 kubectl delete -f vn-web.yaml -f vn-job.yaml --ignore-not-found
+kubectl delete -f vn-ha.yaml --ignore-not-found
 oci ce virtual-node-pool delete --virtual-node-pool-id <vnp-ocid> --force
 ```
 

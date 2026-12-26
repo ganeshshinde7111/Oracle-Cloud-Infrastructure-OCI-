@@ -22,6 +22,29 @@ Previous: [Module 11: Upgrades](11-upgrades.md) · [Course home](README.md) · N
 | Why did an OKE operation fail? | Work requests |
 | Is one node broken? | Node conditions, Node Doctor |
 
+### Four kinds of signal
+
+| Signal | Answers | Example |
+|---|---|---|
+| **Metrics** | How much? How many? | CPU, requests per second |
+| **Logs** | What exactly happened? | An error with its details |
+| **Events** | What did Kubernetes do? | `FailedScheduling` |
+| **Traces** | Where was the time spent? | One request through six services |
+
+Metrics are cheap and tell you *that* something is wrong. Logs and traces are expensive and tell you *why*. Alarm on metrics, and investigate with the others.
+
+### Who can see what
+
+Oracle runs the control plane, so you cannot read its processes directly. You get metrics, service logs and audit events. On your nodes you can collect everything.
+
+```text
+Allow group oke-operators to read metrics in compartment oke-course
+Allow group oke-operators to manage alarms in compartment oke-course
+Allow group oke-operators to read log-groups in compartment oke-course
+Allow group oke-operators to read log-content in compartment oke-course
+Allow group oke-operators to read audit-events in compartment oke-course
+```
+
 ## 12.2 Lab 12A: Kubernetes first
 
 ```bash
@@ -45,6 +68,17 @@ Events are kept only for a short time. Export them if you need history.
 | `NodeState` | Compute state of nodes |
 | `KubernetesNodeCondition` | Conditions as seen by Kubernetes. **Alarm on this** |
 
+Values arrive every 60 seconds. **Dimensions** let you filter and group: `clusterId`, `nodepoolId`, `resourceId`, `resourceDisplayName`, `nodeState`, `nodeCondition`, `availabilityDomain`, `faultDomain`, and `responseCode` or `responseGroup` for API calls.
+
+A query in the Monitoring Query Language has four parts:
+
+```text
+APIServerResponseCount[5m]{responseGroup = "5XX"}.sum() > 10
+metric name            interval  filter by dimension  statistic  trigger
+```
+
+`NodeState` and `KubernetesNodeCondition` differ. The first comes from Compute (is the machine running?), the second from Kubernetes (is the kubelet healthy?). A node can be *Active* and still `NotReady`.
+
 **Console:** open the cluster, then the **Monitoring** tab.
 
 ```bash
@@ -64,13 +98,51 @@ oci monitoring alarm create -c "$COMPARTMENT_ID" --metric-compartment-id "$COMPA
 
 Confirm the subscription in your mailbox. Test it: `kubectl create deployment huge --image=registry.k8s.io/pause:3.10 && kubectl set resources deployment huge --requests=cpu=50`. Then delete `huge`.
 
+### Worker node and add-on health
+
+On enhanced clusters, two managed add-ons run on every managed node and give a deeper view:
+
+| Add-on | Collects |
+|---|---|
+| `ObservabilityAgent` | Metrics of kubelet, containers, CoreDNS and kube-proxy, in a form that Prometheus tools can read |
+| `NodeProblemDetector` | Problems of the machine: kernel errors, full disks, network faults. It reports them as node conditions and events |
+
+They have low priority, so your applications go first. They collect infrastructure data only, not application data.
+
+```bash
+oci ce cluster list-addons --cluster-id "$CLUSTER_ID" --query 'data[].{name:name,state:"lifecycle-state"}' --output table
+oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name NodeProblemDetector --wait-for-state SUCCEEDED
+oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name ObservabilityAgent --wait-for-state SUCCEEDED
+kubectl describe node "$(kubectl get nodes -o name | head -1 | cut -d/ -f2)" | sed -n '/Conditions/,/Addresses/p'
+# Turn it off for one node
+kubectl label node <node-name> --overwrite oci.oraclecloud.com/oke-observability-agent-enabled=false
+```
+
+The API endpoint subnet needs an egress rule for **TCP 9995** to *All Services in Oracle Services Network*. The list `sl-api` from Lab 4B already allows it, because it opens all TCP ports to those services. The agent also publishes its metrics on port 9995 of each node, at `https://<node-ip>:9995/metrics`, protected by the kubelet certificate.
+
+### Cluster, node pool and node status
+
+The Console shows the OCI status, not the Kubernetes status. The meaning of each value is in [Module 4](04-oke-introduction-managed-nodes.md). Two rules help in practice:
+
+- *Cluster Active, but kubectl fails:* the problem is the network, the kubeconfig or permissions.
+- *Node Active, but `NotReady`:* the problem is on the node. Continue with Node Doctor.
+
 Compute, load balancer and block volume metrics are in their own namespaces (`oci_computeagent`, `oci_lbaas`, `oci_blockstore`).
 
 ## 12.4 Lab 12C: Control plane logs and audit
 
 **Service logs.** Console: Observability & Management > Logging > Logs > Enable service log. Service *Container Engine for Kubernetes*, your cluster, category *All*. This gives you the `kube-apiserver`, `kube-scheduler`, `kube-controller-manager` and `cloud-controller-manager` logs. Open the **cloud-controller-manager** log when a load balancer or volume does not appear.
 
-**Audit.** Every OCI call and Kubernetes API request is recorded, with no setup. Console: Audit, and search for `Containerengine` or the Kubernetes API server entries. Delete a ConfigMap and find out who did it.
+| Control plane log | Look here when |
+|---|---|
+| `kube-apiserver` | Webhooks time out, or clients are refused |
+| `kube-scheduler` | Pods stay `Pending` for unclear reasons |
+| `kube-controller-manager` | ReplicaSets, jobs or namespaces do not progress |
+| `cloud-controller-manager` | Load balancers, routes, nodes or volumes fail |
+
+Logs start when you enable them. You cannot see the past, so enable them on the first day. Set the retention time according to your rules.
+
+**Audit.** Every OCI call and Kubernetes API request is recorded, with no setup. Console: **Logging > Audit**. Search for `ClustersAPI` to see OKE operations, and for `OKE API Server Admin Access` to see Kubernetes API requests. Delete a ConfigMap and find out who did it.
 
 ```bash
 oci audit event list -c "$COMPARTMENT_ID" --start-time "$(date -u -d '1 hour ago' +%FT%TZ)" --end-time "$(date -u +%FT%TZ)" \
@@ -80,6 +152,17 @@ oci audit event list -c "$COMPARTMENT_ID" --start-time "$(date -u -d '1 hour ago
 ## 12.5 Lab 12D: Application logs in OCI Logging
 
 Containers write to stdout. The Oracle Cloud Agent on managed nodes can send these files to OCI Logging.
+
+```mermaid
+flowchart LR
+  A["Container writes to stdout"] --> B["File in /var/log/containers"]
+  B --> C["Oracle Cloud Agent<br/>on the node"]
+  C -->|instance principal| D["Custom log in a log group"]
+  D --> E["Search, alarms"]
+  D --> F["Connector Hub: Object Storage,<br/>Log Analytics, Streaming"]
+```
+
+`kubectl logs` reads only from the node, and the kubelet deletes old files. When the node is gone, so are its logs. Central logging is therefore required in production.
 
 **1. Dynamic group and policy:**
 
@@ -97,6 +180,8 @@ Allow dynamic-group oke-nodes to use log-content in compartment oke-course
 
 **3. Search** in Logging > Search.
 
+**Write logs that machines can read.** One JSON object per line, with time, level, message and a request ID, makes searching much easier. A custom log can be kept for up to 60 months. For cheap long-term storage, send logs to Object Storage with Connector Hub.
+
 Virtual nodes have no host agent, so ship logs from the application itself.
 
 For larger platforms, run Fluent Bit or the OpenTelemetry Collector as a DaemonSet, and send logs to **OCI Log Analytics**, which has a ready-made [Kubernetes monitoring solution](https://github.com/oracle-quickstart/oci-kubernetes-monitoring).
@@ -105,7 +190,7 @@ For larger platforms, run Fluent Bit or the OpenTelemetry Collector as a DaemonS
 
 ## 12.6 Lab 12E: Prometheus and Grafana
 
-This stack needs about 2 GB of memory. On a free-tier cluster, remove other lab workloads first.
+This stack needs about 2 GB of memory. It runs easily on the `standard` profile. On the free profile, remove other lab workloads first.
 
 ```bash
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts && helm repo update
@@ -127,6 +212,15 @@ sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[1h]))
 sum by (node) (kube_pod_container_resource_requests{resource="cpu"}) / sum by (node) (kube_node_status_allocatable{resource="cpu"})
 kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.15
 ```
+
+| Query type | Meaning |
+|---|---|
+| First | CPU cores used in each namespace |
+| Second | Pods that restart often |
+| Third | How full each node is by **requests**. This is what the scheduler sees |
+| Fourth | Volumes with less than 15% free |
+
+**For production:** give Prometheus a persistent volume, keep detailed data for days and long-term data elsewhere, and limit labels with many different values, such as user IDs. They can use all memory.
 
 ### An alert as code
 
@@ -158,6 +252,8 @@ On a managed node (by SSH, or with the Run Command feature):
 sudo /usr/local/bin/node-doctor.sh --check       # finds common problems
 sudo /usr/local/bin/node-doctor.sh --generate    # support bundle for Oracle
 ```
+
+Node Doctor checks kubelet, container runtime, CNI, disk, DNS and the connection to the API endpoint and OCI services. Attach the generated bundle to a support request.
 
 ## 12.8 What good monitoring looks like
 
@@ -196,4 +292,5 @@ helm uninstall mon -n monitoring && kubectl delete namespace monitoring
 - [OKE metrics](https://docs.oracle.com/en-us/iaas/Content/ContEng/Reference/contengmetrics.htm)
 - [Observability for OKE](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengmonitoringoke.htm)
 - [Service logs](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengviewingservicelogs.htm)
+- [Worker node and add-on health](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengobservingworkernodeaddonhealth.htm)
 - [Application logs](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengviewingworkernodelogs.htm)

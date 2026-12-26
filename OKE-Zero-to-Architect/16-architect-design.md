@@ -98,6 +98,45 @@ The times above are typical planning ranges, not guarantees. Measure your own in
 
 > A disaster recovery plan that has never been tested is a guess. Run a failover at least twice a year, and record the real RTO.
 
+### Lab 16A: A disaster recovery drill (paid)
+
+You will rebuild the platform in a second region and bring data back. Use a region that your tenancy is subscribed to.
+
+**1. Copy a volume backup to the second region:**
+
+```bash
+source ~/oke-course/env.sh
+export DR_REGION=<second-region>        # for example ap-hyderabad-1
+VOL=$(kubectl -n storage get pvc data -o jsonpath='{.spec.volumeName}' | xargs -I{} kubectl get pv {} -o jsonpath='{.spec.csi.volumeHandle}')
+BK=$(oci bv backup create --volume-id "$VOL" --display-name dr-data --type FULL --wait-for-state AVAILABLE --query data.id --raw-output)
+DR_BK=$(oci bv backup copy --volume-backup-id "$BK" --destination-region "$DR_REGION" --query data.id --raw-output)
+oci bv backup get --volume-backup-id "$DR_BK" --region "$DR_REGION" --query 'data."lifecycle-state"'
+```
+
+The data claim comes from Lab 9A. Create it again if you deleted it.
+
+**2. Build the second region from the same Terraform code** ([Module 15](15-terraform-cicd-gitops.md)), with its own state:
+
+```bash
+cd ~/oke-course/tf
+terraform workspace new dr
+TF_VAR_region="$DR_REGION" terraform apply
+```
+
+**3. Restore.** Create a volume from the copied backup, and describe it with the static PV from [Lab 9A](09-storage.md):
+
+```bash
+AD2=$(oci iam availability-domain list -c "$TENANCY_ID" --region "$DR_REGION" --query 'data[0].name' --raw-output)
+oci bv volume create -c "$COMPARTMENT_ID" --region "$DR_REGION" --availability-domain "$AD2" \
+  --volume-backup-id "$DR_BK" --display-name dr-restored --wait-for-state AVAILABLE --query data.id --raw-output
+```
+
+**4. Deploy the application** in the new cluster from Git or your manifests, and test it with its load balancer address.
+
+**5. Measure and write down:** time from "region lost" to a working site (your real RTO), age of the newest data (your real RPO), and every manual step. Each manual step is work for your next improvement.
+
+**6. Clean up both regions:** `terraform destroy` in the workspace `dr`, then delete the restored volume and both backups.
+
 ## 16.5 IP address planning
 
 VCN-native networking uses many addresses. Work it out before you build.

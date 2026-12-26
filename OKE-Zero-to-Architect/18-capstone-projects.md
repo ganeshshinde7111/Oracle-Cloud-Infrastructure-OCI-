@@ -1,6 +1,6 @@
 # Module 18: Capstone Projects
 
-**Level:** Beginner to architect · **Cost:** Projects 1 and 2 can fit Always Free. Projects 3 and 4 are paid if you build them fully
+**Level:** Beginner to architect · **Cost:** Paid. Projects 1 and 2 can also be done with the free profile
 
 Previous: [Module 17: Troubleshooting](17-troubleshooting.md) · [Course home](README.md) · Next: [Module 19: Practice exam](19-practice-exam.md)
 
@@ -12,10 +12,10 @@ Projects prove skill better than any certificate. Put each one in a public Git r
 
 | Requirement | Module |
 |---|---|
-| Basic cluster with two Arm nodes in your own VCN | 4 |
+| Cluster in your own VCN, with nodes in different fault domains | 4 |
 | Images copied into OCIR and pulled from there | 2, 8 |
 | Data survives a pod deletion | 9 |
-| One 10 Mbps load balancer with HTTPS | 8 |
+| One flexible load balancer with HTTPS | 8 |
 | Requests, limits and probes on every container | 3, 8 |
 
 **Done when:** you can delete any pod and the site returns with its content, and `curl -k https://<ip>` works.

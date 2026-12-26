@@ -14,6 +14,24 @@ Previous: [Module 1: Containerization](01-containerization.md) · [Course home](
 
 OCIR is Oracle's managed, private container registry. It is a regional service and works with Docker, Podman and any other client that follows the Open Container Initiative specifications. Keeping images in the same region as your cluster gives fast pulls through a service gateway, without internet access.
 
+### Concepts
+
+| Concept | Meaning |
+|---|---|
+| **Artifact** | Anything in the Open Container Initiative format: images, manifest lists and Helm charts |
+| **Image** | Read-only package, identified by path and tag, or by digest |
+| **Repository** | A named group of versions of one image. It belongs to **one compartment**, which decides who may use it |
+| **Version (tag)** | A readable name. One image can have several |
+| **Standard repository** | Receives images from your pushes |
+| **Pull-through cache repository** | Fetches images from OCIR in **another region** on first use, and keeps a copy. You cannot push to it |
+| **Top-level repository** | One repository named `app` that also owns child paths such as `app/backend` and `app/frontend`. Permissions apply to the whole repository, not to a child path |
+
+**Limits for each region:** 500 repositories, 500 GB in total, and 100,000 images in one repository. You pay for stored gigabytes, including cached images. Ask Oracle if you need more space.
+
+**How a private node reaches OCIR.** OCIR is part of the Oracle Services Network. With a service gateway and a route rule, nodes in a private subnet pull images without an internet gateway or NAT gateway. This is faster and safer, and avoids Docker Hub's pull limits. A common enterprise rule is therefore: *copy every external image to OCIR, scan it, and let clusters pull only from there.*
+
+**One region or many?** A cluster that pulls from another region depends on that region. For disaster recovery, push each release to OCIR in both regions from the pipeline, or use a pull-through cache repository in the second region. The cache alone is not enough for recovery, because it can only serve images that were already pulled.
+
 ### Image names
 
 ```text
@@ -43,6 +61,31 @@ Allow group ci-pull         to read repos in compartment oke-course
 ```
 
 `read` pulls, `use` also pushes to existing repositories, `manage` also creates and deletes. If your group is not in the default identity domain, write it as `'<domain>'/'<group>'`.
+
+### Which permission for which action
+
+| Verb | You can |
+|---|---|
+| `inspect repos` | List repositories |
+| `read repos` | Also see images and pull them |
+| `use repos` | Also push to a repository that exists |
+| `manage repos` | Also create and delete repositories, and change their visibility |
+
+You can narrow a policy to certain repositories by name:
+
+```text
+Allow group ci-pull to read repos in compartment oke-course where all { target.repo.name=/shop-*/ }
+```
+
+A push needs `REPOSITORY_READ` and `REPOSITORY_UPDATE`. If the repository does not exist, it also needs `REPOSITORY_CREATE` **in the root compartment**, because OCIR creates it there. This is why a developer with rights in only one compartment gets `denied` when they push to a new name.
+
+Ways for a machine to sign in:
+
+| Method | Use |
+|---|---|
+| User and auth token | Laptops, external CI. A user can have only a few tokens, so use a dedicated user |
+| Kubernetes image pull secret | Pods. It stores a user and an auth token ([Lab 8B](08-deployments-and-load-balancing.md)) |
+| Instance or resource principal | OCI services such as OCI DevOps, which need no stored token |
 
 Sign-in uses an **auth token**, not your Console password.
 
@@ -118,9 +161,50 @@ oci artifacts container image delete  --image-id "$IMAGE_ID" --force
 oci artifacts container image restore --image-id "$IMAGE_ID"      # an undo window applies
 ```
 
-**Retention policy:** in the Console, open Container Registry > Settings > Image retention. You can delete images that have not been pulled, or not been tagged, for a number of days, and exempt chosen versions. Without a policy, a CI pipeline fills the registry and the bill grows.
+**Retention policy:** you can automatically delete images that have not been pulled, or not been tagged, for a number of days, and exempt chosen versions. Without a policy, a CI pipeline fills the registry and the bill grows.
 
 **Immutable repositories:** `--is-immutable true` at creation stops anyone overwriting an existing image. Use it for production.
+
+### How retention works
+
+| Point | Detail |
+|---|---|
+| Global policy | One for each region. It keeps everything until you change it |
+| Custom policy | Overrides the global policy for the repositories you add. A repository can have only one |
+| Criteria | Not **pulled** for N days, or not **tagged** for N days. Exempt versions can use `*`, for example `release-*`, and apply to the first criterion only |
+| Timing | An hourly job deletes images. A new or changed policy waits several hours before it starts, so you can correct a mistake |
+| Regions | Policies are regional. Create the same one in every region |
+| Freed space | Deletion can take up to 48 hours to release storage |
+
+> **Danger:** "not pulled for 30 days" can delete the image of an application that has run for months without a restart. When its pod moves to a new node, the pull fails. Exempt release tags, and set the number of days longer than your longest time between releases.
+
+Set the global policy under **Container Registry > Actions > Edit global policy**.
+
+## 2.7 Lab 2E: Helm charts in OCIR
+
+OCIR also stores Helm charts, so code, images and charts can share one permission model.
+
+```bash
+source ~/oke-course/env.sh; cd ~/oke-course
+helm create shop-chart
+helm package shop-chart                                  # creates shop-chart-0.1.0.tgz
+oci artifacts container repository create -c "$COMPARTMENT_ID" --display-name charts/shop-chart --is-public false
+helm registry login "$OCIR_HOST" -u "$OCIR_NS/<username>"    # password: auth token
+helm push shop-chart-0.1.0.tgz "oci://$OCIR_HOST/$OCIR_NS/charts"
+helm show chart "oci://$OCIR_HOST/$OCIR_NS/charts/shop-chart" --version 0.1.0
+```
+
+Helm adds the chart name to the path, so the repository is `charts/shop-chart`.
+
+## 2.8 Lab 2F: Copy an external image to OCIR
+
+```bash
+oci artifacts container repository create -c "$COMPARTMENT_ID" --display-name mirror/nginx --is-public false
+docker buildx imagetools create -t "$OCIR_HOST/$OCIR_NS/mirror/nginx:1.29-alpine" docker.io/library/nginx:1.29-alpine
+docker buildx imagetools inspect "$OCIR_HOST/$OCIR_NS/mirror/nginx:1.29-alpine"
+```
+
+`imagetools create` copies all architectures without pulling them to your disk. `docker pull`, `tag` and `push` would copy only one.
 
 ## Common problems
 

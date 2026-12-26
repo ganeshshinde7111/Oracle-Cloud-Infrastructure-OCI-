@@ -48,6 +48,37 @@ flowchart TB
 | CNI plugin | Gives pods their IP addresses | OKE cluster add-on |
 | CoreDNS | Name resolution inside the cluster | OKE cluster add-on |
 
+### Each component in more detail
+
+**kube-apiserver** is the only component that talks to etcd. Everything else, including the scheduler, works by *watching* the API server for changes. A request passes four steps: authentication (who are you?), authorization (may you?), admission (is this object acceptable, and should it be changed?), and validation. Only then is it stored.
+
+**etcd** keeps the state. It uses the Raft protocol, in which a majority of members must agree before a write counts. Three members survive the loss of one, and five survive the loss of two. In OKE, Oracle runs and backs up etcd, and you have no direct access.
+
+**kube-scheduler** works in two phases for every pod. *Filtering* removes nodes that cannot run it: not enough free requests, wrong labels, taints, a volume in another availability domain. *Scoring* ranks the rest, for example by balance and by spread rules. If filtering leaves no node, the pod stays `Pending` and an event says why.
+
+**kube-controller-manager** contains many controllers. Each one repeats the same loop: read desired state, read real state, act on the difference. No component needs to remember a list of steps, so the system repairs itself after any interruption.
+
+**cloud-controller-manager** contains Oracle's code. It adds provider details and labels to new nodes, removes nodes whose instance is gone, and turns `LoadBalancer` services into OCI load balancers.
+
+**kubelet** registers the node, starts pods through the runtime, runs probes and reports status. If it stops reporting, the node becomes `NotReady`, and after about five minutes its pods are replaced elsewhere.
+
+**kube-proxy** writes the rules that send traffic for a Service's virtual IP to one of its pods. It handles no traffic itself.
+
+### Objects: spec and status
+
+Every object has the same four parts, and this makes any unknown YAML readable:
+
+| Field | Meaning |
+|---|---|
+| `apiVersion` and `kind` | Which type, and which version of its schema |
+| `metadata` | Name, namespace, labels (for selection) and annotations (for tools) |
+| `spec` | What you want |
+| `status` | What is true now. Controllers write it |
+
+**Declarative and imperative.** `kubectl create`, `scale` and `run` are commands: do this now. `kubectl apply` declares a result, can be repeated safely, and can live in Git. Learn with the first group and work with the second.
+
+**Starting namespaces:** `default`, `kube-system` for system components, `kube-public` for data that everyone may read, and `kube-node-lease` for node heartbeats. Do not run your applications in `kube-system`.
+
 ### What happens when you run `kubectl apply -f deployment.yaml`
 
 1. The API server authenticates you, checks authorization, runs admission checks, and writes the Deployment to etcd.
@@ -113,6 +144,36 @@ kubectl get pods      # nothing recreated it
 ```
 
 A **Pod** is one or more containers that share a network address and can share volumes. Nothing replaces a bare Pod when it dies, so you rarely create Pods directly.
+
+### Pod phases, conditions and restart
+
+| Phase | Meaning |
+|---|---|
+| `Pending` | Accepted, but not running yet: waiting for a node, a volume or an image |
+| `Running` | On a node, with at least one container started |
+| `Succeeded` / `Failed` | All containers ended, without or with an error |
+| `Unknown` | The node does not report |
+
+`CrashLoopBackOff` and `ImagePullBackOff` are not phases. They are the reason a *container* is waiting. Kubernetes tries again with a growing delay, up to five minutes for a crash.
+
+`restartPolicy` applies to the whole pod: `Always` (default, for services), `OnFailure` and `Never` (for jobs).
+
+### More than one container in a pod
+
+| Pattern | Use |
+|---|---|
+| **Init container** | Runs to the end before the application starts. Example: wait for a database, prepare files |
+| **Sidecar** | Runs beside the application. Example: log shipper, proxy. Since Kubernetes 1.29 you can declare it as an init container with `restartPolicy: Always`, so it starts first and stops last |
+
+Put containers in one pod only if they must share a life cycle, network or files. A web server and its database belong in different pods, because you scale and update them separately.
+
+### How a pod stops
+
+1. The pod is marked for deletion, and its address is removed from Services. At the **same time**, the kubelet runs the `preStop` hook and then sends `SIGTERM`.
+2. The application finishes its open requests.
+3. After `terminationGracePeriodSeconds` (default 30), `SIGKILL` ends what is left.
+
+Because removing the address and stopping happen in parallel, a pod can still receive requests for a moment after `SIGTERM`. A short `preStop` sleep of 5 to 10 seconds avoids failed requests during every rolling update.
 
 ## 3.6 Lab 3D: Deployments, scaling, updates, rollback
 
@@ -192,6 +253,17 @@ kubectl rollout status deploy/web
 | Burstable | Some requests or limits set | In between |
 | BestEffort | None set | First |
 
+**How to choose values.** Start with requests near the normal use and a memory limit with some space above the peak. Measure with `kubectl top` and the Vertical Pod Autoscaler ([Module 10](10-administration-and-scaling.md)). Many teams set no CPU limit, because a limit slows a container down even when the node is idle. Memory should always have a limit.
+
+### How a rolling update works
+
+A Deployment never changes pods. It creates a **new ReplicaSet** for the new template and moves replicas over step by step, inside the borders of `maxSurge` (extra pods) and `maxUnavailable` (missing pods). The old ReplicaSet stays with zero replicas, and that is what `rollout undo` uses. `revisionHistoryLimit` sets how many are kept (10 by default).
+
+| Strategy | Behaviour | Use |
+|---|---|---|
+| `RollingUpdate` | Old and new run together for a time | Default. Both versions must work with the same database schema |
+| `Recreate` | Stop all, then start all | Single-writer volumes, or versions that cannot run together |
+
 ### Probes
 
 | Probe | Question | On failure |
@@ -223,6 +295,20 @@ kubectl run tmp --rm -it --restart=Never --image=busybox:1.37 -- sh -c \
 ```
 
 Full service name: `<service>.<namespace>.svc.cluster.local`.
+
+### How traffic finds a pod
+
+1. CoreDNS answers `web` with the Service's cluster IP. This address exists on no network card.
+2. kube-proxy's rules on the sending node replace it with the address of one **ready** pod.
+3. The packet travels over the pod network (VCN-native or flannel) to that pod.
+
+The list of ready pods is kept in **EndpointSlice** objects. The three port fields are often confused:
+
+| Field | Where |
+|---|---|
+| `port` | On the Service |
+| `targetPort` | On the container |
+| `nodePort` | On every node, 30000 to 32767 |
 
 If a Service does not respond, check its endpoints first. Empty endpoints mean the selector does not match any *ready* pod.
 
@@ -342,6 +428,19 @@ kubectl get jobs,cronjobs,ds
 kubectl logs -l job-name=pi
 kubectl get pods -o wide -l app=node-agent    # one per worker
 ```
+
+### StatefulSet, in detail
+
+A Deployment's pods are identical. A StatefulSet's pods have an identity:
+
+| Property | Example for a set named `db` |
+|---|---|
+| Fixed names, in order | `db-0`, `db-1`, `db-2` |
+| Own DNS name, with a headless Service | `db-0.db.shop.svc.cluster.local` |
+| Own volume, from `volumeClaimTemplates` | `data-db-0`. It is kept when the pod is deleted, and by default also when you scale down |
+| Ordered start, stop and update | `db-0` must be ready before `db-1` starts |
+
+A StatefulSet does **not** replicate data. The database software must do that. For production data on OCI, first consider a managed database.
 
 ## 3.10 Lab 3H: Labels and scheduling
 

@@ -54,6 +54,12 @@ kubectl create deploy x --image=y --dry-run=client -o yaml
 | Always Free Arm | 2 OCPUs, 12 GB |
 | Always Free block storage | 200 GB with boot volumes |
 | Smallest block volume PVC | 50 GB |
+| Largest block volume | 32 TB |
+| Volumes per node (driver default) | 32 |
+| Smallest shape for Ultra High Performance (E4, E5, E6, A1) | 16 OCPUs |
+| Clusters per region, pay-as-you-go | 1 basic and 1 enhanced to start |
+| Clusters per region, Universal Credits | 15 basic and 15 enhanced |
+| Pods as load balancer backends | 512 |
 | Pods per managed node | 110 with flannel. `MIN((VNICs−1)×31, 256)` with VCN-native |
 | Managed nodes per basic cluster | 1,000 |
 | Version skew | Workers up to 3 minor versions behind |

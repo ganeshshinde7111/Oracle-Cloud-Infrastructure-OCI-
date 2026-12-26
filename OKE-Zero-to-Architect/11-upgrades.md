@@ -18,6 +18,14 @@ Previous: [Module 10: Administration and scaling](10-administration-and-scaling.
 4. Workers may be up to three minor versions behind the control plane, but never ahead.
 5. An unsupported version gets no fixes. Three minors are supported, so plan **two or three upgrades every year**.
 
+### How versions work
+
+A version such as `v1.36.6` has a major (1), minor (36) and patch (6) number. Patch releases contain only fixes. Minor releases add features and remove old APIs. In OKE a version that ends in `.0` is a **preview** and is not for production.
+
+OKE supports the three newest minor versions. When a new one arrives, the oldest stays supported for at least 30 more days. An unsupported cluster keeps running, but you get no fixes, and you may have to upgrade before Oracle can help you. Do not plan with this grace time.
+
+**What the control plane upgrade checks.** Before it starts, OKE compares the new version with the nodes **and with the version configured on each node pool**. A forgotten empty pool with an old version can block the upgrade.
+
 There are two different jobs:
 
 | Job | Changes |
@@ -74,16 +82,14 @@ Watch your application during this step with a loop such as `while sleep 1; do c
 ## 11.5 Lab 11B: Out of place (any cluster, recommended to learn first)
 
 ```bash
-VER="${NEW#v}"
-IMG=$(oci ce node-pool-options get --node-pool-option-id "$CLUSTER_ID" \
-  --query "data.sources[?contains(\"source-name\",'aarch64') && contains(\"source-name\",'OKE-$VER')].\"image-id\" | [0]" --raw-output)
+IMG=$(oke_image "$NEW")
 ```
 
-1. Create `pool-new` with the Lab 4B node pool command, using `--kubernetes-version "$NEW"` and the new image. On a free account, first scale the old pool to 1 and create the new one with size 1.
+1. Create `pool-new` with the Lab 4B node pool command, using `--kubernetes-version "$NEW"` and the new image. On the free profile, first scale the old pool to 1 and create the new one with size 1.
 2. Move the workloads:
 
 ```bash
-OLD_NODES=$(kubectl get nodes -l pool=arm -o json | \
+OLD_NODES=$(kubectl get nodes -l pool=main -o json | \
   jq -r --arg v "$NEW" '.items[] | select(.status.nodeInfo.kubeletVersion != $v) | .metadata.name')
 for n in $OLD_NODES; do kubectl cordon "$n"; done
 for n in $OLD_NODES; do kubectl drain "$n" --ignore-daemonsets --delete-emptydir-data --timeout=10m; done
@@ -111,6 +117,19 @@ kubectl get nodes -w
 |---|---|
 | `maximumSurge` | Extra nodes allowed during the work. Higher is faster but needs capacity |
 | `maximumUnavailable` | Nodes that can be out of service at once. Higher is faster but riskier |
+
+| Rule | `INSTANCE_REPLACE` | `BOOT_VOLUME_REPLACE` |
+|---|---|---|
+| Default | Surge 1, unavailable 0 | Unavailable 1 |
+| Not allowed | Both values 0 | Unavailable 0 |
+| Percentages | Rounded up | Rounded up |
+| Node name, address and OCID | New | **The same** |
+| Data on the boot volume | Lost | Lost |
+| Can change the shape | Yes | No |
+
+**Work through one cycle.** With 3 nodes, surge 1 and unavailable 0, OKE adds node 4, waits until it is ready, drains node 1, deletes it, and repeats. The capacity never falls below 3. With surge 0 and unavailable 1, no extra node is needed, but capacity falls to 2.
+
+**If a cycle fails,** the usual reason is a PodDisruptionBudget. The pool then has a mix of old and new nodes, which is safe. Repair the reason and start again. Only the remaining old nodes are replaced.
 
 Use `"cycleModes":["BOOT_VOLUME_REPLACE"]` with `maximumUnavailable` of at least 1 to keep the same instances.
 
@@ -149,6 +168,13 @@ oci ce cluster start-credential-rotation --cluster-id "$CLUSTER_ID" --auto-compl
 # During the 5 days: replace or cycle ALL nodes, and regenerate every kubeconfig and CI token
 oci ce cluster complete-credential-rotation --cluster-id "$CLUSTER_ID"
 ```
+
+| Point | Detail |
+|---|---|
+| When | Any time. OKE also tries it by itself when 90 days remain |
+| Condition | All nodes are `Ready` |
+| Delay | You choose 1 to 90 days for the period with both certificates |
+| Affected | Nodes, kubeconfig files, CI tokens, monitoring systems and everything that has stored the CA certificate |
 
 If nodes or clients still use the old CA when rotation completes, they lose access. Record the creation date of each cluster and plan this years ahead.
 
