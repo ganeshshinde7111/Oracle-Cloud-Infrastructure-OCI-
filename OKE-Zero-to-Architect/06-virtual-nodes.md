@@ -244,6 +244,7 @@ spec:
 
 ```bash
 kubectl apply -f vn-web.yaml
+kubectl rollout status deploy/vn-web --timeout=5m
 kubectl get pod -l app=vn-web -o wide
 kubectl logs deploy/vn-web
 kubectl exec deploy/vn-web -- date      # fails: exec is not supported
@@ -338,6 +339,7 @@ spec:
 kubectl patch deploy vn-web --type merge -p '{"spec":{"template":{"spec":{"topologySpreadConstraints":[{"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"ScheduleAnyway","labelSelector":{"matchLabels":{"app":"vn-web"}}}]}}}}'
 kubectl apply -f vn-ha.yaml          # HPA needs Metrics Server, see Module 10
 kubectl get pods -l app=vn-web -o wide
+kubectl wait svc/vn-web --for=jsonpath='{.status.loadBalancer.ingress[0].ip}' --timeout=5m     # wait for the public address
 VN_IP=$(kubectl get svc vn-web -o jsonpath='{.status.loadBalancer.ingress[0].ip}'); curl -s "http://$VN_IP" | head -4
 kubectl run load --image=docker.io/library/busybox:1.37 --restart=Never -- sh -c 'while true; do wget -qO- http://vn-web >/dev/null; done'
 kubectl get hpa vn-web -w            # Ctrl+C to stop
@@ -413,8 +415,9 @@ If your OCI CLI does not know the option, update the CLI.
 ## Clean up
 
 ```bash
-kubectl delete -f vn-web.yaml -f vn-job.yaml --ignore-not-found
-kubectl delete -f vn-ha.yaml --ignore-not-found
+for F in vn-web.yaml vn-job.yaml vn-ha.yaml; do
+  if [ -f "$F" ]; then kubectl delete -f "$F" --ignore-not-found; fi
+done
 oci ce virtual-node-pool delete --virtual-node-pool-id <vnp-ocid> --force
 ```
 

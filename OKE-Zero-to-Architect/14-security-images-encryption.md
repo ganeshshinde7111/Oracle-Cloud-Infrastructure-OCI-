@@ -165,6 +165,7 @@ spec:
         volumeAttributes: {secretProviderClass: demo-vault}
 YAML
 kubectl apply -f vault-app.yaml
+kubectl -n demo wait --for=condition=Ready pod/vault-app --timeout=120s
 kubectl -n demo logs vault-app        # prints the length, not the secret
 ```
 
@@ -477,7 +478,8 @@ spec:
       persistentVolumeClaim: {claimName: secure}
 YAML
 kubectl apply -f fss-secure.yaml
-kubectl -n secure-fss get pvc,pod -w
+kubectl -n secure-fss wait --for=condition=Ready pod/secure --timeout=10m
+kubectl -n secure-fss get pvc,pod
 kubectl -n secure-fss logs secure
 ```
 

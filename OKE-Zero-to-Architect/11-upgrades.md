@@ -152,6 +152,8 @@ for n in $OLD_NODES; do kubectl drain "$n" --ignore-daemonsets --delete-emptydir
 kubectl get pods -A -o wide
 ```
 
+If drain reports pods "that declare no controller", see [Module 10](10-administration-and-scaling.md): delete those standalone lab pods first.
+
 3. Check the application, then delete the old pool: `oci ce node-pool delete --node-pool-id <old-pool-ocid> --force`.
 
 **Rollback:** until step 3, uncordon the old nodes and drain the new ones.

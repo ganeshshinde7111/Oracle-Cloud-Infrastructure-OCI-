@@ -97,6 +97,14 @@ kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data
 oci ce node-pool delete-node --node-pool-id "$NODE_POOL_ID" --node-id <instance-ocid> --is-decrement-size true --force
 ```
 
+**If drain says `cannot delete Pods that declare no controller`:** a standalone pod is on the node, for example `pinned` or `vault-app` from an earlier lab. Nothing would recreate it, so `kubectl` refuses. List all such pods, then delete the ones you do not need:
+
+```bash
+kubectl get pods -A -o json | jq -r '.items[] | select(.metadata.ownerReferences==null) | "\(.metadata.namespace)/\(.metadata.name)"'
+```
+
+The option `--force` deletes them for you, but they do not come back.
+
 OKE itself also cordons and drains nodes, waiting up to 60 minutes by default. A strict PodDisruptionBudget can block it, and then the pool shows **Needs attention**. Fix the budget, or repeat the action with *force terminate after grace period*.
 
 ### What happens when OKE removes a node

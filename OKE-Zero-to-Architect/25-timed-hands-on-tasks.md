@@ -129,6 +129,7 @@ kubectl run cfg-test --image=busybox:1.37 --restart=Never --dry-run=client -o ya
 #       - configMapRef: {name: app-cfg}
 #       - secretRef: {name: app-sec}
 kubectl apply -f cfg.yaml
+kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/cfg-test --timeout=60s
 kubectl logs cfg-test
 # 5
 kubectl get pods -A --sort-by=.metadata.creationTimestamp -o custom-columns=NAME:.metadata.name --no-headers > /tmp/pods.txt
@@ -193,9 +194,9 @@ kubectl apply -f task9.yaml && kubectl wait --for=condition=Ready pod/writer --t
 kubectl delete pod writer && kubectl apply -f task9.yaml
 kubectl wait --for=condition=Ready pod/writer --timeout=90s && kubectl exec writer -- cat /data/note.txt
 # 10
-NODE=$(kubectl get nodes -o name | grep worker | head -1)
-kubectl taint "$NODE" special=true:NoSchedule
-kubectl label "$NODE" special=true
+NODE=$(kubectl get nodes -o name | grep worker | head -1 | cut -d/ -f2)
+kubectl taint node "$NODE" special=true:NoSchedule
+kubectl label node "$NODE" special=true
 ```
 
 ```yaml
@@ -220,7 +221,7 @@ spec:
 
 ```bash
 kubectl apply -f task10.yaml && kubectl get pod special -o wide
-kubectl taint "$NODE" special=true:NoSchedule-      # clean up
+kubectl taint node "$NODE" special=true:NoSchedule-      # clean up
 ```
 
 </details>

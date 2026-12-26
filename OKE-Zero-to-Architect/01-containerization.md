@@ -276,6 +276,7 @@ docker version                 # client and server versions
 docker run hello-world         # pull, create, start, print, exit
 docker run -d --name web -p 8080:80 nginx:alpine
 docker ps                      # running containers
+sleep 2                        # give the web server a moment to start
 curl -s localhost:8080 | head -5
 docker logs web                # stdout and stderr of the process
 docker exec -it web sh         # open a shell inside; type exit to leave
@@ -316,6 +317,8 @@ sleep 2; docker run --rm --network shop redis:7-alpine redis-cli -h cache get co
 docker run --rm --memory 64m --cpus 0.5 redis:7-alpine cat /sys/fs/cgroup/memory.max    # the memory limit in bytes
 docker rm -f cache; docker network rm shop; docker volume rm redis-data
 ```
+
+If the memory command says `No such file or directory`, your Linux machine uses the older cgroups v1. Read `/sys/fs/cgroup/memory/memory.limit_in_bytes` instead.
 
 ## 1.4 Working with images
 
@@ -471,6 +474,7 @@ docker build -t oke-demo:1.0 .
 docker images oke-demo
 docker history oke-demo:1.0
 docker run -d --name demo -p 8080:8080 oke-demo:1.0
+sleep 2                    # without this, curl can say "Connection reset by peer"
 curl localhost:8080
 curl localhost:8080/healthz
 docker exec demo id        # uid=10001, not root
@@ -509,6 +513,7 @@ COPY --from=build /out/server /server
 ENTRYPOINT ["/server"]
 DOCKER
 docker build -t go-demo:1.0 .
+docker pull golang:1.24-alpine       # the build used this image, but Docker may not list it until you pull it
 docker images | grep -E 'go-demo|golang'
 ```
 

@@ -326,10 +326,11 @@ spec:
 oci os bucket create -c "$COMPARTMENT_ID" --name oke-lab-bucket
 echo hello > hello.txt && oci os object put --bucket-name oke-lab-bucket --file hello.txt
 sed -e "s/BUCKET_NAME/oke-lab-bucket/" -e "s/REGION_ID/$REGION/" workload-identity.yaml | kubectl apply -f -
+kubectl -n demo wait --for=condition=Ready pod -l job-name=list-objects --timeout=120s
 kubectl -n demo logs -f job/list-objects
 ```
 
-Change `serviceAccountName` to `default` and run it again. It must fail with a 404 authorization error. The OCI SDKs for Python, Go, Java, .NET and Ruby support this. The OCI CLI and Console do not.
+Change `serviceAccountName` to `default`, delete the old Job with `kubectl -n demo delete job list-objects` (the pod template of a Job cannot be changed), and run the `sed` line again. It must fail with a 404 authorization error. The OCI SDKs for Python, Go, Java, .NET and Ruby support this. The OCI CLI and Console do not.
 
 **Picture: a pod gets access without a key**
 

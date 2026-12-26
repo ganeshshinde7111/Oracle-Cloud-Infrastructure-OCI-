@@ -306,6 +306,8 @@ kubectl get nodes -o wide
 kubectl get pods -A
 ```
 
+**If the cluster does not start on an older Linux machine:** Kubernetes 1.35 and later need cgroups v2. Check with `stat -fc %T /sys/fs/cgroup`: `cgroup2fs` is version 2, `tmpfs` is version 1. On version 1, choose an older node image: `kind create cluster --name oke-basics --config kind.yaml --image kindest/node:v1.34.0`. Current Docker Desktop is not affected.
+
 ## 3.4 Lab 3B: kubectl essentials
 
 ```bash
@@ -372,6 +374,7 @@ Do not confuse it with the *Linux* namespaces of Module 1. It is the same word f
 kubectl create namespace basics
 kubectl config set-context --current --namespace=basics
 kubectl run nginx --image=nginx:1.29-alpine --port=80
+kubectl wait --for=condition=Ready pod/nginx --timeout=90s    # the image must be downloaded first
 kubectl get pod nginx -o wide
 kubectl describe pod nginx
 kubectl logs nginx
@@ -524,6 +527,7 @@ spec:
 
 ```bash
 kubectl apply -f web.yaml
+kubectl rollout status deploy/web      # wait until all replicas run
 kubectl get deploy,rs,pods -l app=web
 kubectl delete pod -l app=web --wait=false && kubectl get pods -w   # watch self-healing, Ctrl+C to stop
 kubectl scale deploy web --replicas=5
@@ -755,7 +759,7 @@ spec:
   containers:
     - name: app
       image: busybox:1.37
-      command: ["sh", "-c", "echo level=$LOG_LEVEL; cat /etc/creds/DB_PASSWORD; sleep 3600"]
+      command: ["sh", "-c", "echo level=$LOG_LEVEL; cat /etc/creds/DB_PASSWORD; echo; sleep 3600"]
       envFrom:
         - configMapRef:
             name: app-config
@@ -877,6 +881,7 @@ spec:
 ```bash
 kubectl apply -f batch.yaml
 kubectl get jobs,cronjobs,ds
+kubectl wait --for=condition=complete job/pi --timeout=120s
 kubectl logs -l job-name=pi
 kubectl get pods -o wide -l app=node-agent    # one per worker
 ```
@@ -926,9 +931,9 @@ You can influence this:
 ## 3.10 Lab 3H: Labels and scheduling
 
 ```bash
-NODE=$(kubectl get nodes -o name | grep worker | head -1)
-kubectl label "$NODE" disk=fast
-kubectl taint "$NODE" team=data:NoSchedule
+NODE=$(kubectl get nodes -o name | grep worker | head -1 | cut -d/ -f2)    # the plain name, without "node/"
+kubectl label node "$NODE" disk=fast
+kubectl taint node "$NODE" team=data:NoSchedule
 ```
 
 ```yaml
@@ -953,7 +958,7 @@ spec:
 
 ```bash
 kubectl apply -f scheduled.yaml && kubectl get pod scheduled -o wide
-kubectl taint "$NODE" team=data:NoSchedule-
+kubectl taint node "$NODE" team=data:NoSchedule-
 ```
 
 | Tool | Effect |
@@ -990,7 +995,7 @@ Work out each failure before opening the hints.
 kubectl run bad1 --image=nginx:nope
 kubectl run bad2 --image=busybox:1.37 -- sh -c 'exit 1'
 kubectl run bad3 --image=nginx:alpine --overrides='{"spec":{"containers":[{"name":"bad3","image":"nginx:alpine","resources":{"requests":{"cpu":"500"}}}]}}'
-kubectl get pods
+sleep 30; kubectl get pods      # the errors need some seconds to appear
 ```
 
 <details>

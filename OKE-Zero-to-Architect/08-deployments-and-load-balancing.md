@@ -934,6 +934,7 @@ spec:
 
 ```bash
 kubectl apply -f gateway.yaml
+kubectl -n demo wait gateway/public --for=condition=Programmed --timeout=5m    # Envoy needs a load balancer first
 GW_IP=$(kubectl -n demo get gateway public -o jsonpath='{.status.addresses[0].value}')
 for i in $(seq 20); do curl -s -H "Host: demo.example.com" "http://$GW_IP"; done | grep -o 'version .*' | sort | uniq -c
 ```
@@ -1376,7 +1377,9 @@ oci ce node-pool delete --node-pool-id "$GPU_POOL" --force --wait-for-state SUCC
 ## Clean up
 
 ```bash
-kubectl delete -f gateway.yaml -f ingress.yaml --ignore-not-found
+for F in gateway.yaml ingress.yaml; do       # skips labs you did not do
+  if [ -f "$F" ]; then kubectl delete -f "$F" --ignore-not-found; fi
+done
 kubectl -n demo delete svc demo-lb demo-nlb --ignore-not-found
 # Delete the Arm and GPU node pools if you created them
 ```

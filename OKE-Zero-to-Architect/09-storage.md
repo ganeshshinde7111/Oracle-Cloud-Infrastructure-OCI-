@@ -194,7 +194,8 @@ spec:
 
 ```bash
 kubectl apply -f bv.yaml
-kubectl -n storage get pvc,pv,pod -o wide -w
+kubectl -n storage rollout status deploy/writer --timeout=5m
+kubectl -n storage get pvc,pv,pod -o wide
 kubectl -n storage exec deploy/writer -- df -h /data
 # Prove that data survives the pod
 kubectl -n storage delete pod -l app=writer
@@ -255,7 +256,7 @@ Growing is online. Shrinking is impossible.
 
 ```bash
 kubectl -n storage patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"60Gi"}}}}'
-kubectl -n storage get pvc data -w
+kubectl -n storage get pvc data -w                         # Ctrl+C when the size is 60Gi
 kubectl -n storage exec deploy/writer -- df -h /data      # can take a few minutes
 ```
 
@@ -328,6 +329,7 @@ Performance also depends on volume size and on the node's shape. Measure it your
 
 ```bash
 kubectl -n storage run fio --image=docker.io/library/alpine:3.22 --restart=Never -- sleep 3600
+kubectl -n storage wait --for=condition=Ready pod/fio --timeout=90s
 kubectl -n storage exec fio -- sh -c "apk add -q fio && fio --name=t --size=256m --rw=randread --bs=4k --iodepth=32 --direct=1 --ioengine=libaio --runtime=20 --time_based --filename=/tmp/t"
 kubectl -n storage delete pod fio
 ```
@@ -599,7 +601,8 @@ spec:
           persistentVolumeClaim: {claimName: shared}
 YAML
 kubectl apply -f fss.yaml
-kubectl -n storage get pvc shared -w
+kubectl -n storage rollout status deploy/shared-writers --timeout=10m    # creating the file system takes minutes
+kubectl -n storage get pvc shared
 kubectl -n storage exec deploy/shared-writers -- sh -c 'sort /shared/log.txt | uniq -c'    # both pods write
 ```
 
