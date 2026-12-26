@@ -4,12 +4,34 @@ A free, hands-on course for **Oracle Cloud Infrastructure Kubernetes Engine (OKE
 
 You need no paid learning subscription. The labs are written for a **normal paid OCI account** with production-style sizes: an enhanced cluster and three x86 nodes. If you have no budget, one setting switches the core labs to an Always Free size.
 
-> **Start with [Module 0](00-setup-accounts-and-cost.md).** It sets the lab size, the service limits, a budget and the clean-up routine.
+> **Never heard of Docker or Kubernetes? Good, this course starts there.** Begin with [Foundation 1](00-1-foundations-computers-linux-networks.md). You need no knowledge of Linux, cloud or containers.
+
+## Course design
+
+The course has five stages. Each one uses only what the stages before it have explained.
+
+```mermaid
+flowchart LR
+  A["Stage 1<br/>Foundations"] --> B["Stage 2<br/>Containers and<br/>Kubernetes"] --> C["Stage 3<br/>OKE core"] --> D["Stage 4<br/>Run it in<br/>production"] --> E["Stage 5<br/>Architect"]
+```
+
+| Stage | Modules | You start with | At the end you can |
+|---|---|---|---|
+| **1. Foundations** | F1, F2, F3, 0 | Nothing | Use the command line and Git, explain every part of a platform, and build one server in OCI |
+| **2. Containers and Kubernetes** | 1, 2, 3 | Stage 1 | Pack an application, store it, and run it on a local cluster |
+| **3. OKE core** | 4, 5, 6, 8, 9 | Stage 2 | Create a cluster in OCI, and run an application with a public address and storage |
+| **4. Production** | 7, 10, 11, 12, 13, 14, 15, 17 | Stage 3 | Scale, upgrade, monitor, secure, automate and repair |
+| **5. Architect** | 16, 18, 19 | Stage 4 | Design a platform, explain your decisions, and prove your knowledge |
+
+**The gate between stages:** go on when you score 80% in the skill checks *and* can explain the "Key points to remember" to another person without reading them.
 
 ## Modules
 
 | # | Module | Level | Possible with the free profile? |
 |---|---|---|---|
+| F1 | [Foundation 1: computers, Linux, networks and YAML](00-1-foundations-computers-linux-networks.md) | Absolute beginner | Yes, runs locally |
+| F2 | [Foundation 2: cloud and OCI from zero](00-2-foundations-cloud-and-oci.md) | Absolute beginner | Yes |
+| F3 | [Foundation 3: every part of a Kubernetes platform](00-3-foundations-platform-infrastructure.md) | Absolute beginner | Yes, runs locally |
 | 0 | [Set up your account, lab size and cost control](00-setup-accounts-and-cost.md) | Beginner | Yes |
 | 1 | [Containerization](01-containerization.md) | Beginner | Yes, runs locally |
 | 2 | [OCI Container Registry](02-container-registry-ocir.md) | Beginner | Yes |
@@ -37,15 +59,20 @@ You need no paid learning subscription. The labs are written for a **normal paid
 
 ## How each module is built
 
-1. **Theory**: what the feature is, how it works inside, its limits, and when to choose it. It explains the main points of Oracle's documentation in plain words. For every single parameter, use the linked pages.
-2. **Labs**: numbered by module, such as Lab 8D, with commands you can copy.
-3. **Common problems**, a **skill check** and links to the official pages.
+1. **Learning objectives**: what you can do afterwards.
+2. **Start from zero**: the problem, the idea with an everyday comparison, and all new words. No earlier knowledge except the modules named there.
+3. **Theory in depth**: what the feature is, how it works inside, its limits, and when to choose it. It explains the main points of Oracle's documentation in plain words. For every single parameter, use the linked pages.
+4. **Labs**: numbered by module, such as Lab 8D, with commands you can copy.
+5. **Key points to remember**, a **skill check** with answers, and links to the official pages.
+
+**On your first reading, you may skip the deep parts.** Read *Start from zero*, do the labs, learn the key points, and go on. Read the theory in depth on the second round. If a word is unknown, look in the [glossary](20-cheat-sheet-glossary.md).
 
 ## Choose your path
 
 | You are | Take these modules |
 |---|---|
-| New to containers | 0, 1, 2, 3, 4, 5, 8, 9, then capstone 1 |
+| Completely new to IT, cloud or containers | F1, F2, F3, 0, 1, 2, 3, 4, 5, 8, 9, then capstone 1. After that, all other modules in order |
+| Working with Linux, new to containers | F2, F3, 0, 1, 2, 3, 4, 5, 8, 9, then capstone 1 |
 | A Kubernetes user, new to OCI | 0, 2, 4, 5, 8, 9, 10, 13 |
 | A platform or DevOps engineer | 4 to 15, 17, then capstones 2 and 5 |
 | A security engineer | 4, 5, 12, 13, 14, then capstone 3 |
@@ -61,7 +88,7 @@ You need no paid learning subscription. The labs are written for a **normal paid
 
 ## Before you start
 
-- You need basic Linux command line skills and a computer with internet access.
+- You need a computer with internet access. Linux skills are taught in Foundation 1.
 - Commands are written for Bash. On Windows, use WSL or OCI Cloud Shell.
 - Values in `<angle brackets>` and names such as `REPLACE_WITH_...` are for you to fill in.
 - Blocks marked `# fragment` are parts of a larger manifest and cannot be applied alone.

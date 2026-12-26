@@ -4,12 +4,59 @@
 
 Previous: [Module 3: Kubernetes basics](03-kubernetes-basics.md) · [Course home](README.md) · Next: [Module 5: Cluster access](05-cluster-access.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Explain what Oracle manages and what you manage
 - Choose between basic and enhanced clusters, node types and pod networking options
 - Write the IAM policies and design the network
 - Create a cluster with Quick Create, and with full control using your own VCN
+
+## Start from zero
+
+**Before this module:** [Module 3](03-kubernetes-basics.md) (control plane, node, pod, Service) and [Foundation 2](00-2-foundations-cloud-and-oci.md) (VCN, subnet, gateway, policy).
+
+### The problem
+
+In Module 3 the cluster ran on your laptop. A real one must run day and night. If you build it alone, you must install three or more control plane servers, back up etcd, renew certificates, connect load balancers and disks, and upgrade everything several times a year. This is a full-time job before the first customer sees anything.
+
+### The idea
+
+**OKE** is like renting a flat in a managed building. The owner takes care of the lift, the roof and the water pipes (the control plane). You furnish your flat and lock your door (nodes, applications, rights).
+
+| Word | Meaning |
+|---|---|
+| **Managed control plane** | Oracle runs API server, etcd, scheduler and controllers |
+| **Worker node** | A compute instance in *your* tenancy that runs your pods |
+| **Node pool** | A group of equal nodes. You say how many, and OKE creates them |
+| **Basic / enhanced cluster** | Two product levels. Enhanced has more features and an hourly fee |
+| **CNI plugin** | The part that gives each pod its network address |
+| **API endpoint** | The address where `kubectl` reaches the cluster |
+
+### From your laptop to OKE
+
+| On your laptop (kind) | On OKE |
+|---|---|
+| "Nodes" are Docker containers | Nodes are VMs, spread over data centres |
+| Everything on one network | Separate subnets for API, nodes, pods and load balancers |
+| You are the administrator automatically | IAM policies decide who may do what |
+| `LoadBalancer` stays *pending* | A real OCI load balancer is created |
+| Free | You pay for nodes, disks and load balancers |
+
+Your manifests from Module 3 stay the same. That is the great advantage of a standard.
+
+### The order of the work
+
+```mermaid
+flowchart LR
+  A["1. Permission<br/>IAM policies"] --> B["2. Network<br/>VCN, subnets, rules"]
+  B --> C["3. Cluster<br/>control plane"]
+  C --> D["4. Node pool<br/>workers"]
+  D --> E["5. kubectl<br/>deploy"]
+```
+
+*Quick Create* does steps 2 to 4 for you. *Custom Create* and the CLI let you decide each detail. Do Quick Create first and look at what it made. Then build it yourself.
 
 ## 4.1 What OKE is
 
@@ -650,6 +697,15 @@ See the errors for a failed operation:
 oci ce work-request list -c "$COMPARTMENT_ID" --resource-id "$CLUSTER_ID" --query 'data[].{op:"operation-type",status:status,id:id}' --output table
 oci ce work-request-error list -c "$COMPARTMENT_ID" --work-request-id <work-request-ocid>
 ```
+
+## Key points to remember
+
+- Oracle runs the control plane. You run nodes, applications, rights and network.
+- Production uses an enhanced cluster, and nodes in private subnets.
+- A node pool is a promise about the number of nodes.
+- VCN-native pods get VCN addresses, so plan enough. Flannel hides them behind the node.
+- The network plugin and the ranges cannot be changed later. Plan first.
+- If creation fails, read the errors of the work request.
 
 ## Skill check
 

@@ -1,0 +1,485 @@
+# Foundation 3: Every Part of a Kubernetes Platform
+
+**Level:** Absolute beginner · **Cost:** Free · **You need to know:** [Foundation 1](00-1-foundations-computers-linux-networks.md) and [Foundation 2](00-2-foundations-cloud-and-oci.md)
+
+Previous: [Foundation 2: Cloud and OCI](00-2-foundations-cloud-and-oci.md) · [Course home](README.md) · Next: [Module 0: Set up your account](00-setup-accounts-and-cost.md)
+
+A Kubernetes cluster alone is not useful. Around it there are networks, disks, databases, certificates, pipelines, monitoring and security. This module explains each part once, so that no later module surprises you.
+
+You do not need to remember all of it now. Read it once, do the two labs, and come back when a later module uses a part.
+
+## Learning objectives
+
+After this module you can:
+
+- Name every part of a production Kubernetes platform and say why it is there
+- Explain the network layers, routing, overlay networks and private connections
+- Explain storage types and performance words
+- Explain databases, caches, queues and backups
+- Explain certificates, identity and secrets
+- Use Git for daily work
+- Say which later module teaches each part
+
+## F3.1 The complete map
+
+```mermaid
+flowchart TB
+  U["Users"] --> DNS["DNS"] --> WAF["Web firewall"] --> LB["Load balancer"]
+  LB --> ING["Ingress or Gateway"]
+  subgraph K["Kubernetes cluster"]
+    ING --> APP["Application pods"]
+    SYS["Cluster services:<br/>DNS, network, storage, autoscaler"]
+  end
+  APP --> DB[("Database")]
+  APP --> CA["Cache"]
+  APP --> Q["Queue"]
+  APP --> ST["Volumes, object storage"]
+  GIT["Git"] --> CI["Pipeline"] --> REG["Image registry"] --> K
+  K --> OBS["Metrics, logs, alarms"]
+  IAM["Identity"] -.-> K
+  V["Vault: keys and secrets"] -.-> K
+```
+
+| Part | Question it answers | Theory | Practice |
+|---|---|---|---|
+| Compute | Where do programs run? | F3.2 | Modules 4, 6, 7 |
+| Network | How do parts talk? | F3.3 | Modules 4, 5, 8 |
+| Entrance: DNS, firewall, load balancer | How do users come in? | F3.4 | Module 8 |
+| Storage | Where is data kept? | F3.5 | Module 9 |
+| Data services | How is data organised? | F3.6 | Modules 8, 9 |
+| Identity, certificates, secrets | Who are you, and can I trust you? | F3.7 | Modules 5, 13, 14 |
+| Kubernetes and its plugins | Who coordinates everything? | F3.8 | Modules 3, 10 |
+| Git and automation | How do changes arrive? | F3.9 | Modules 2, 15 |
+| Observability | Is it healthy? | F3.10 | Module 12 |
+| Availability and recovery | What if something breaks? | F3.11 | Modules 11, 16 |
+| Cost and organisation | Who pays and who decides? | F3.12 | Modules 0, 16 |
+
+## F3.2 Compute
+
+### From hardware to a pod
+
+```text
+Physical server  >  hypervisor  >  virtual machine (node)  >  container runtime  >  pod  >  container
+```
+
+| Term | Meaning |
+|---|---|
+| **Bare metal** | You get the whole physical server, without a hypervisor. For the highest performance or special licenses |
+| **Virtual machine** | A part of a server. The normal choice for nodes |
+| **Core and thread** | A core can often do two threads at once. On x86, OCI counts 1 OCPU = 1 core = 2 threads (vCPUs) |
+| **Overcommit** | Promising more than exists, because not all use it at the same time. Works for CPU, dangerous for memory |
+| **Throttling** | A program wants more CPU than its limit, and is slowed down |
+| **OOM kill** | "Out of memory": the kernel stops a program that used too much |
+| **NUMA** | In large servers, each processor has its "near" memory. Important only for very fast workloads |
+
+### GPU and AI hardware
+
+A CPU has few, clever cores. A **GPU** has thousands of simple ones, which do the same calculation on many numbers at once. Neural networks need exactly this.
+
+| Term | Meaning |
+|---|---|
+| **Training** | Teaching a model. Needs many GPUs for a long time |
+| **Inference** | Using a finished model to answer questions |
+| **Driver, CUDA** | Software from NVIDIA that lets programs use the GPU |
+| **Device plugin** | Tells Kubernetes how many GPUs a node has |
+| **RDMA, cluster network** | Very fast direct connection between GPU servers |
+
+### Linux parts on every node
+
+| Part | Job |
+|---|---|
+| **systemd** | Starts services such as the kubelet, and starts them again after a crash. `systemctl status kubelet` |
+| **journal** | The logs of these services. `journalctl -u kubelet` |
+| **Package manager** | Installs software: `dnf` on Oracle Linux, `apt` on Ubuntu |
+| **SELinux** | An extra guard in the kernel that limits what a process may touch |
+| **Kernel modules, sysctl** | Kernel parts and settings, for example for networking |
+| **Time synchronisation (NTP/chrony)** | Wrong time breaks certificates, tokens and logs |
+
+## F3.3 Networks in more depth
+
+### The layers
+
+Network people divide the work into layers. Each layer uses the one below. You need four of them:
+
+| Layer | Name | Works with | Typical problem |
+|---|---|---|---|
+| 2 | Data link | MAC addresses, inside one network | Rare in the cloud |
+| 3 | Network | IP addresses, routing | No route |
+| 4 | Transport | TCP and UDP ports | Port blocked by a firewall |
+| 7 | Application | HTTP, DNS, TLS content | Wrong host name, 404, 502 |
+
+**Test from the bottom up.** Is there a route? Is the port open? Then: does the application answer correctly?
+
+### Routing
+
+A **route table** is a list of rules: "for this range, go there". If several rules fit, the **most exact** one wins. Example for a private subnet:
+
+| Destination | Next step |
+|---|---|
+| `10.0.0.0/16` | Stay in the VCN |
+| OCI services | Service gateway |
+| `192.168.0.0/16` | The company network, through the DRG |
+| `0.0.0.0/0` | Everything else: NAT gateway |
+
+The answer must also find its way back. If the request takes one path and the answer another, firewalls drop it. This is *asymmetric routing*.
+
+### Connecting networks
+
+| Connection | Meaning |
+|---|---|
+| **Peering** | Two VCNs are connected privately. Their ranges must **not** overlap |
+| **DRG**, dynamic routing gateway | The central router of OCI for VCNs, regions and offices |
+| **VPN** | An encrypted tunnel through the internet. Quick and cheap |
+| **FastConnect** | A private line to OCI. Reliable and fast |
+| **Private endpoint** | A service gets an address inside your own network |
+
+### How Kubernetes uses the network
+
+Kubernetes demands: every pod has its own address, and every pod can reach every other pod. The **CNI** plugin does this. Two ways exist:
+
+| Way | Idea | Example in OKE |
+|---|---|---|
+| **Overlay** | Pod packets are put in an envelope and sent from node to node. Pod addresses exist only in the cluster | flannel (VXLAN) |
+| **Native** | Pods get real addresses of the cloud network | VCN-native pod networking |
+
+An envelope needs space. The biggest packet size is called **MTU**. If it is set wrongly, small requests work and large ones hang.
+
+There are always three separate ranges, and they must not overlap: **nodes**, **pods** and **services**.
+
+**kube-proxy** writes rules into the Linux firewall of each node (*iptables* or *IPVS*). They turn the address of a Service into the address of a pod.
+
+### Lab F3-A: See the layers
+
+On Linux or WSL:
+
+```bash
+ip addr                              # my addresses and network cards
+ip route                             # my route table. "default" is the way to the internet
+getent hosts docs.oracle.com         # layer 7: DNS answer
+curl -sv https://docs.oracle.com -o /dev/null 2>&1 | grep -E 'Connected|SSL connection|subject|issuer|< HTTP'
+```
+
+The last command shows, in order: the connection to an address and port (layer 4), the encryption (TLS), the certificate with its issuer, and the HTTP answer (layer 7).
+
+## F3.4 The entrance: from a name to your application
+
+| Part | Job | In OCI |
+|---|---|---|
+| **Domain** | The name that you rent, such as `example.com` | Bought from a registrar |
+| **DNS zone and records** | `A` = name to IPv4 address, `CNAME` = name to another name, `TXT` = free text, for example as proof of ownership | OCI DNS |
+| **TTL** | How long others may remember the DNS answer. Lower it *before* you change an address | |
+| **CDN** | Copies of pictures and files near the user | |
+| **WAF**, web application firewall | Reads web requests and blocks attacks such as SQL injection | OCI WAF |
+| **DDoS protection** | Defends against floods of traffic | Built into OCI for the network layers |
+| **Load balancer** | Shares traffic, checks health, ends TLS | Load Balancer, Network Load Balancer |
+| **Ingress, Gateway** | Rules for host names and paths | Add-ons or your own installation |
+| **API gateway** | One door for many APIs, with login and limits for each client | OCI API Gateway |
+| **Service mesh** | Encryption, retries and traffic division *between* services inside | Istio add-on |
+
+**Ways to share traffic:** *round robin* (one after the other), *least connections* (to the one with the least work), *IP hash* (the same client always goes to the same server).
+
+**Session persistence** ("sticky") sends a user always to the same server. It is a workaround for applications that keep state in memory. It is better to keep the session in a cache or database.
+
+## F3.5 Storage
+
+| Type | How you use it | Strong at | Weak at |
+|---|---|---|---|
+| **Local disk (NVMe)** | Disk inside the server | Very fast | Lost with the server |
+| **Block** | A disk through the network | Databases | One machine at a time |
+| **File** (NFS) | A shared folder | Many readers and writers | Slower for tiny operations |
+| **Parallel file** (Lustre) | One folder, spread over many servers | AI training, simulations | Price, special use |
+| **Object** | Upload and download through HTTP | Unlimited, cheap, backups | Cannot change a part of a file |
+
+| Word | Meaning |
+|---|---|
+| **IOPS** | Read and write operations in one second. Important for databases |
+| **Throughput** | Megabytes in one second. Important for large files |
+| **Latency** | Waiting time for one operation |
+| **Durability** | The probability that data is not lost |
+| **Replication** | Several copies at the same time. Protects against broken disks, **not** against deletion by mistake |
+| **Backup** | A copy from an earlier time, in another place. Protects also against mistakes and attacks |
+| **iSCSI, paravirtualized** | Two ways to connect a block volume to a machine |
+
+**The 3-2-1 rule for backups:** three copies, on two kinds of storage, one of them in another place.
+
+## F3.6 Data services
+
+### Databases
+
+| Kind | Idea | Examples | Use |
+|---|---|---|---|
+| **Relational (SQL)** | Tables with fixed columns and relations | MySQL, PostgreSQL, Oracle Database | Orders, payments, users |
+| **Document, key-value (NoSQL)** | Flexible documents, or a value for each key | MongoDB, Oracle NoSQL, Redis | Catalogues, sessions |
+| **Search** | Finds words in large texts | OpenSearch | Search box, logs |
+| **Time series** | Numbers with a time | Prometheus | Metrics |
+| **Vector** | Finds things with a similar meaning | Oracle Database 23ai and later, pgvector | AI search |
+
+| Word | Meaning |
+|---|---|
+| **Transaction** | Several steps that all happen or none. Money must leave one account *and* arrive in the other |
+| **Primary and replica** | One server writes, others have copies for reading and for failure |
+| **Failover** | A replica takes over |
+| **Schema migration** | Changing the tables for a new version of the application |
+| **Connection pool** | Keeps connections open, because opening them is slow |
+
+**Database inside or outside of Kubernetes?** Start with a managed service outside. You get backups, patches and failover. Run a database inside only if you have a strong reason, a good operator and people who know it.
+
+### Cache and queue
+
+- A **cache** (Redis, Valkey) keeps frequent answers in memory. It makes the system faster and relieves the database. It may be lost at any time.
+- A **queue** (OCI Queue, RabbitMQ) or **stream** (OCI Streaming, Kafka) holds messages until somebody works on them. The shop accepts the order at once, and the email is sent later. If the email service is down, no order is lost.
+
+## F3.7 Identity, certificates and secrets
+
+### Identity
+
+| Term | Meaning |
+|---|---|
+| **Authentication** | Who are you? |
+| **Authorization** | What may you do? |
+| **Single sign-on, federation** | One company login for many systems |
+| **OIDC, OAuth 2.0** | Standards with which systems trust a common login |
+| **Token (JWT)** | A signed ticket with name, rights and end time |
+| **Machine identity** | Programs and servers need an identity as well: ServiceAccount, instance principal, workload identity |
+
+### Certificates and trust (PKI)
+
+How can a browser trust a server that it has never seen?
+
+1. The owner creates a private key and a **signing request (CSR)**.
+2. A **certificate authority (CA)** checks that the domain belongs to the owner, and signs the certificate.
+3. The browser already knows the CA. It checks the signature, the name and the end date.
+4. Both sides agree on a secret key for this connection. From now on everything is encrypted.
+
+```text
+Root CA (trusted by your computer)  >  Intermediate CA  >  shop.example.com
+```
+
+If one certificate in the chain is missing, you see *unknown authority*. With **mutual TLS (mTLS)** the client also shows a certificate. Kubernetes uses this between its own parts. **Certificates end.** Automatic renewal, for example with *cert-manager*, prevents one of the most common outages.
+
+### Lab F3-B: Make a certificate and look inside
+
+```bash
+mkdir -p ~/practice/tls && cd ~/practice/tls
+openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
+  -keyout shop.key -out shop.crt -subj "/CN=shop.local" -addext "subjectAltName=DNS:shop.local"
+openssl x509 -in shop.crt -noout -subject -issuer -dates
+```
+
+Subject and issuer are the same: it signed itself. No browser will trust it, but it is good enough for labs.
+
+### Security words
+
+| Word | Meaning |
+|---|---|
+| **Vulnerability, CVE** | A security hole / its public number |
+| **Patch** | The correction |
+| **Attack surface** | Everything an attacker can reach. Make it small |
+| **Zero trust** | Do not trust anyone only because they are "inside". Check every request |
+| **Supply chain** | All foreign code and images you use. An attack there reaches you as well |
+| **SBOM** | The list of ingredients of a software |
+| **Hardening** | Turning off what is not needed |
+| **Compliance** | Following rules such as PCI DSS (payment cards) or GDPR (personal data) |
+
+## F3.8 Kubernetes and its plugins
+
+Kubernetes itself does not contain a network, a disk driver or a container runtime. It defines **sockets**, and others build the plugs:
+
+| Interface | For | In OKE |
+|---|---|---|
+| **CRI**, container runtime interface | Running containers | CRI-O |
+| **CNI**, container network interface | Pod network | VCN-native plugin or flannel |
+| **CSI**, container storage interface | Volumes | Block Volume, File Storage and Lustre drivers |
+| **Cloud controller** | Load balancers, node information | Oracle's cloud controller manager |
+| **Admission webhook** | Checks or changes objects at the entrance | Image policy, your own rules |
+| **CRD and operator** | New object types | OCI Service Operator, Istio |
+
+### What a cluster needs besides your application
+
+| Component | Why |
+|---|---|
+| **CoreDNS** | Names inside the cluster |
+| **kube-proxy** | Makes Services work |
+| **CNI plugin** | Pod addresses |
+| **CSI driver** | Disks |
+| **Metrics Server** | CPU and memory numbers for `kubectl top` and autoscaling |
+| **Autoscaler** | More or fewer nodes |
+| **Ingress or gateway controller** | Web entrance |
+| **cert-manager** | Certificates |
+| **Log and metric agents** | Observability |
+| **Policy tool** (Kyverno, Gatekeeper) | Rules such as "no container as root" |
+
+OKE brings the most important ones as *add-ons*. The rest is your choice, and also your work at each upgrade. Install only what you need.
+
+**Helm and Kustomize** help with many YAML files. *Helm* is like a package manager: templates with values. *Kustomize* takes a base and puts small changes for each environment on top.
+
+## F3.9 Git and automation
+
+### Git
+
+Git stores every version of your files, with author and reason.
+
+| Term | Meaning |
+|---|---|
+| **Repository** | The project with its whole history |
+| **Commit** | One saved state with a message |
+| **Branch** | A parallel line of work |
+| **Merge** | Bring a branch back into the main line |
+| **Remote, push, pull** | The copy on a server, sending to it, getting from it |
+| **Pull request** | "Please check and accept my change" |
+| **`.gitignore`** | Files that must never be stored, such as keys |
+
+```bash
+mkdir -p ~/practice/git && cd ~/practice/git && git init -b main
+git config user.name "Learner" && git config user.email "learner@example.com"
+echo "replicas: 2" > app.yaml
+git add app.yaml && git commit -m "Start with two replicas"
+git switch -c more-replicas
+echo "replicas: 5" > app.yaml && git commit -am "Scale to five"
+git diff main                 # what is different?
+git switch main && git merge more-replicas
+git log --oneline
+git revert --no-edit HEAD     # go back, and keep the history
+cat app.yaml                  # replicas: 2
+```
+
+You have just done what GitOps does with a cluster: change, review, merge, revert.
+
+### Automation tools
+
+| Tool | Job | Example |
+|---|---|---|
+| **Terraform / OpenTofu** | *Creates* cloud resources | VCN, cluster |
+| **Ansible** | *Configures* existing servers | Install packages |
+| **Pipeline** | Builds and tests each change | GitHub Actions, OCI DevOps, Jenkins |
+| **Registry** | Stores images and charts | OCIR |
+| **GitOps tool** | Makes the cluster equal to Git | Argo CD, Flux |
+
+**Idempotent** means: doing it twice gives the same result as doing it once. `kubectl apply` and Terraform are idempotent. A script with `create` is often not.
+
+### Ways to release
+
+| Way | How | Good | Bad |
+|---|---|---|---|
+| **Recreate** | Stop the old, start the new | Simple | Downtime |
+| **Rolling** | Replace one by one | No downtime. The default in Kubernetes | Both versions run for a while |
+| **Blue/green** | Complete second environment, then switch | Fast way back | Double cost for a while |
+| **Canary** | First 5% of the users, then more | Small risk | Needs good monitoring |
+
+## F3.10 Observability
+
+| Part | Job | Tools |
+|---|---|---|
+| **Collect** | Agents read numbers and logs | Prometheus, Fluent Bit, OpenTelemetry, OCI agents |
+| **Store** | Keep them for days or months | OCI Monitoring, OCI Logging, Prometheus, OpenSearch |
+| **Show** | Graphs and search | Grafana, OCI Console |
+| **Tell** | Inform the right person | OCI Alarms and Notifications, Alertmanager |
+
+People with **on-call** duty react to alarms. A **runbook** tells them what to do. After an incident a **blameless postmortem** asks "why could this happen?", not "who did it?".
+
+## F3.11 Availability and recovery
+
+**What does "99.9%" mean?**
+
+| Availability | Permitted downtime in 30 days |
+|---|---|
+| 99% | About 7 hours |
+| 99.9% | About 43 minutes |
+| 99.95% | About 22 minutes |
+| 99.99% | About 4 minutes |
+
+**In a chain, availabilities multiply.** Three services in a row with 99.9% each give 0.999 × 0.999 × 0.999 = 99.7%. **Side by side they help each other.** If one of two independent copies is enough, and each has 99%, both fail together only 0.01% of the time. This is why redundancy is so strong, as long as the copies do *not* share a cause of failure.
+
+| Failure | Protection |
+|---|---|
+| A process crashes | Restart by Kubernetes |
+| A node dies | Several replicas on different nodes |
+| A data centre fails | Nodes in several availability or fault domains |
+| A region fails | Second region, copied data, tested plan |
+| A person deletes data | Backup, limited rights |
+| A bad release | Rollback, canary |
+
+An **SLA** is a promise in a contract, usually with money back. An **SLO** is your own target.
+
+## F3.12 Cost and organisation
+
+| Word | Meaning |
+|---|---|
+| **Pay-as-you-go / commitment** | Pay for use / promise an amount and get a better price |
+| **Right-sizing** | Choosing the size that you really need |
+| **Tag** | Shows which team causes which cost |
+| **FinOps** | Technology and finance look at cloud cost together |
+| **Quota** | Hard limit for a compartment or namespace |
+
+| Role | Work |
+|---|---|
+| **Developer** | Writes the application, image and manifests |
+| **Platform engineer** | Builds and runs clusters for the developers |
+| **SRE**, site reliability engineer | Reliability, monitoring, incidents |
+| **Security engineer** | Rules, checks, reactions |
+| **Architect** | Needs, design, decisions |
+
+**Environments:** *development* to try, *test/staging* to check a copy of production, *production* for customers. Keep them in separate compartments, and production in its own cluster.
+
+## F3.13 Everything together: one order in the shop
+
+1. Asha changes the code and opens a **pull request**. A colleague approves it.
+2. The **pipeline** tests, builds the **image**, **scans** it and pushes it to **OCIR**.
+3. **Argo CD** sees the new version in **Git** and updates the **Deployment**.
+4. The **scheduler** finds nodes. The **kubelet** pulls the image. **CNI** gives an address, **CSI** connects a disk.
+5. The **readiness probe** succeeds, and the **Service** sends traffic.
+6. A customer opens the shop. **DNS** gives the address, the **WAF** checks, the **load balancer** ends **TLS**, and the **Gateway** chooses the service.
+7. The pod uses its **workload identity** to get the database password from the **Vault**. It stores the order in **MySQL** and puts a message in the **queue**.
+8. **Metrics** show more traffic. The **HPA** starts more pods, and the **autoscaler** adds a node.
+9. At night a **backup** goes to another region. Tomorrow a node image gets **patched** without a break.
+
+Read this list again at the end of the course. You should then be able to build every step.
+
+## Key points to remember
+
+- Kubernetes is the centre, but network, storage, identity, automation and monitoring decide if the platform is good.
+- Test networks from the lower layer to the upper one.
+- Node, pod and service ranges must not overlap with each other or with connected networks.
+- Replication is not a backup.
+- Prefer managed databases to your own database in the cluster.
+- A certificate proves identity, and it ends. Automate the renewal.
+- CRI runs containers, CNI connects them, CSI gives them disks.
+- Two independent copies are better than one very good one.
+- Everything that matters is in Git.
+
+## Skill check
+
+1. Which layer does a rule for "TCP port 443" belong to?
+2. A route table has `10.0.0.0/16` and `0.0.0.0/0`. Which rule is used for `10.0.5.9`?
+3. Why must two VCNs that you want to connect have different ranges?
+4. Someone deletes a table by mistake. Does the replica help?
+5. What do CRI, CNI and CSI connect?
+6. Which of these fits a payment: SQL database, cache, or object storage?
+7. A browser says that the certificate authority is unknown. Name two possible reasons.
+8. Why is a queue useful between the order service and the email service?
+9. Two services in a row have 99.9% each. What is the total?
+10. What is the difference between Terraform and Argo CD?
+
+<details>
+<summary>Answers</summary>
+
+1. Layer 4.
+2. `10.0.0.0/16`, because it is more exact.
+3. Otherwise a router cannot know which side an address belongs to.
+4. No. The deletion is copied as well. You need a backup.
+5. Container runtime, network and storage with Kubernetes.
+6. A SQL database, because of transactions.
+7. It is self-signed or from a private CA, or the intermediate certificate is missing.
+8. Orders continue when the email service is slow or down. The messages wait.
+9. About 99.8%.
+10. Terraform creates cloud resources. Argo CD keeps the objects inside the cluster equal to Git.
+
+</details>
+
+## References
+
+- [Kubernetes documentation: concepts](https://kubernetes.io/docs/concepts/)
+- [OCI networking overview](https://docs.oracle.com/en-us/iaas/Content/Network/Concepts/overview.htm)
+- [Pro Git, free book](https://git-scm.com/book/en/v2)
+- [Google SRE books, free to read](https://sre.google/books/)
+- [CNCF landscape: all cloud native tools](https://landscape.cncf.io/)

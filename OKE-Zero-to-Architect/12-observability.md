@@ -4,11 +4,48 @@
 
 Previous: [Module 11: Upgrades](11-upgrades.md) · [Course home](README.md) · Next: [Module 13: Security and access control](13-security-access-control.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Read cluster health from OCI metrics, logs, audit events and Kubernetes itself
 - Send application logs to OCI Logging, and create alarms
 - Install Prometheus and Grafana, and define useful service objectives
+
+## Start from zero
+
+**Before this module:** pods and logs ([Module 3](03-kubernetes-basics.md)), and a running application ([Module 8](08-deployments-and-load-balancing.md)).
+
+### The problem
+
+A customer writes: "The shop is slow." You have 40 pods on 6 nodes. Where do you look? Without data you can only guess.
+
+### The idea: what a doctor does
+
+| Signal | At the doctor | In the cluster | Question it answers |
+|---|---|---|---|
+| **Metric** | Temperature, pulse | Numbers over time: CPU, errors in a minute | *Is* something wrong? |
+| **Log** | The patient tells what happened | Lines of text from a program | *What* happened? |
+| **Trace** | Following the blood through the body | The way of one request through all services | *Where* is it slow? |
+| **Event** | A note in the file | Kubernetes says: "image not found" | What did the *cluster* do? |
+| **Audit** | The visitor list | Who called which API, and when | *Who* did it? |
+
+**Monitoring** tells you that something known is wrong. **Observability** means that you have enough data to answer questions that you did not expect.
+
+### New words
+
+| Word | Meaning |
+|---|---|
+| **Alarm** | A rule: if the value is above X for five minutes, tell a person |
+| **Dashboard** | A page with the most important graphs |
+| **Prometheus / Grafana** | Collects metrics / shows them as graphs |
+| **stdout** | The normal output of a program. In containers, logs should go here and not into a file |
+| **Agent** | A small program on each node that collects data |
+| **Percentile (p95)** | 95% of the requests were faster than this. Better than the average, because an average hides the slow ones |
+| **SLI, SLO** | What you measure, and the target for it: "99.9% of requests succeed" |
+| **Error budget** | The failures the target still permits, here 0.1% |
+
+**Four numbers to start with:** how much traffic, how many errors, how long does it take, and how full is it? They are called the *golden signals*.
 
 ## 12.1 What to look at
 
@@ -261,6 +298,15 @@ Node Doctor checks kubelet, container runtime, CNI, disk, DNS and the connection
 - **Set objectives.** Example: 99.9% of requests succeed in 30 days. That allows about 43 minutes of failure.
 - **Every alert needs an action** and a link to a runbook. Delete alerts that nobody acts on.
 - **Minimum alert set for OKE:** node not ready, unschedulable pods, frequent restarts, volume nearly full, certificate close to expiry, load balancer with unhealthy backends, API server 5xx, high error rate in the application, budget exceeded.
+
+## Key points to remember
+
+- Metrics say that something is wrong, logs say what, traces say where.
+- `kubectl logs` disappears with the pod. Send logs to a central place.
+- Alarm on what users feel, not on every high CPU value.
+- Each alarm needs an owner and an action.
+- Events are kept only for a short time.
+- Audit answers "who did it?".
 
 ## Skill check
 

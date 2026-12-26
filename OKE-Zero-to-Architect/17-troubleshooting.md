@@ -4,6 +4,20 @@
 
 Previous: [Module 16: Architect design](16-architect-design.md) · [Course home](README.md) · Next: [Module 18: Capstone projects](18-capstone-projects.md)
 
+## Start from zero
+
+**Before this module:** [Module 3](03-kubernetes-basics.md) at least. Later cases use the module with the same topic.
+
+Troubleshooting is not magic, and not memory. It is asking small questions that divide the problem in half.
+
+*Example:* the website does not open. Test the Service from inside the cluster. If it answers, all pods are fine, and the problem is outside: load balancer, firewall or DNS. If not, look at the pods. With **one** test you have removed half of all causes.
+
+Three habits make you good:
+
+- **Read the message.** Most errors say exactly what is wrong. Beginners often skip them.
+- **Do not guess.** Change one thing, and test. If you change three things, you do not know what helped.
+- **Write it down.** The same error will come again.
+
 ## 17.1 A method that works
 
 1. **Define** the problem. What fails, since when, for whom?

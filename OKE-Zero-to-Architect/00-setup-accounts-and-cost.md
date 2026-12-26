@@ -2,11 +2,13 @@
 
 **Level:** Beginner · **Cost:** The setup itself is free. The later labs depend on the profile you choose
 
-[Course home](README.md) · Next: [Module 1: Containerization](01-containerization.md)
+Previous: [Foundation 3: Every part of a platform](00-3-foundations-platform-infrastructure.md) · [Course home](README.md) · Next: [Module 1: Containerization](01-containerization.md)
 
 Read this module before creating anything in OCI. It protects you from an unexpected bill.
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Choose a lab size that fits a paid or a free account
 - Know the service limits of your account type
@@ -225,6 +227,14 @@ oci compute instance list -c "$COMPARTMENT_ID" --lifecycle-state RUNNING --query
 ```
 
 To pause instead of deleting, scale the node pool to zero: `oci ce node-pool update --node-pool-id <id> --size 0 --force`. You still pay for an enhanced control plane, load balancers and volumes.
+
+## Key points to remember
+
+- Set a budget alert and a compartment quota before you create anything.
+- A budget only informs you. A quota stops you.
+- Every lab reads its settings from `env.sh`. If something is empty, run `source ~/oke-course/env.sh` again.
+- The paid default is one enhanced cluster with three nodes. `LAB_PROFILE=free` makes it small.
+- Clean up after each session: load balancers, node pools, volumes, then the cluster.
 
 ## Skill check
 

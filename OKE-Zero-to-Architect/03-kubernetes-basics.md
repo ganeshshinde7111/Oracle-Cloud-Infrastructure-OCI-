@@ -4,13 +4,124 @@
 
 Previous: [Module 2: OCIR](02-container-registry-ocir.md) · [Course home](README.md) · Next: [Module 4: OKE and managed nodes](04-oke-introduction-managed-nodes.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Draw the Kubernetes architecture and explain each component
 - Use `kubectl` confidently: create, inspect, debug, scale, update, roll back
 - Work with Pods, Deployments, Services, ConfigMaps, Secrets, Jobs, probes and scheduling rules
 
 You can do this whole module without an Oracle account, using a local cluster. That keeps your OCI credit for the OKE modules.
+
+## Start from zero
+
+**Before this module:** [Module 1](01-containerization.md) (image, container) and [Foundation 1](00-1-foundations-computers-linux-networks.md) (ports, DNS, YAML).
+
+### The problem
+
+You can run one container with Docker. Now the shop is popular, and you need 20 containers on 5 servers. Who does this work?
+
+| Question at 3 in the morning | Without Kubernetes | With Kubernetes |
+|---|---|---|
+| A container crashes | Someone wakes up and starts it | It is restarted |
+| A complete server dies | Move all its containers by hand | They start on other servers |
+| Which server has space? | A spreadsheet | The scheduler decides |
+| How does the shop find the database container, when its address changes? | Change the settings again | A Service with a fixed name |
+| New version | Switch off, replace, switch on | Replaced one by one, without a break |
+| Ten times more visitors | Start containers by hand | Change one number, or autoscale |
+
+### The idea: desired state
+
+You do not give Kubernetes *orders*. You describe a *result*.
+
+Think of an air conditioner. You do not say "cool for ten minutes". You set 22 degrees. The device measures the room again and again, and corrects the difference. Kubernetes works in the same way:
+
+1. You write: "I want 3 copies of my shop."
+2. Kubernetes stores this wish. It is the **desired state**.
+3. It counts: there are 2. This is the **actual state**.
+4. It starts one more. Then it counts again, forever.
+
+This loop is called **reconciliation**. If you understand it, you understand Kubernetes. It also explains a surprise: if you delete a pod, a new one appears, because your *wish* did not change.
+
+### The cluster as a restaurant
+
+| Kubernetes part | In the restaurant |
+|---|---|
+| **Cluster** | The whole restaurant |
+| **API server** | The front desk. Every order goes through it |
+| **etcd** | The order book. What is not written there does not exist |
+| **Scheduler** | Decides which kitchen station gets the next dish |
+| **Controller manager** | The manager who compares the order book with the tables and corrects |
+| **Node** | A kitchen station |
+| **kubelet** | The cook at each station, who does the work and reports back |
+| **Container runtime** | The stove |
+| **Pod** | One tray with the dish |
+| **Service** | The name on the menu. The guest does not need to know the cook |
+
+The API server, etcd, scheduler and controllers are together the **control plane**. In OKE, Oracle runs it for you.
+
+### The objects you use every day
+
+Everything in Kubernetes is an **object**: a description stored in the cluster. Do not learn all of them at once. This order makes sense:
+
+| Order | Object | The question it answers |
+|---|---|---|
+| 1 | **Pod** | What runs? |
+| 2 | **Deployment** | How many copies, and how do I update them? |
+| 3 | **Service** | How do others reach them? |
+| 4 | **ConfigMap, Secret** | Where do settings and passwords come from? |
+| 5 | **Namespace** | How do I separate teams and environments? |
+| 6 | **Ingress, Gateway** | How do web users come in? ([Module 8](08-deployments-and-load-balancing.md)) |
+| 7 | **PersistentVolumeClaim** | Where is data kept? ([Module 9](09-storage.md)) |
+
+```mermaid
+flowchart TB
+  U["User"] --> S["Service: one fixed address"]
+  S --> P1["Pod"]
+  S --> P2["Pod"]
+  S --> P3["Pod"]
+  D["Deployment: 'I want 3'"] --> R["ReplicaSet: counts them"]
+  R --> P1
+  R --> P2
+  R --> P3
+  CM["ConfigMap, Secret"] -.->|settings| P1
+```
+
+### How to read a manifest
+
+A **manifest** is a YAML file that describes an object. Almost every one has the same four parts:
+
+```yaml
+apiVersion: v1          # 1. Which version of the API knows this type
+kind: Pod               # 2. The type of object
+metadata:               # 3. Name and labels: who it is
+  name: my-first-pod
+  labels:
+    app: hello
+spec:                   # 4. The wish: what I want
+  containers:
+    - name: web                     # the dash starts a list: a pod can have several containers
+      image: nginx:1.29-alpine      # which image
+      ports:
+        - containerPort: 80         # the port inside
+```
+
+Kubernetes adds a fifth part itself: `status`, which is what it really found.
+
+**You do not need to memorise fields.** `kubectl explain pod.spec.containers` shows them.
+
+### kubectl, your remote control
+
+`kubectl` sends your wish to the API server. Its commands read like short sentences:
+
+```text
+kubectl  get      pods     -n shop
+         verb     type     option: in the namespace "shop"
+         (show)   (what)
+```
+
+Five verbs are enough for the start: `get` (list), `describe` (details), `logs` (what did the program say?), `apply` (send my file) and `delete`.
 
 ## 3.1 Why Kubernetes
 
@@ -89,6 +200,10 @@ Every object has the same four parts, and this makes any unknown YAML readable:
 
 Every troubleshooting session is a matter of finding which of these steps stopped.
 
+### What the lab cluster is
+
+A real cluster needs several machines. For learning, *kind* ("Kubernetes in Docker") pretends: each "machine" is a Docker container on your computer. The commands are the same as on a real cluster. Docker must be running.
+
 ## 3.3 Lab 3A: Create a local cluster
 
 Install [kubectl](https://kubernetes.io/docs/tasks/tools/) and [kind](https://kind.sigs.k8s.io/), then:
@@ -128,6 +243,26 @@ alias k=kubectl
 | Shell inside | `kubectl exec -it <pod> -- sh` |
 | Temporary access from your laptop | `kubectl port-forward svc/web 8080:80` |
 | Recent events | `kubectl get events --sort-by=.lastTimestamp` |
+
+### Theory: what is a pod?
+
+You could expect that Kubernetes runs containers directly. It runs **pods**. A pod is a wrapper around one container, or around a few that must always be together.
+
+**Why a wrapper?** Sometimes a program needs a helper next to it, for example one that sends its log files away. Containers in one pod:
+
+- run always on the same node, and start and stop together;
+- share one IP address, so they talk through `localhost`;
+- can share files through a volume.
+
+**Rule for beginners:** one main container in each pod. The web shop and its database are *two* pods, because you want to scale and update them separately.
+
+**Pods are cattle, not pets.** A pod gets a new name and a new address each time it is replaced. Never build anything that depends on one particular pod.
+
+### Theory: what is a namespace?
+
+A namespace is a folder in the cluster. Two teams can both have an object called `web`, if they work in different namespaces. Rights and resource limits can be given for each namespace. It does **not** block network traffic between them; for this you need network policies ([Module 13](13-security-access-control.md)).
+
+Do not confuse it with the *Linux* namespaces of Module 1. It is the same word for a different thing.
 
 ## 3.5 Lab 3C: Namespaces and Pods
 
@@ -174,6 +309,43 @@ Put containers in one pod only if they must share a life cycle, network or files
 3. After `terminationGracePeriodSeconds` (default 30), `SIGKILL` ends what is left.
 
 Because removing the address and stopping happen in parallel, a pod can still receive requests for a moment after `SIGTERM`. A short `preStop` sleep of 5 to 10 seconds avoids failed requests during every rolling update.
+
+### Theory: what is a Deployment?
+
+In the last lab you deleted a pod, and it was gone. That is not what you want at 3 in the morning. A **Deployment** is the object that guards the number of pods.
+
+Three levels work together:
+
+| Level | Job |
+|---|---|
+| **Deployment** | Knows the versions, and controls the change from old to new |
+| **ReplicaSet** | Keeps exactly N copies of **one** version |
+| **Pod** | Runs the program |
+
+**Labels are the glue.** A label is a sticker with a name and a value, such as `app: web`. The Deployment does not know its pods by name. It says "all pods with the sticker `app: web` are mine". This is why the same label is written in several places of the file:
+
+| Place in `web.yaml` | Meaning |
+|---|---|
+| `metadata.labels` | Sticker on the Deployment itself |
+| `spec.selector.matchLabels` | "I look after pods with this sticker" |
+| `spec.template.metadata.labels` | The sticker that each new pod gets |
+
+The last two **must** match, or Kubernetes refuses the file.
+
+**The other new fields:**
+
+| Field | In plain words |
+|---|---|
+| `replicas: 3` | I want three copies |
+| `template` | The pattern for each pod. Everything below it is a pod description |
+| `resources.requests` | Reserve this much for me. The scheduler uses it to find a node |
+| `resources.limits` | I may never use more than this |
+| `50m` CPU | 50 *millicores*: 5% of one core. `1000m` is one core |
+| `64Mi` | 64 mebibytes of memory |
+| `readinessProbe` | "Are you ready for visitors?" If not, no traffic is sent |
+| `livenessProbe` | "Are you still alive?" If not, the container is restarted |
+| `maxSurge: 1` | During an update, one pod more than wanted is allowed |
+| `maxUnavailable: 0` | During an update, never have fewer than wanted |
 
 ## 3.6 Lab 3D: Deployments, scaling, updates, rollback
 
@@ -274,6 +446,24 @@ A Deployment never changes pods. It creates a **new ReplicaSet** for the new tem
 
 A liveness probe must not check a database. If the database fails, every pod restarts and the outage gets worse.
 
+### Theory: why do we need a Service?
+
+You have three pods. Each has its own address, and the addresses change when pods are replaced. Which address should the frontend use?
+
+A **Service** is like the main phone number of a company. You always call the same number, and somebody who is free answers. It does three things:
+
+1. gives one fixed **name** and one fixed **address**;
+2. finds the right pods with a label selector;
+3. shares the traffic among those that are *ready*.
+
+**Which type do I need?**
+
+| Who must reach it? | Type |
+|---|---|
+| Only other pods, for example a database | `ClusterIP` |
+| Users on the internet, with any protocol | `LoadBalancer` |
+| Many websites through one entrance | `ClusterIP` with an Ingress or Gateway in front ([Module 8](08-deployments-and-load-balancing.md)) |
+
 ## 3.7 Lab 3E: Services and DNS
 
 Pod IPs change. A **Service** gives a stable name and virtual IP to a set of pods selected by label.
@@ -311,6 +501,22 @@ The list of ready pods is kept in **EndpointSlice** objects. The three port fiel
 | `nodePort` | On every node, 30000 to 32767 |
 
 If a Service does not respond, check its endpoints first. Empty endpoints mean the selector does not match any *ready* pod.
+
+### Theory: why keep settings outside the image?
+
+The same image should run in test and in production. Only the settings differ: another database address, another log level. If settings were in the image, you would need a different image for each environment, and you would never test what you really release.
+
+| Object | For | Example |
+|---|---|---|
+| **ConfigMap** | Settings that anyone may see | Log level, address of the database |
+| **Secret** | Confidential values | Password, token, certificate |
+
+A pod can receive them in two ways:
+
+| Way | How the program reads it | If you change the value |
+|---|---|---|
+| Environment variable | `$LOG_LEVEL` | The pod must be restarted |
+| File in a volume | Opens `/etc/creds/DB_PASSWORD` | The file is updated after a short time. The program must read it again |
 
 ## 3.8 Lab 3F: ConfigMaps and Secrets
 
@@ -352,6 +558,15 @@ kubectl logs config-demo
 ```
 
 > Base64 is encoding, not encryption. Anyone who can read the Secret can read the password. Modules [13](13-security-access-control.md) and [14](14-security-images-encryption.md) cover OCI Vault and encryption at rest.
+
+### Theory: not every program is a web server
+
+A Deployment suits programs that run forever and whose copies are all equal. Other work has other needs:
+
+- A database needs a **fixed name and its own disk** for each copy: *StatefulSet*.
+- A log collector must run **exactly once on every node**: *DaemonSet*.
+- A report must run **once until it is finished**: *Job*.
+- A backup must run **every night**: *CronJob*. Its schedule has five fields: minute, hour, day of the month, month, day of the week. `0 2 * * *` means every day at 02:00, and `*/2 * * * *` means every two minutes.
 
 ## 3.9 Lab 3G: Other workload types
 
@@ -442,6 +657,16 @@ A Deployment's pods are identical. A StatefulSet's pods have an identity:
 
 A StatefulSet does **not** replicate data. The database software must do that. For production data on OCI, first consider a managed database.
 
+### Theory: who sits where?
+
+The scheduler works in two steps. First it **filters**: which nodes have enough free CPU and memory, and fit all rules? Then it **scores** the remaining nodes and takes the best one. If no node is left, the pod stays `Pending`.
+
+You can influence this:
+
+- **nodeSelector / affinity** is a wish of the *pod*: "I want a node with a fast disk."
+- **Taint** is a sign on the *node*: "Reserved." Pods stay away.
+- **Toleration** is a permit of the *pod*: "I may enter the reserved area." It does not force the pod to go there.
+
 ## 3.10 Lab 3H: Labels and scheduling
 
 ```bash
@@ -502,6 +727,20 @@ kubectl get pods
 
 </details>
 
+### How to read an error: always in this order
+
+1. `kubectl get pods`: which state?
+2. `kubectl describe pod <name>`: read the **Events** at the end.
+3. `kubectl logs <name>`: what did the program say? With `--previous` for the crashed one.
+
+| State | First thought |
+|---|---|
+| `Pending` | No node fits, or a disk is missing |
+| `ImagePullBackOff` | Wrong image name or tag, or no permission |
+| `CrashLoopBackOff` | The program starts and stops again. Read the logs |
+| `Running`, but not `READY` | The readiness probe fails |
+| `OOMKilled` | The memory limit is too low, or the program has a leak |
+
 ## 3.12 A look at Helm
 
 Helm packages Kubernetes manifests as **charts** with configurable values. Several later labs use it.
@@ -522,6 +761,17 @@ helm uninstall demo
 kubectl config set-context --current --namespace=default
 kind delete cluster --name oke-basics
 ```
+
+## Key points to remember
+
+- You declare the result. Controllers compare and correct, forever.
+- The API server is the only door. etcd remembers everything.
+- Pods are temporary. A Deployment keeps their number, and a Service keeps their address.
+- Labels and selectors connect the objects. Most "it does not work" cases are a wrong label.
+- Requests are for planning, limits are for protection.
+- Readiness controls traffic. Liveness controls restarts.
+- A Secret is only base64. It needs more protection.
+- `get`, `describe`, `logs`: in this order.
 
 ## Skill check
 

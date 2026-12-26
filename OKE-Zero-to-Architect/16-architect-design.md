@@ -4,11 +4,49 @@
 
 Previous: [Module 15: Terraform, CI/CD and GitOps](15-terraform-cicd-gitops.md) · [Course home](README.md) · Next: [Module 17: Troubleshooting](17-troubleshooting.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Turn requirements into an OKE design and defend it
 - Design for high availability, disaster recovery, scale, security and cost
 - Write a clear architecture decision record
+
+## Start from zero
+
+**Before this module:** Modules 4 to 14. You know the building blocks. Now you learn to choose.
+
+### What does an architect do?
+
+An engineer asks "**how** do I build it?". An architect first asks "**what** does the business need, and **why**?". There is no perfect design, only a design that fits. Each choice gives something and costs something. This is a **trade-off**.
+
+*Example:* two regions protect against a large disaster. They also cost about double and make the data more difficult. A hospital may need this. A canteen menu does not.
+
+### Five questions behind each design
+
+| Quality | Question |
+|---|---|
+| **Reliability** | What happens when this part fails? |
+| **Security** | Who could misuse this, and how far would they come? |
+| **Performance** | Does it stay fast with ten times more users? |
+| **Cost** | Is it worth the money? |
+| **Operations** | Can the team run it at night and in two years? |
+
+### New words
+
+| Word | Meaning |
+|---|---|
+| **RTO** | How long may it be down? |
+| **RPO** | How much data may be lost? Measured in time: "the last 5 minutes" |
+| **Active/passive** | One region works, the other waits |
+| **Active/active** | Both work at the same time |
+| **Multi-tenancy** | Several teams or customers share one cluster |
+| **Landing zone** | A prepared basis of compartments, network and rules for all projects |
+| **ADR** | Architecture decision record: one page that says what was decided and why |
+
+### Practise like this
+
+For each design: write the needs, draw the picture, then point at each box and ask "what if this one fails?". Change the design until you have a good answer, or until the business accepts the risk.
 
 ## 16.1 Start with questions, not with services
 
@@ -260,6 +298,15 @@ First ask whether OCI Container Instances with a managed database is enough. If 
 - [ ] Monitoring, alerts and runbooks exist, with someone on call
 - [ ] Monthly cost estimate, budget and tags
 - [ ] Backup restored successfully in the last quarter
+
+## Key points to remember
+
+- Needs first, services second.
+- Remove single points of failure, starting with the most probable.
+- RTO and RPO decide the disaster recovery design, and the budget decides RTO and RPO.
+- A recovery plan that was never tested is only a hope.
+- The simplest design that meets the needs is the best one.
+- Write down why. In two years nobody remembers.
 
 ## References
 

@@ -4,12 +4,51 @@
 
 Previous: [Module 12: Observability](12-observability.md) · [Course home](README.md) · Next: [Module 14: Security II](14-security-images-encryption.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Explain how OCI IAM and Kubernetes RBAC work together
 - Grant people and pipelines the least access they need
 - Give pods access to OCI services without stored keys
 - Restrict pods with Pod Security Admission and network policies
+
+## Start from zero
+
+**Before this module:** policies and groups ([Foundation 2](00-2-foundations-cloud-and-oci.md)), namespaces and pods ([Module 3](03-kubernetes-basics.md)).
+
+### The problem
+
+By default, every pod can talk to every other pod. A simple web pod with a security hole then becomes a way to the payment database. And if every developer is an administrator, one wrong command deletes production.
+
+### The idea: many locks
+
+A bank does not trust one door. There is a fence, a guard, a badge, a safe and a camera. If one fails, the next one helps. This is **defence in depth**. The second principle is **least privilege**: everybody gets only the keys for their own work.
+
+### Two systems for permissions
+
+This confuses almost everybody at first. There are **two** offices that check you:
+
+| | OCI IAM | Kubernetes RBAC |
+|---|---|---|
+| Protects | OCI resources: cluster, VCN, disks | Objects in the cluster: pods, secrets |
+| Written as | A policy sentence | Role and RoleBinding in YAML |
+| Example question | May Asha upgrade the cluster? | May Asha read secrets in the namespace `shop`? |
+
+It is like the building and the office: IAM opens the building, RBAC opens the rooms.
+
+### New words
+
+| Word | Meaning |
+|---|---|
+| **Role** | A list of permitted actions in one namespace |
+| **ClusterRole** | The same for the whole cluster |
+| **RoleBinding** | Connects a role with a person or program. Without it, a role does nothing |
+| **ServiceAccount** | The identity of a *program* in the cluster |
+| **Workload identity** | OCI trusts a ServiceAccount, so that a pod can use OCI without a stored key |
+| **Network policy** | A firewall between pods |
+| **Pod Security Admission** | A check at the entrance that refuses dangerous pods |
+| **Privileged container** | A container with almost all rights on the node. Avoid it |
 
 ## 13.1 Layers of defence
 
@@ -393,6 +432,15 @@ With VCN-native networking each node pool can have its own **pod NSGs**. This gi
 ### Cloud Guard and container security
 
 Cloud Guard watches the tenancy and reports problems, such as a cluster with a public endpoint. The **Container Security Config** recipe goes further and checks the settings inside enhanced clusters, such as privileged containers. Treat its findings as a list of work, and fix them in your manifests, not on the live cluster.
+
+## Key points to remember
+
+- IAM protects the cloud, RBAC protects the inside of the cluster. You need both.
+- Role = what. Binding = who. Nothing is allowed without both.
+- Prefer groups and namespaces. Use `cluster-admin` very rarely.
+- Give pods an identity, not a stored key.
+- Start with "deny all" network policies, then allow what is needed. Do not forget DNS.
+- `kubectl auth can-i` tests a permission.
 
 ## Skill check
 

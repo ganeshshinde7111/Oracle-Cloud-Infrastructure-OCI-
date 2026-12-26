@@ -4,7 +4,9 @@
 
 Previous: [Module 9: Storage](09-storage.md) · [Course home](README.md) · Next: [Module 11: Upgrades](11-upgrades.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Change clusters, node pools and nodes safely
 - Use capacity types, reservations and custom cloud-init
@@ -14,6 +16,44 @@ Previous: [Module 9: Storage](09-storage.md) · [Course home](README.md) · Next
 ```bash
 source ~/oke-course/env.sh && kubectl config current-context
 ```
+
+## Start from zero
+
+**Before this module:** node pool ([Module 4](04-oke-introduction-managed-nodes.md)), requests and limits ([Module 3](03-kubernetes-basics.md)).
+
+### The problem
+
+On Monday morning you have 100 visitors, on the day of the sale 10,000. With capacity for 10,000 all year, you waste money. With capacity for 100, the shop fails on its best day.
+
+### The idea: scale in two levels
+
+| Level | Question | Tool |
+|---|---|---|
+| **Pods** | Are there enough copies of the application? | **HPA** (horizontal): more or fewer pods. **VPA** (vertical): bigger or smaller pods |
+| **Nodes** | Is there enough space for the pods? | **Cluster Autoscaler** or **Karpenter**: more or fewer machines |
+
+In a restaurant, the first level is more waiters, and the second is more rooms. More waiters do not help without rooms, so you normally need both.
+
+```mermaid
+flowchart LR
+  A["More visitors"] --> B["CPU of the pods rises"] --> C["HPA: more pods"] --> D["No space: pods are Pending"] --> E["Autoscaler: new node"] --> F["Pods start"]
+```
+
+A new node needs minutes. For sudden peaks keep some free space, or scale before the event.
+
+### New words
+
+| Word | Meaning |
+|---|---|
+| **Cordon** | Close a node for new pods |
+| **Drain** | Move all pods away from a node, politely |
+| **PodDisruptionBudget (PDB)** | "At least two copies must always stay". A drain respects it |
+| **On-demand capacity** | Normal machines at the normal price |
+| **Preemptible capacity** | Cheaper machines that OCI may take back at any time |
+| **Reservation** | Capacity that is kept for you, so that it is there when you need it |
+| **Add-on** | Extra software in the cluster, such as DNS or the autoscaler, that OKE can install and update |
+| **CoreDNS** | The phone book inside the cluster |
+| **ResourceQuota, LimitRange** | How much a namespace may use in total, and the default values for each container |
 
 ## 10.1 What you can change later
 
@@ -565,6 +605,16 @@ spec:
 ### Admission controllers
 
 After RBAC allows a request, **admission controllers** can change or refuse it. `ResourceQuota` and `LimitRange` above are two of them. OKE selects the built-in set for each Kubernetes version, and you cannot change it. You can add your own rules with webhooks or `ValidatingAdmissionPolicy`. Never let your rules match `kube-system`, because they could block OKE's own components and stop a cluster upgrade.
+
+## Key points to remember
+
+- HPA changes the number of pods, VPA their size, and the node autoscaler the number of machines.
+- Without correct requests, no autoscaler works well.
+- Cordon, drain, then remove. Never just terminate a node.
+- A PDB protects against planned work, not against a crash.
+- Preemptible nodes only for work that can be interrupted.
+- Changes to a node pool usually affect only **new** nodes.
+- Leave pools that an autoscaler manages to the autoscaler.
 
 ## Skill check
 

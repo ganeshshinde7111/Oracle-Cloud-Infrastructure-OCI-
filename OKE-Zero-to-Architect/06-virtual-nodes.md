@@ -4,11 +4,36 @@
 
 Previous: [Module 5: Cluster access](05-cluster-access.md) · [Course home](README.md) · Next: [Module 7: Self-managed nodes](07-self-managed-nodes.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Decide when virtual nodes fit a workload
 - Create a virtual node pool with the right policies and network
 - Size pods correctly and work around the missing features
+
+## Start from zero
+
+**Before this module:** node, pod and *requests* ([Module 3](03-kubernetes-basics.md)), and a cluster ([Module 4](04-oke-introduction-managed-nodes.md)).
+
+### The problem
+
+Managed nodes are still servers. You choose their size, update them, and pay for them even when they are half empty.
+
+### The idea
+
+Compare travelling. With **managed nodes** you rent a bus: you pay for all seats, and you look after the bus. With **virtual nodes** you buy a ticket for each passenger: you pay for the seats you use, and somebody else drives.
+
+This is also called **serverless**. There *are* servers, but you do not see them.
+
+| Question | Managed node | Virtual node |
+|---|---|---|
+| Can I log in to the machine? | Yes | No |
+| Who patches the OS? | You start it | Oracle |
+| What do I pay for? | The whole machine | Fee for the node, and what pods ask for |
+| Do all Kubernetes features work? | Yes | No, some need access to the machine |
+
+**When is it a good choice?** For web services and jobs with changing load, and for teams without time for servers. **When not?** If you need GPU, node agents (DaemonSets), or features listed in 6.2.
 
 ## 6.1 What a virtual node is
 
@@ -311,6 +336,14 @@ oci ce virtual-node-pool update --virtual-node-pool-id <vnp-ocid> --size 2
 | Pod stays `Pending` | Missing toleration, trial limit of 2 pods per virtual node, unsupported feature, or no capacity |
 | Load balancer backends are critical | Security rules are missing. They are never automatic for virtual nodes |
 | Cost is higher than expected | Finished Jobs not deleted, or limits rounded up |
+
+## Key points to remember
+
+- Virtual nodes need an enhanced cluster and VCN-native networking.
+- You pay for what pods **request**, so set requests carefully.
+- No DaemonSets and no login to the machine. Use sidecars for logs.
+- Check the list of missing features before you decide.
+- Several virtual nodes in different domains give high availability.
 
 ## Skill check
 

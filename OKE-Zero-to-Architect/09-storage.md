@@ -4,12 +4,59 @@
 
 Previous: [Module 8: Deployments and load balancing](08-deployments-and-load-balancing.md) · [Course home](README.md) · Next: [Module 10: Administration and scaling](10-administration-and-scaling.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Choose between Block Volume, File Storage, Lustre and Object Storage
 - Provision, expand, snapshot and clone persistent volumes
 - Set performance level and file system type
 - Share a file system between pods
+
+## Start from zero
+
+**Before this module:** pod, StatefulSet ([Module 3](03-kubernetes-basics.md)), and block, file and object storage ([Foundation 2](00-2-foundations-cloud-and-oci.md)).
+
+### The problem
+
+In Module 1 you wrote a file in a container, deleted the container, and the file was gone. For a web server this is fine. For a database it is a catastrophe.
+
+### The idea: order, stock, catalogue
+
+The data must live *outside* the pod, on a disk that survives. Kubernetes separates the wish from the real disk, so that developers do not need to know OCI:
+
+| Object | Comparison | Meaning |
+|---|---|---|
+| **PersistentVolumeClaim (PVC)** | Your order: "I need 50 GB" | Written by the developer |
+| **PersistentVolume (PV)** | The product in stock | The real disk, as an object in the cluster |
+| **StorageClass** | The catalogue: fast, cheap, encrypted | Written by the platform team |
+| **CSI driver** | The worker in the warehouse | The program that creates and connects the disk in OCI |
+
+```mermaid
+flowchart LR
+  P["Pod"] -->|uses| C["PVC: 'I need 50 GB'"]
+  C -->|asks| S["StorageClass"]
+  S -->|calls| D["CSI driver"]
+  D -->|creates| V["OCI Block Volume"]
+  V -->|appears as| PV["PV"]
+  PV -->|bound to| C
+```
+
+### New words
+
+| Word | Meaning |
+|---|---|
+| **Mount** | Make a disk visible as a folder, for example `/data` |
+| **File system** | The way files are organised on a disk: ext4, XFS |
+| **ReadWriteOnce (RWO)** | One *node* can write. Block volumes |
+| **ReadWriteMany (RWX)** | Many nodes can write at the same time. File Storage |
+| **Dynamic provisioning** | The disk is created when it is ordered |
+| **Reclaim policy** | What happens to the disk when the order is deleted: `Delete` or `Retain` |
+| **Snapshot, backup** | A copy of the disk at one moment |
+| **IOPS, throughput** | How many small operations in a second, and how much data in a second |
+| **NFS** | A protocol for shared folders in a network |
+
+**Think before you use storage in Kubernetes:** a managed database service is often safer, because backups, patches and failover are included.
 
 ## 9.1 Which storage?
 
@@ -593,6 +640,16 @@ parameters:
 | `LimitExceeded` | Block storage service limit or free allowance reached |
 | FSS mount times out | NFS ports are blocked between nodes and the mount target |
 | FSS PVC pending with `NotAuthorized` | The cluster principal policy is missing |
+
+## Key points to remember
+
+- Pods come and go. Data lives in volumes.
+- PVC is the order, PV the disk, StorageClass the catalogue.
+- A block volume belongs to one node at a time and to one availability domain.
+- Use File Storage when many pods must write to the same files.
+- The default reclaim policy deletes the disk together with the claim. Use `Retain` for important data.
+- You can make a volume bigger, never smaller.
+- A snapshot is only a backup if you have tested the restore.
 
 ## Skill check
 
