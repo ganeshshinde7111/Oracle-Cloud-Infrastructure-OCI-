@@ -1,0 +1,370 @@
+# Module 13: Security I: Identity, Access and Network Policy
+
+**Level:** Advanced · **Cost:** RBAC and pod security labs run on any cluster, even `kind`. Workload identity needs an enhanced cluster · **MyLearn module covered:** 11 (service account token, access control, RBAC)
+
+Previous: [Module 12: Observability](12-observability.md) · [Course home](README.md) · Next: [Module 14: Security II](14-security-images-encryption.md)
+
+## What you will be able to do
+
+- Explain how OCI IAM and Kubernetes RBAC work together
+- Grant people and pipelines the least access they need
+- Give pods access to OCI services without stored keys
+- Restrict pods with Pod Security Admission and network policies
+
+## 13.1 Layers of defence
+
+| Layer | Controls |
+|---|---|
+| OCI account | MFA, compartments, IAM policies, Cloud Guard |
+| Network | Private endpoint, private nodes, NSGs, Zero Trust Packet Routing (ZPR), WAF |
+| Cluster | RBAC, admission control, audit, version updates |
+| Workload | Pod Security, NetworkPolicy, workload identity, resource limits |
+| Supply chain and data | Scanning, signing, secrets and encryption ([Module 14](14-security-images-encryption.md)) |
+
+## 13.2 IAM and RBAC together
+
+```mermaid
+flowchart LR
+  R["Request with token"] --> N{"Valid OCI identity?"}
+  N -->|No| U["401 Unauthorized"]
+  N -->|Yes| I{"IAM policy allows it?"}
+  I -->|Yes| OK["Allowed"]
+  I -->|No| B{"RBAC allows it?"}
+  B -->|Yes| OK
+  B -->|No| F["403 Forbidden"]
+```
+
+A request is allowed if **either one** permits it. So `manage clusters` in IAM makes someone a full administrator in **every** cluster in that compartment, whatever RBAC says. Good practice:
+
+| Person | IAM | RBAC |
+|---|---|---|
+| Platform administrator | `manage cluster-family` | Not needed |
+| Developer | `use clusters` | Role in their namespaces |
+| Auditor | `use clusters` | `view` ClusterRole |
+
+In RBAC, an OCI user or group is named by its **OCID**, not by its name.
+
+## 13.3 Lab 13A: Make someone a cluster administrator
+
+```bash
+source ~/oke-course/env.sh
+kubectl create clusterrolebinding admin-for-person --clusterrole=cluster-admin --user=<user-ocid>
+kubectl create clusterrolebinding admins --clusterrole=cluster-admin --group=<iam-group-ocid>
+```
+
+Prefer groups. When a person leaves, you change IAM and not every cluster.
+
+## 13.4 Lab 13B: Role and RoleBinding for a team
+
+```yaml
+# rbac-dev.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: developer, namespace: demo}
+rules:
+  - apiGroups: ["", apps, batch]
+    resources: [pods, pods/log, services, configmaps, deployments, replicasets, jobs]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [""]
+    resources: [pods/portforward]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: developers, namespace: demo}
+subjects:
+  - {kind: Group, name: REPLACE_WITH_GROUP_OCID, apiGroup: rbac.authorization.k8s.io}
+roleRef: {kind: Role, name: developer, apiGroup: rbac.authorization.k8s.io}
+```
+
+Notice what is missing: `secrets`, `pods/exec` and RBAC objects. Test without a second user:
+
+```bash
+kubectl apply -f rbac-dev.yaml
+kubectl auth can-i delete deployments -n demo --as=test --as-group=REPLACE_WITH_GROUP_OCID    # yes
+kubectl auth can-i get secrets        -n demo --as=test --as-group=REPLACE_WITH_GROUP_OCID    # no
+kubectl auth can-i get pods    -n kube-system --as=test --as-group=REPLACE_WITH_GROUP_OCID    # no
+```
+
+| Object | Scope |
+|---|---|
+| Role + RoleBinding | One namespace |
+| ClusterRole + ClusterRoleBinding | All namespaces and cluster objects |
+| ClusterRole + RoleBinding | A shared definition applied to one namespace. Very useful |
+
+## 13.5 Lab 13C: ClusterRole that lists secrets
+
+This shows how powerful a small rule can be.
+
+```bash
+kubectl create clusterrole secret-reader --verb=get,list,watch --resource=secrets
+kubectl create serviceaccount auditor -n demo
+kubectl create clusterrolebinding auditor-secrets --clusterrole=secret-reader --serviceaccount=demo:auditor
+kubectl auth can-i list secrets -A --as=system:serviceaccount:demo:auditor     # yes, everywhere
+kubectl delete clusterrolebinding auditor-secrets
+# Safer: the same ClusterRole, but only in one namespace
+kubectl create rolebinding auditor-secrets -n demo --clusterrole=secret-reader --serviceaccount=demo:auditor
+kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:demo:auditor   # no
+```
+
+`list secrets` returns the **contents**. Anyone who may create pods in a namespace can also read its secrets by mounting them. Treat `create pods`, `escalate`, `bind` and `impersonate` as high privileges.
+
+## 13.6 Lab 13D: Kubeconfig for a pipeline
+
+The normal kubeconfig needs the OCI CLI. External CI systems can use a Kubernetes service account.
+
+```bash
+kubectl create serviceaccount deployer -n demo
+kubectl create rolebinding deployer -n demo --clusterrole=edit --serviceaccount=demo:deployer
+```
+
+**Preferred: a short-lived token**
+
+```bash
+TOKEN=$(kubectl create token deployer -n demo --duration=1h)
+```
+
+**Long-lived token**, the method in Oracle's documentation. Use it only when you have no alternative:
+
+```yaml
+# sa-token.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: deployer-token
+  namespace: demo
+  annotations: {kubernetes.io/service-account.name: deployer}
+type: kubernetes.io/service-account-token
+```
+
+**Build a separate kubeconfig:**
+
+```bash
+SERVER=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+kubectl config view --minify --raw -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d > ca.crt
+export KUBECONFIG=./ci.kubeconfig
+kubectl config set-cluster oke --server="$SERVER" --certificate-authority=ca.crt --embed-certs=true
+kubectl config set-credentials deployer --token="$TOKEN"
+kubectl config set-context ci --cluster=oke --user=deployer --namespace=demo
+kubectl config use-context ci
+kubectl get pods && ! kubectl get nodes      # nodes are forbidden
+unset KUBECONFIG
+```
+
+> Oracle's example binds `cluster-admin` to the token. That is a permanent master key. Give the narrowest role instead, store the token in a secret manager, and delete the Secret to revoke it.
+
+## 13.7 Lab 13E: Workload identity (enhanced cluster)
+
+Pods often need OCI services such as Object Storage. Compare the options:
+
+| Method | Problem |
+|---|---|
+| API key in a Secret | A long-lived key that can leak |
+| Instance principal | **Every pod on the node** gets the node's permissions |
+| **Workload identity** | Only one service account in one namespace of one cluster. No key |
+
+**Policy.** No dynamic group is needed:
+
+```text
+Allow any-user to read objects in compartment oke-course where all {
+  request.principal.type = 'workload',
+  request.principal.namespace = 'demo',
+  request.principal.service_account = 'reader',
+  request.principal.cluster_id = '<cluster-ocid>'
+}
+```
+
+```yaml
+# workload-identity.yaml: replace BUCKET_NAME and REGION_ID
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: reader, namespace: demo}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: list-objects, namespace: demo}
+data:
+  main.py: |
+    import os, oci
+    signer = oci.auth.signers.get_oke_workload_identity_resource_principal_signer()
+    client = oci.object_storage.ObjectStorageClient({"region": os.environ["REGION"]}, signer=signer)
+    ns = client.get_namespace().data
+    for o in client.list_objects(ns, os.environ["BUCKET"]).data.objects:
+        print(o.name)
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: list-objects, namespace: demo}
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      serviceAccountName: reader
+      automountServiceAccountToken: true
+      restartPolicy: Never
+      containers:
+        - name: py
+          image: docker.io/library/python:3.13-slim
+          command: ["sh", "-c", "pip install -q oci && python /app/main.py"]
+          env:
+            - {name: BUCKET, value: BUCKET_NAME}
+            - {name: REGION, value: REGION_ID}
+          volumeMounts: [{name: app, mountPath: /app}]
+      volumes:
+        - {name: app, configMap: {name: list-objects}}
+```
+
+```bash
+oci os bucket create -c "$COMPARTMENT_ID" --name oke-lab-bucket
+echo hello > hello.txt && oci os object put --bucket-name oke-lab-bucket --file hello.txt
+sed -e "s/BUCKET_NAME/oke-lab-bucket/" -e "s/REGION_ID/$REGION/" workload-identity.yaml | kubectl apply -f -
+kubectl -n demo logs -f job/list-objects
+```
+
+Change `serviceAccountName` to `default` and run it again. It must fail with a 404 authorization error. The OCI SDKs for Python, Go, Java, .NET and Ruby support this. The OCI CLI and Console do not.
+
+## 13.8 Lab 13F: Pod Security Admission
+
+Pod Security Policies were removed from Kubernetes. Use labels on namespaces instead.
+
+| Level | Allows |
+|---|---|
+| `privileged` | Everything |
+| `baseline` | Blocks known dangerous settings |
+| `restricted` | Hardened. Non-root, no privilege escalation, limited capabilities |
+
+```bash
+kubectl label ns demo pod-security.kubernetes.io/warn=restricted
+kubectl label ns demo pod-security.kubernetes.io/enforce=restricted --dry-run=server   # lists existing violations
+kubectl create ns locked && kubectl label ns locked pod-security.kubernetes.io/enforce=restricted
+kubectl -n locked run bad --image=docker.io/library/nginx:alpine       # rejected
+```
+
+A pod that passes:
+
+```yaml
+# secure-pod.yaml
+apiVersion: v1
+kind: Pod
+metadata: {name: good, namespace: locked}
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: app
+      image: docker.io/library/busybox:1.37
+      command: ["sleep", "3600"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: {drop: [ALL]}
+      resources:
+        requests: {cpu: 10m, memory: 16Mi}
+        limits: {memory: 32Mi}
+```
+
+For richer rules, such as "images only from our registry", use the built-in `ValidatingAdmissionPolicy`, [Kyverno](https://kyverno.io/) or OPA Gatekeeper.
+
+## 13.9 Lab 13G: Network policies
+
+By default every pod can reach every other pod. NetworkPolicy objects change that, but **only if something enforces them**. NPN and flannel alone ignore them silently.
+
+| Cluster | How to enforce |
+|---|---|
+| Flannel | Replace flannel with Calico |
+| VCN-native | Add Calico as a policy engine only |
+| Virtual nodes | Not supported. Use NSGs |
+
+Follow the [Oracle guide](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengsettingupcalico.htm), because the manifest must be edited, and the Calico version must match your Kubernetes version. Do it on a test cluster first.
+
+```yaml
+# netpol.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny, namespace: shop}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-dns, namespace: shop}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: web-to-mysql, namespace: shop}
+spec:
+  podSelector:
+    matchLabels: {app: web}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: mysql}}}]
+      ports: [{port: 3306}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: mysql-from-web, namespace: shop}
+spec:
+  podSelector:
+    matchLabels: {app: mysql}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchLabels: {app: web}}}]
+      ports: [{port: 3306}]
+```
+
+You also need a rule that lets users reach `web` on port 80. Write it yourself as an exercise. Prove that enforcement works by trying to connect to MySQL from a pod **without** the label `app: web`. That connection must time out.
+
+## 13.10 Protecting the API endpoint and network
+
+- Use a private endpoint. If it must be public, allow only known addresses with an NSG.
+- **Zero Trust Packet Routing (ZPR)** adds intent-based rules on top of NSGs. It needs VCN-native networking and Kubernetes 1.32 or later, and does not work with virtual nodes. It complements NetworkPolicy and does not replace it. An endpoint with a ZPR attribute is blocked until a ZPR policy allows its traffic.
+- Turn on **Cloud Guard** to find public clusters, open ports and risky policies.
+
+## Skill check
+
+1. A user has `manage clusters` in IAM and no RBAC. Can they delete a Deployment?
+2. How do you name an OCI group in a RoleBinding?
+3. Why is workload identity better than instance principals?
+4. You applied a deny-all NetworkPolicy, but traffic still flows. Why?
+5. What replaced Pod Security Policies?
+6. Which is safer for CI: `kubectl create token` or a token Secret?
+
+<details>
+<summary>Answers</summary>
+
+1. Yes. IAM alone is enough.
+2. By its OCID.
+3. Access is limited to one service account in one namespace and cluster, not to every pod on the node.
+4. The cluster has no policy engine such as Calico.
+5. Pod Security Admission.
+6. `kubectl create token`, because it expires.
+
+</details>
+
+## Clean up
+
+```bash
+kubectl delete ns locked
+kubectl delete clusterrole secret-reader
+kubectl delete clusterrolebinding admin-for-person admins --ignore-not-found
+```
+
+## References
+
+- [About access control](https://docs.oracle.com/en-us/iaas/Content/ContEng/Concepts/contengaboutaccesscontrol.htm)
+- [Service account tokens](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengaddingserviceaccttoken.htm)
+- [Workload access to OCI resources](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contenggrantingworkloadaccesstoresources.htm)
+- [Calico with OKE](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengsettingupcalico.htm)
+- [ZPR with OKE](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengusingzpr.htm)

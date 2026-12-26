@@ -1,0 +1,195 @@
+# Module 11: Upgrades and Life Cycle
+
+**Level:** Advanced · **Cost:** Works on a basic cluster. Node cycling needs an enhanced cluster · **MyLearn module covered:** 10 (upgrading control plane and worker nodes)
+
+Previous: [Module 10: Administration and scaling](10-administration-and-scaling.md) · [Course home](README.md) · Next: [Module 12: Observability](12-observability.md)
+
+## What you will be able to do
+
+- Plan and run a Kubernetes upgrade with no downtime
+- Choose between the worker upgrade methods
+- Patch node images, roll back workers and rotate cluster credentials
+
+## 11.1 Rules
+
+1. **Control plane first**, then workers.
+2. Upgrade one minor version at a time: 1.35 → 1.36 → 1.37.
+3. A control plane upgrade **cannot be undone**. Test elsewhere first.
+4. Workers may be up to three minor versions behind the control plane, but never ahead.
+5. An unsupported version gets no fixes. Three minors are supported, so plan **two or three upgrades every year**.
+
+There are two different jobs:
+
+| Job | Changes |
+|---|---|
+| **Upgrade** | Kubernetes version |
+| **Update** | Node image, shape or settings at the same version. This is how you patch the OS |
+
+## 11.2 Pre-upgrade checklist
+
+- [ ] Read the [OKE version notes](https://docs.oracle.com/en-us/iaas/Content/ContEng/Concepts/contengaboutk8sversions.htm) and the Kubernetes changelog
+- [ ] Find deprecated APIs (see below)
+- [ ] Check compatibility: ingress controller, CNI, cert-manager, operators, Karpenter, admission webhooks
+- [ ] Every important workload has two or more replicas, a readiness probe and a sensible PodDisruptionBudget
+- [ ] All nodes are `Ready`
+- [ ] Spare capacity and service limits allow extra nodes
+- [ ] Backups of data and manifests exist and have been restored at least once
+- [ ] The same upgrade already worked in a test cluster
+
+```bash
+source ~/oke-course/env.sh
+oci ce cluster get --cluster-id "$CLUSTER_ID" --query 'data.{current:"kubernetes-version",available:"available-kubernetes-upgrades"}'
+kubectl get --raw /metrics | grep apiserver_requested_deprecated_apis
+kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations
+kubectl get pdb -A
+```
+
+Also try [pluto](https://github.com/FairwindsOps/pluto) or [kubent](https://github.com/doitintl/kube-no-trouble) on your manifests.
+
+## 11.3 Lab 11A: Upgrade the control plane
+
+To practise, create a cluster one version behind the newest, using `K8S_VERSION` in Lab 4B.
+
+```bash
+export NEW=<one-of-the-available-upgrades>     # for example v1.37.1
+oci ce cluster update --cluster-id "$CLUSTER_ID" --kubernetes-version "$NEW" \
+  --wait-for-state SUCCEEDED --wait-for-state FAILED
+kubectl version
+kubectl get nodes      # workers still run the old version, and applications keep running
+```
+
+Watch your application during this step with a loop such as `while sleep 1; do curl -so /dev/null -w '%{http_code}\n' http://<lb-ip>; done`.
+
+## 11.4 Worker upgrade methods
+
+| Method | How | Cluster | Good | Bad |
+|---|---|---|---|---|
+| **Cycle: replace boot volume** | OKE replaces the boot volume of each node | Enhanced | Keeps the instance and its IP. Useful for bare metal and scarce capacity | Capacity drops during work |
+| **Cycle: replace nodes** | OKE adds new nodes and removes old ones | Enhanced | Automated, with surge capacity | Needs spare capacity |
+| **In place, manual** | Update the pool, then remove nodes one by one | Any | Works on basic clusters | Manual |
+| **Out of place** | New pool, move pods, delete old pool | Any | Easiest rollback | Double capacity for a while |
+| Virtual nodes | Automatic with the control plane | Enhanced | No work | Less control |
+| Self-managed | Replace instances yourself | Enhanced | | Manual |
+
+## 11.5 Lab 11B: Out of place (any cluster, recommended to learn first)
+
+```bash
+VER="${NEW#v}"
+IMG=$(oci ce node-pool-options get --node-pool-option-id "$CLUSTER_ID" \
+  --query "data.sources[?contains(\"source-name\",'aarch64') && contains(\"source-name\",'OKE-$VER')].\"image-id\" | [0]" --raw-output)
+```
+
+1. Create `pool-new` with the Lab 4B node pool command, using `--kubernetes-version "$NEW"` and the new image. On a free account, first scale the old pool to 1 and create the new one with size 1.
+2. Move the workloads:
+
+```bash
+OLD_NODES=$(kubectl get nodes -l pool=arm -o json | \
+  jq -r --arg v "$NEW" '.items[] | select(.status.nodeInfo.kubeletVersion != $v) | .metadata.name')
+for n in $OLD_NODES; do kubectl cordon "$n"; done
+for n in $OLD_NODES; do kubectl drain "$n" --ignore-daemonsets --delete-emptydir-data --timeout=10m; done
+kubectl get pods -A -o wide
+```
+
+3. Check the application, then delete the old pool: `oci ce node-pool delete --node-pool-id <old-pool-ocid> --force`.
+
+**Rollback:** until step 3, uncordon the old nodes and drain the new ones.
+
+## 11.6 Lab 11C: Node cycling (enhanced)
+
+First set the target, then cycle:
+
+```bash
+oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --force \
+  --kubernetes-version "$NEW" \
+  --node-source-details "{\"sourceType\":\"IMAGE\",\"imageId\":\"$IMG\"}" \
+  --node-pool-cycling-details '{"isNodeCyclingEnabled":true,"cycleModes":["INSTANCE_REPLACE"],"maximumSurge":"1","maximumUnavailable":"0"}' \
+  --wait-for-state SUCCEEDED --wait-for-state FAILED
+kubectl get nodes -w
+```
+
+| Setting | Meaning |
+|---|---|
+| `maximumSurge` | Extra nodes allowed during the work. Higher is faster but needs capacity |
+| `maximumUnavailable` | Nodes that can be out of service at once. Higher is faster but riskier |
+
+Use `"cycleModes":["BOOT_VOLUME_REPLACE"]` with `maximumUnavailable` of at least 1 to keep the same instances.
+
+**Single node actions:**
+
+```bash
+oci ce cluster replace-boot-volume-cluster-node --cluster-id "$CLUSTER_ID" --node-id <instance-ocid>
+oci ce cluster reboot-cluster-node --cluster-id "$CLUSTER_ID" --node-id <instance-ocid>
+```
+
+## 11.7 Lab 11D: In place, manual (basic cluster)
+
+```bash
+oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --force --kubernetes-version "$NEW" \
+  --node-source-details "{\"sourceType\":\"IMAGE\",\"imageId\":\"$IMG\"}"
+# For each old node, one at a time:
+kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
+oci ce node-pool delete-node --node-pool-id "$NODE_POOL_ID" --node-id <instance-ocid> --is-decrement-size false --force
+kubectl get nodes -w     # wait for the replacement to be Ready before the next one
+```
+
+## 11.8 Patching node images
+
+Oracle publishes new OKE images regularly with security fixes. Do not run `dnf update` on nodes as your normal process, because the change is lost when a node is replaced. Point the pool at the newest image and cycle it. Do this monthly, and faster for critical vulnerabilities.
+
+## 11.9 Rolling back workers
+
+If the new version causes problems, a managed node pool can return to a version that is still supported and within the skew rule. Set the older version and image, then replace nodes with the same methods. The control plane stays on its new version.
+
+## 11.10 Rotating cluster credentials
+
+Cluster root certificates **expire after five years**. Rotation issues new ones, and has a period in which both old and new work.
+
+```bash
+oci ce cluster start-credential-rotation --cluster-id "$CLUSTER_ID" --auto-completion-delay-duration P5D
+# During the 5 days: replace or cycle ALL nodes, and regenerate every kubeconfig and CI token
+oci ce cluster complete-credential-rotation --cluster-id "$CLUSTER_ID"
+```
+
+If nodes or clients still use the old CA when rotation completes, they lose access. Record the creation date of each cluster and plan this years ahead.
+
+## 11.11 Blue/green clusters
+
+For large jumps or risky changes, build a new cluster from code, deploy with GitOps, shift traffic with DNS, and delete the old cluster. This is the only way to undo a control plane upgrade. It needs stateless clusters or replicated data ([Module 16](16-architect-design.md)).
+
+## Common problems
+
+| Symptom | Fix |
+|---|---|
+| Upgrade refuses to start | Nodes are not `Ready`, or more than one minor version was skipped |
+| Node pool shows **Needs attention** | A PodDisruptionBudget blocks eviction |
+| Pods fail with `no matches for kind` | An API was removed. Update the manifest or chart |
+| `ErrImagePull` only on new nodes | Short image names (1.34 and later) or a missing pull secret |
+| Applications crash only on 1.35 and later nodes | Old runtime without cgroups v2 support, such as an old Java version |
+
+## Skill check
+
+1. What is upgraded first?
+2. Can you downgrade the control plane?
+3. Which method keeps the instance and its IP address?
+4. How do you patch the node OS correctly?
+5. What is the risk of `maximumUnavailable: 0` and `maximumSurge: 1` on a full tenancy?
+6. When do cluster root certificates expire?
+
+<details>
+<summary>Answers</summary>
+
+1. The control plane.
+2. No.
+3. Boot volume replacement.
+4. Select a newer OKE image, then cycle or replace nodes.
+5. It cannot create the extra node, so the operation stalls or fails.
+6. After five years.
+
+</details>
+
+## References
+
+- [About upgrading clusters](https://docs.oracle.com/en-us/iaas/Content/ContEng/Concepts/contengaboutupgradingclusters.htm)
+- [Upgrading the control plane](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengupgradingk8smasternode.htm)
+- [Upgrading worker nodes](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengupgradingk8sworkernode.htm)
+- [Rotating credentials](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengrotatingcredentials.htm)

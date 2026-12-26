@@ -1,0 +1,231 @@
+# Module 16: Thinking Like an OKE Architect
+
+**Level:** Architect · **Cost:** Design work, free · **MyLearn module covered:** Beyond the course outline
+
+Previous: [Module 15: Terraform, CI/CD and GitOps](15-terraform-cicd-gitops.md) · [Course home](README.md) · Next: [Module 17: Troubleshooting](17-troubleshooting.md)
+
+## What you will be able to do
+
+- Turn requirements into an OKE design and defend it
+- Design for high availability, disaster recovery, scale, security and cost
+- Write a clear architecture decision record
+
+## 16.1 Start with questions, not with services
+
+| Area | Ask |
+|---|---|
+| Business | What does one hour of downtime cost? What is the budget? |
+| Recovery | How much data may be lost (**RPO**)? How long until service returns (**RTO**)? |
+| Load | Normal and peak requests, growth, seasonal events |
+| Data | Where must it stay? Personal or card data? |
+| Integration | On-premises, other clouds, address ranges in use |
+| Team | Who operates it at night? How well do they know Kubernetes? |
+
+**Ask whether you need Kubernetes at all.** One small container may fit OCI Container Instances. An event handler may fit OCI Functions. An architect who recommends the simpler service earns trust.
+
+## 16.2 Reference architecture: production, one region
+
+```mermaid
+flowchart TB
+  U["Users"] --> DNS["OCI DNS"] --> WAF["WAF"] --> LB["Load balancer<br/>public subnet"]
+  subgraph HUB["Hub VCN"]
+    BAS["Bastion"]
+    FW["Network Firewall"]
+    DRG["DRG: on-premises, other regions"]
+  end
+  subgraph SPOKE["Spoke VCN: OKE"]
+    LB --> PODS["Pods<br/>private subnet"]
+    API["Private API endpoint"]
+    SYS["System pool: 3 nodes, on-demand"]
+    APP["Application pools: autoscaled"]
+    PODS --- APP
+  end
+  PODS --> DB[("Autonomous DB or MySQL<br/>private endpoint")]
+  PODS --> SGW["Service gateway: OCIR, Vault, Object Storage"]
+  HUB --- SPOKE
+```
+
+| Decision | Recommended default | Why |
+|---|---|---|
+| Cluster type | Enhanced | SLA, workload identity, node cycling, add-ons |
+| Endpoint | Private | Smaller attack surface |
+| Pod network | VCN-native | NSGs, flow logs, direct routing |
+| Nodes | Managed, private, 3 or more, across ADs or fault domains | Survive a failure |
+| State | Managed databases outside the cluster | Backups, patching, HA |
+| Identity | Workload identity | No stored keys |
+| Delivery | Terraform and GitOps | Repeatable and auditable |
+
+## 16.3 High availability
+
+| Failure | Protection |
+|---|---|
+| Pod | Two or more replicas, probes, PDB |
+| Node | Topology spread over nodes, autoscaling |
+| Fault domain | Topology spread on `oci.oraclecloud.com/fault-domain` |
+| Availability domain | Node pools in three ADs, spread on `topology.kubernetes.io/zone` |
+| Region | A second cluster in another region |
+
+Details that catch people out:
+
+- Many OCI regions have **one** availability domain. There, high availability means fault domains, and serious disaster recovery means another region.
+- Block volumes stay in one AD. Replicate at the database level.
+- With three ADs and N nodes needed, run enough so that losing one AD still leaves N. For N = 6, run 9.
+- Reserve capacity if you must be able to grow during a regional event.
+
+**Calculate the whole chain.** Components in series multiply: 99.95% × 99.99% × 99.95% ≈ 99.89%, which is about 9.6 hours of downtime a year. Check each service's current SLA in Oracle's service level documents.
+
+## 16.4 Disaster recovery
+
+| Pattern | Typical RTO | Cost | How |
+|---|---|---|---|
+| Backup and restore | Hours | Low | Terraform, Git and copied backups |
+| Pilot light | Tens of minutes to hours | Low to medium | Second cluster with minimal nodes, data replicated |
+| Warm standby | Minutes | Medium | Smaller running copy, scaled up on failover |
+| Active/active | Near zero | High | Both regions serve users. Hardest for data |
+
+The times above are typical planning ranges, not guarantees. Measure your own in a test.
+
+| Part | How to protect it |
+|---|---|
+| Cluster and network | Terraform, tested in the second region |
+| Kubernetes objects | Git, plus [Velero](https://velero.io/) for objects not in Git |
+| Images | OCIR in both regions. Push twice, or replicate in the pipeline |
+| Block volumes | Cross-region backup copy or replication |
+| Databases | Data Guard, MySQL replication or HeatWave channels |
+| Secrets | Vault secret replication to the second region |
+| Traffic | OCI DNS traffic management with health checks |
+| Orchestration | OCI Full Stack Disaster Recovery supports OKE |
+
+> A disaster recovery plan that has never been tested is a guess. Run a failover at least twice a year, and record the real RTO.
+
+## 16.5 IP address planning
+
+VCN-native networking uses many addresses. Work it out before you build.
+
+**Example:** 60 nodes, 31 pods per node.
+
+- Pods: 60 × 31 = 1,860 addresses. Add 50% for growth and upgrade surge = 2,790. A /20 has 4,096.
+- Workers: 60 plus surge and growth. A /25 has 128, which is enough. A /24 is comfortable.
+- Do not overlap the services CIDR, peered VCNs or on-premises ranges.
+
+A subnet loses three addresses to OCI. If addresses are scarce, use flannel, or a separate CIDR block added to the VCN for pods.
+
+## 16.6 One cluster or many?
+
+| Choose one shared cluster | Choose several clusters |
+|---|---|
+| Teams trust each other | Strong isolation or compliance is required |
+| Small platform team | Different regions or upgrade schedules |
+| Cost matters most | A failure must not affect everything |
+
+Always separate production from non-production. For tenants inside one cluster combine namespaces, RBAC, quotas, NetworkPolicy, Pod Security, and dedicated tainted pools for the most sensitive ones. A namespace alone is **not** a strong security boundary.
+
+## 16.7 Large scale
+
+- Enhanced clusters support up to 5,000 nodes with flannel, and up to 20,000 with Oracle's approval. VCN-native clusters support 2,000, and more on request.
+- Add or remove about 10% of nodes or pods at a time.
+- Tune CoreDNS, use NodeLocal DNSCache, and use API Priority and Fairness to protect the API server from noisy clients.
+- Prefer several medium clusters if you do not need one huge one. A failure then affects fewer users.
+
+## 16.8 AI and GPU platforms
+
+Decide between single-node inference (GPU node pool) and multi-node training (RDMA cluster network with self-managed nodes). Plan for node health checks, topology-aware scheduling, job queues such as [Kueue](https://kueue.sigs.k8s.io/), fast shared storage (Lustre), and image pre-loading. GPU capacity usually decides the region, so secure it before you design the rest.
+
+## 16.9 Cost design
+
+| Lever | Typical effect |
+|---|---|
+| Correct pod requests | The largest saving in most clusters. Use VPA recommendations |
+| Arm (A1) nodes | Lower price per core for compatible workloads |
+| Autoscaling, and scale to zero at night in dev | Pay only for use |
+| Preemptible nodes | Large discount for interruptible work |
+| One ingress for many applications | Fewer load balancers |
+| Log retention, unattached volumes | Remove silent costs |
+| Tags, budgets and [OpenCost](https://www.opencost.io/) | Show each team its cost |
+
+**Virtual or managed nodes?** Virtual nodes win when average use is low or bursty. Managed nodes win when nodes are well filled all day. Compare both with your own numbers in the [cost estimator](https://www.oracle.com/cloud/costestimator.html).
+
+## 16.10 Multi-region, hybrid and multicloud
+
+- **DRG** and remote peering connect regions. **FastConnect** or VPN connects data centres.
+- **Oracle Interconnect** gives private links to Azure and Google Cloud in selected regions.
+- Clusters stay independent. Manage them together with GitOps. Avoid one cluster stretched over regions.
+- Global traffic: DNS steering, or a CDN and WAF in front.
+
+## 16.11 Landing zone
+
+Before the first cluster, agree on: compartments (network, security, platform, applications, per environment), IAM groups from your identity provider, hub-and-spoke network, tags for cost, budgets and quotas, Cloud Guard, central logs, and Vault. Oracle publishes [landing zone Terraform](https://github.com/oci-landing-zones) you can start from.
+
+## 16.12 Architecture decision record
+
+Write one page for each important decision:
+
+```text
+Title:         Use VCN-native pod networking
+Status:        Accepted, 2026-12-26, owner: platform team
+Context:       Auditors need network rules per application. On-premises must call pods directly.
+Options:       A) VCN-native  B) Flannel with Calico  C) Virtual nodes only
+Decision:      A
+Consequences:  + NSGs and flow logs per pod. - Needs a /19. Fewer pods on small shapes.
+Review when:   Free pod addresses fall below 30%.
+```
+
+## 16.13 Design exercises
+
+Try each one before opening the answer. There is more than one good solution.
+
+**Exercise 1: Online shop.** 200 requests per second normally and 4,000 in sales. RTO 1 hour, RPO 5 minutes. Region with one AD. A team of three.
+
+<details>
+<summary>One possible answer</summary>
+
+Enhanced cluster, managed nodes over three fault domains, HPA and Cluster Autoscaler. Scale up on a schedule before a sale, with a capacity reservation for that period. MySQL HeatWave with high availability and a cross-region replica. Warm standby cluster in a second region with minimal nodes, created by the same Terraform and synced by GitOps. DNS failover. WAF in front. Three people cannot operate a database in pods or a service mesh, so avoid both.
+
+</details>
+
+**Exercise 2: Bank API.** Private only, strict audit, own encryption keys, signed images only, on-premises callers.
+
+<details>
+<summary>One possible answer</summary>
+
+Private endpoint, access through FastConnect and Bastion. VCN-native with NSGs and ZPR, internal load balancers. Customer key for etcd chosen at creation, and for volumes. Image verification policy with break-glass alarm. Workload identity, Vault with the CSI driver, default-deny network policies with Calico, restricted Pod Security. API server logs and audit sent to the SIEM. A separate compartment and cluster for each environment.
+
+</details>
+
+**Exercise 3: Nightly batch.** 5,000 short jobs, can be repeated, no deadline before 06:00, lowest cost.
+
+<details>
+<summary>One possible answer</summary>
+
+A small on-demand pool for system pods, and a preemptible pool that scales from zero with Cluster Autoscaler or Karpenter. Jobs must be idempotent and save progress in Object Storage. Use a queue to limit parallel work. Compare with virtual nodes, which need no node scaling, but remember `ttlSecondsAfterFinished`.
+
+</details>
+
+**Exercise 4: Start-up.** Two developers, one web application and one database, very small budget.
+
+<details>
+<summary>One possible answer</summary>
+
+First ask whether OCI Container Instances with a managed database is enough. If they need Kubernetes, use a basic cluster with two Arm nodes, one load balancer, a managed database and GitHub Actions. No service mesh, no multi-region. Write down when to upgrade to enhanced.
+
+</details>
+
+## 16.14 Design review checklist
+
+- [ ] RTO and RPO agreed in writing, and tested
+- [ ] No single point of failure, or the risk is accepted by name
+- [ ] IP plan covers three years and upgrade surge
+- [ ] Service limits checked and raised before launch
+- [ ] Upgrade plan with owner and dates
+- [ ] Security checklist from [Module 14](14-security-images-encryption.md) completed
+- [ ] Monitoring, alerts and runbooks exist, with someone on call
+- [ ] Monthly cost estimate, budget and tags
+- [ ] Backup restored successfully in the last quarter
+
+## References
+
+- [OCI Architecture Center](https://docs.oracle.com/solutions/)
+- [OKE best practices](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengbestpractices_topic-Cluster-Management-best-practices.htm)
+- [Large cluster best practices](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengbestpractices_topic-Large-Scale-Clusters-best-practices.htm)
+- [Full Stack Disaster Recovery with OKE](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengfullstackdisasterrecovery.htm)
+- [Karpenter or Cluster Autoscaler: Module 10](10-administration-and-scaling.md)
