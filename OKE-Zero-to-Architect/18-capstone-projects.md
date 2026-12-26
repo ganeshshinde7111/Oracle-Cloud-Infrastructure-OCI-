@@ -76,6 +76,8 @@ Create a cluster one version behind. Run constant traffic with [k6](https://k6.i
 
 ## Interview questions to practise
 
+These ten are a start. [Module 22](22-interview-question-bank.md) has 200 questions with answers, and Modules 23 to 27 train scenarios, design, tasks, mock interviews and your CV.
+
 1. Explain what happens between `kubectl apply` and a running pod on OKE.
 2. A customer runs out of pod addresses. What do you do today, and what do you change in the design?
 3. When would you **not** choose virtual nodes?

@@ -1,6 +1,6 @@
 # OKE: Zero to Architect
 
-A free, hands-on course for **Oracle Cloud Infrastructure Kubernetes Engine (OKE)**, from your first container to architect-level design. It covers every topic in the outline of Oracle's OKE Specialist course ([see the topic map](21-mylearn-map-and-references.md)) and adds what real jobs need: Terraform, GitOps, disaster recovery, cost and troubleshooting.
+A free, hands-on course for **Oracle Cloud Infrastructure Kubernetes Engine (OKE)**, from your first container to architect-level design, exams and job interviews. It covers every topic in the outline of Oracle's OKE Specialist course ([see the topic map](21-mylearn-map-and-references.md)) and adds what real jobs need: Terraform, GitOps, disaster recovery, cost and troubleshooting.
 
 You need no paid learning subscription. The labs are written for a **normal paid OCI account** with production-style sizes: an enhanced cluster and three x86 nodes. If you have no budget, one setting switches the core labs to an Always Free size.
 
@@ -8,11 +8,11 @@ You need no paid learning subscription. The labs are written for a **normal paid
 
 ## Course design
 
-The course has five stages. Each one uses only what the stages before it have explained.
+The course has six stages. Each one uses only what the stages before it have explained.
 
 ```mermaid
 flowchart LR
-  A["Stage 1<br/>Foundations"] --> B["Stage 2<br/>Containers and<br/>Kubernetes"] --> C["Stage 3<br/>OKE core"] --> D["Stage 4<br/>Run it in<br/>production"] --> E["Stage 5<br/>Architect"]
+  A["Stage 1<br/>Foundations"] --> B["Stage 2<br/>Containers and<br/>Kubernetes"] --> C["Stage 3<br/>OKE core"] --> D["Stage 4<br/>Run it in<br/>production"] --> E["Stage 5<br/>Architect"] --> F["Stage 6<br/>Interview<br/>and career"]
 ```
 
 | Stage | Modules | You start with | At the end you can |
@@ -22,6 +22,7 @@ flowchart LR
 | **3. OKE core** | 4, 5, 6, 8, 9 | Stage 2 | Create a cluster in OCI, and run an application with a public address and storage |
 | **4. Production** | 7, 10, 11, 12, 13, 14, 15, 17 | Stage 3 | Scale, upgrade, monitor, secure, automate and repair |
 | **5. Architect** | 16, 18, 19 | Stage 4 | Design a platform, explain your decisions, and prove your knowledge |
+| **6. Interview and career** | 22 to 33 | Stage 3 or later | Answer questions aloud, solve live tasks, pass exams, and show your work |
 
 **The gate between stages:** go on when you score 80% in the skill checks *and* can explain the "Key points to remember" to another person without reading them.
 
@@ -55,6 +56,23 @@ flowchart LR
 | 20 | [Cheat sheet and glossary](20-cheat-sheet-glossary.md) | All | Yes |
 | 21 | [MyLearn map and references](21-mylearn-map-and-references.md) | All | Yes |
 
+**Stage 6: Interview and career**
+
+| # | Module | Level | Possible with the free profile? |
+|---|---|---|---|
+| 22 | [Interview question bank: 200 questions](22-interview-question-bank.md) | Fresher to architect | Yes |
+| 23 | [Scenario questions: 40 cases](23-interview-scenarios.md) | Intermediate to architect | Yes |
+| 24 | [System design interviews: 8 designs](24-system-design-interviews.md) | Senior to architect | Yes |
+| 25 | [Timed hands-on tasks](25-timed-hands-on-tasks.md) | Beginner to advanced | Yes, runs locally |
+| 26 | [Mock interviews: 5 roles](26-mock-interviews.md) | All | Yes |
+| 27 | [Career kit: CV, portfolio, stories](27-career-kit.md) | All | Yes |
+| 28 | [Practice exams and quick quiz](28-practice-exams.md) | All | Yes |
+| 29 | [Kubernetes certifications: CKA, CKAD, CKS](29-kubernetes-certifications.md) | Intermediate to advanced | Yes, runs locally |
+| 30 | [OKE compared with EKS, AKS and GKE](30-oke-vs-eks-aks-gke.md) | Intermediate to architect | Yes |
+| 31 | [Incident stories and runbooks](31-incidents-and-runbooks.md) | Intermediate to architect | Yes |
+| 32 | [Advanced practice: Linux, Helm, Kyverno, Velero, mesh](32-advanced-practice.md) | Advanced | Mostly, runs locally |
+| 33 | [Study plans and revision cards](33-study-plans-revision-cards.md) | All | Yes |
+
 "Yes" means the labs can fit the Always Free limits with `LAB_PROFILE=free` if you clean up. It is not a guarantee of zero cost.
 
 ## How each module is built
@@ -77,7 +95,9 @@ flowchart LR
 | A platform or DevOps engineer | 4 to 15, 17, then capstones 2 and 5 |
 | A security engineer | 4, 5, 12, 13, 14, then capstone 3 |
 | An architect | 4, 6, 7, 10, 11, 13, 14, 16, then capstone 4 |
-| Checking your knowledge | 19, then the modules you missed |
+| Preparing for an interview | 33 for the plan, then 22 to 27 |
+| Preparing for CKA, CKAD or CKS | 3, 8 to 14, 17, 25, 29, 32 |
+| Checking your knowledge | 19, 28, then the modules you missed |
 
 ## How to study
 
@@ -96,6 +116,6 @@ flowchart LR
 
 ## Accuracy
 
-Facts were checked against Oracle's documentation in **December 2026**. Standard Kubernetes manifests were checked against the Kubernetes schemas (custom resources only for valid YAML), CLI command names and options against OCI CLI 3.99.1, and the Terraform code with `terraform validate`. The labs were **not** run end to end on a live OCI tenancy, so expect small differences and please report them. Cloud services change often. When this course and [Oracle's documentation](https://docs.oracle.com/en-us/iaas/Content/ContEng/home.htm) disagree, follow Oracle.
+Facts were checked against Oracle's documentation in **December 2026**. Standard Kubernetes manifests were checked against the Kubernetes schemas (custom resources only for valid YAML), CLI command names and options against OCI CLI 3.99.1, and the Terraform code with `terraform validate`. The Helm chart and the Kyverno policy in Module 32 were tested with their command line tools. The labs were **not** run end to end on a live OCI tenancy, so expect small differences and please report them. Cloud services change often. When this course and [Oracle's documentation](https://docs.oracle.com/en-us/iaas/Content/ContEng/home.htm) disagree, follow Oracle.
 
 This is an independent community course. It is not affiliated with or endorsed by Oracle. Oracle, MyLearn and OCI are trademarks of Oracle.
