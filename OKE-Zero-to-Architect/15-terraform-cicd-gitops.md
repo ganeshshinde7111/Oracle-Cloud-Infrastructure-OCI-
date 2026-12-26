@@ -397,7 +397,7 @@ eval "$(terraform output -raw kubeconfig_command)" && kubectl get nodes
 terraform destroy         # after the lab. Delete LoadBalancer services and PVCs first
 ```
 
-Delete your Lab 4B cluster first if your account allows only one cluster of that type. Pay-as-you-go accounts start with this limit.
+Delete your Lab 4B cluster first if your account allows only one cluster of that type. Pay-as-you-go accounts start with one basic and one enhanced cluster per region.
 
 `LoadBalancer` services on this cluster need the load balancer NSG, because the security list is empty:
 
@@ -457,16 +457,16 @@ jobs:
       TAG: ${{ github.sha }}
       IMAGE: ${{ vars.OCIR_IMAGE }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
       - name: Build for scanning
         run: docker buildx build --load -t scan-me app
       - name: Scan and stop on serious findings
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock docker.io/aquasec/trivy:latest \
             image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed scan-me
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ${{ vars.OCIR_HOST }}
           username: ${{ secrets.OCIR_USERNAME }}

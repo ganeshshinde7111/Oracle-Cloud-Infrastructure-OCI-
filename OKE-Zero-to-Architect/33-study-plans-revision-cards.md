@@ -150,7 +150,7 @@ One card for each module. Cover the right side, and answer.
 | Question | Answer |
 |---|---|
 | Virtual nodes: what is missing? | DaemonSets, GPU, block volumes, host access |
-| What do you pay? | Node fee and requests of pods |
+| What do you pay? | Node fee, and the size of each pod (limits, rounded up) |
 | Self-managed: what for? | RDMA, special OS |
 | Who upgrades them? | You |
 

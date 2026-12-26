@@ -46,7 +46,7 @@ This course is **not** a copy of the videos. The order of ideas, the examples an
 | Basic and enhanced clusters | [4](04-oke-introduction-managed-nodes.md) | 4.2 |
 | Virtual nodes overview | [4](04-oke-introduction-managed-nodes.md) | 4.3 |
 | Supported images and shapes | [4](04-oke-introduction-managed-nodes.md) | 4.3 |
-| Prerequisites, limits | [4](04-oke-introduction-managed-nodes.md) | Module 0, section 0.1, and 4.4 |
+| Prerequisites, limits | [4](04-oke-introduction-managed-nodes.md) | Module 0, sections 0.1 and 0.3, and 4.4 |
 | Policy configuration | [4](04-oke-introduction-managed-nodes.md) | 4.5 |
 | Console workflows | [4](04-oke-introduction-managed-nodes.md) | 4.8, Quick or Custom |
 | Network resource configuration | [4](04-oke-introduction-managed-nodes.md) | 4.7 |

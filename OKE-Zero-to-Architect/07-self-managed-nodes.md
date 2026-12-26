@@ -111,7 +111,7 @@ Allow dynamic-group oke-self-managed to {CLUSTER_JOIN} in compartment oke-course
 
 > This rule lets **any** instance in the compartment join the cluster. In production, put self-managed nodes in their own compartment or match on a defined tag.
 
-**Limits of images.** Oracle supports OKE images for Oracle Linux 7 and 8 here. OKE does not check the version of a self-managed image. You must keep to the skew rule yourself: never newer than the control plane, and not more than three minor versions older.
+**Limits of images.** Use an OKE image for Oracle Linux 8. Oracle's page still lists Oracle Linux 7, but it has no cgroups v2, and Kubernetes 1.35 and later need this. So all versions in this course need Oracle Linux 8. OKE does not check the version of a self-managed image. You must keep to the skew rule yourself: never newer than the control plane, and not more than three minor versions older.
 
 ## 7.3 Lab 7A: Join a node
 

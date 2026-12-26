@@ -379,6 +379,11 @@ Node Doctor checks kubelet, container runtime, CNI, disk, DNS and the connection
 
 ```bash
 helm uninstall mon -n monitoring && kubectl delete namespace monitoring
+# The alarm and its topic
+ALARM=$(oci monitoring alarm list -c "$COMPARTMENT_ID" --display-name oke-unschedulable-pods --query 'data[0].id' --raw-output)
+oci monitoring alarm delete --alarm-id "$ALARM" --force
+TOPIC=$(oci ons topic list -c "$COMPARTMENT_ID" --name oke-alerts --query 'data[0]."topic-id"' --raw-output)
+oci ons topic delete --topic-id "$TOPIC" --force
 ```
 
 ## References

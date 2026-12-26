@@ -35,7 +35,7 @@ This confuses almost everybody at first. There are **two** offices that check yo
 | Written as | A policy sentence | Role and RoleBinding in YAML |
 | Example question | May Asha upgrade the cluster? | May Asha read secrets in the namespace `shop`? |
 
-It is like the building and the office: IAM opens the building, RBAC opens the rooms.
+It is like the building and the office: IAM opens the building, RBAC opens the rooms. **One exception:** a person with `manage clusters` in IAM has the master key. This person can do everything inside, also without an RBAC role. So give normal users only `use clusters`.
 
 ### New words
 
@@ -534,7 +534,7 @@ Cloud Guard watches the tenancy and reports problems, such as a cluster with a p
 
 ## Key points to remember
 
-- IAM protects the cloud, RBAC protects the inside of the cluster. You need both.
+- IAM protects the cloud, RBAC protects the inside of the cluster. Normal users need both. `manage clusters` in IAM already gives full rights inside.
 - Role = what. Binding = who. Nothing is allowed without both.
 - Prefer groups and namespaces. Use `cluster-admin` very rarely.
 - Give pods an identity, not a stored key.
@@ -568,6 +568,10 @@ Cloud Guard watches the tenancy and reports problems, such as a cluster with a p
 kubectl delete ns locked
 kubectl delete clusterrole secret-reader
 kubectl delete clusterrolebinding admin-for-person admins --ignore-not-found
+kubectl delete namespace shop                 # also deletes its block volume from Module 9
+kubectl -n demo delete job list-objects --ignore-not-found
+oci os object bulk-delete --bucket-name oke-lab-bucket --force
+oci os bucket delete --bucket-name oke-lab-bucket --force
 ```
 
 ## References

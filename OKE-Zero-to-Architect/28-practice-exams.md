@@ -280,7 +280,7 @@ One answer is correct.
 
 - A. Every API call
 - B. The whole bare metal server
-- C. CPU and memory that pods request
+- C. CPU and memory reserved for the pods
 - D. The number of images
 
 **24.** Which work fits self-managed nodes best?
@@ -429,7 +429,7 @@ One answer is correct.
 | 20 | **D** | (5 − 1) × 31. | 4 |
 | 21 | **D** | With a port-forwarding session. | 5 |
 | 22 | **C** | Unauthorized means that the login failed. | 5 |
-| 23 | **C** | So set requests carefully. | 6 |
+| 23 | **C** | The limits, rounded up. So set them carefully. | 6 |
 | 24 | **D** | Node pools are easier for normal work. | 7 |
 | 25 | **B** | And it costs money. | 8 |
 | 26 | **A** | The OCI Load Balancer is for HTTP and TCP. | 8 |

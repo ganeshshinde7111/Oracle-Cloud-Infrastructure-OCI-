@@ -81,7 +81,8 @@ kubectl debug <pod> -it --image=docker.io/library/busybox:1.37 --target=<contain
 | `ImageInspectError` | Short image name on Kubernetes 1.34 or later |
 | `CrashLoopBackOff` | Application error, bad configuration, liveness probe too strict |
 | `OOMKilled` (exit 137) | Memory limit too low, or a leak |
-| Exit 1 or `exec format error` | Wrong CPU architecture |
+| `exec format error` | Wrong CPU architecture |
+| Exit 1 or another small number | The program itself ended with an error. Read `kubectl logs --previous` |
 | `CreateContainerConfigError` | Missing key in a Secret or ConfigMap, or `runAsNonRoot` with a root image |
 | `Evicted` | Node ran out of memory or disk |
 
