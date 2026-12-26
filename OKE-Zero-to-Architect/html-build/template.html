@@ -81,6 +81,8 @@ pre code{overflow-wrap:normal}
 .hljs-comment,.hljs-meta{color:var(--soft)}.hljs-attr,.hljs-keyword,.hljs-built_in,.hljs-section{color:var(--link)}.hljs-string{color:var(--str)}.hljs-number,.hljs-literal,.hljs-variable,.hljs-subst{color:var(--num)}
 .diagram{margin:22px 0;padding:18px;overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff;color:#0b1020;text-align:center}
 .diagram svg{height:auto}
+.anim{display:block;overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff}.anim img{display:block;width:100%;min-width:640px;height:auto}
+.body>p:has(.anim){max-width:none}.play{min-height:44px;margin-top:8px;padding:0 18px;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
 details{margin:14px 0;border:1px solid var(--line);border-radius:8px}
 summary{padding:12px 16px;font-weight:600;cursor:pointer}details>:not(summary){margin-inline:16px}
 .qa{margin:8px 0}.qa summary{display:flex;gap:12px;list-style:none}.qa summary::-webkit-details-marker{display:none}.qa summary b{flex:none;min-width:28px;color:var(--link)}.qa[open] summary{background:var(--zone)}.qa>p{padding-left:40px}
@@ -94,7 +96,7 @@ summary{padding:12px 16px;font-weight:600;cursor:pointer}details>:not(summary){m
 #menu{display:none}
 @media(max-width:960px){.wrap{display:block}#menu{display:block}#side{display:none;position:fixed;z-index:4;inset:60px 0 0;height:auto;border:0}#side.open{display:block}}
 @media(max-width:600px){.top>a{display:none}.top output{display:none}table{font-size:14px}.line{display:block}.line h2{margin:12px 0}.stops a{flex-basis:33.33%}.turn{grid-template-columns:1fr}}
-@media print{.top,#side,.copy,.finish,.turn,.tools{display:none!important}.wrap{display:block}body{font-size:11pt}pre{white-space:pre-wrap}}
+@media print{.play,.top,#side,.copy,.finish,.turn,.tools{display:none!important}.wrap{display:block}body{font-size:11pt}pre{white-space:pre-wrap}}
 </style>
 </head>
 <body>
@@ -176,7 +178,8 @@ document.addEventListener('click', async e => {
   } else if (b.dataset.d) {
     done.has(b.dataset.d) ? done.delete(b.dataset.d) : done.add(b.dataset.d);
     store.set('done', [...done]); paint();
-  } else if (b.id === 'openall') {
+  } else if (b.classList.contains('play')) play(b, b.textContent !== 'Pause');
+  else if (b.id === 'openall') {
     const all = $$('.qa'), open = !all.every(d => d.open);
     for (const d of all) d.open = open;
     b.textContent = open ? 'Hide all answers' : 'Show all answers';
@@ -186,6 +189,20 @@ document.addEventListener('click', async e => {
     const p = $('.why', f); if (right && p.textContent) p.hidden = false;
   }
 });
+
+// Animations: pause on the first picture, play again from the start
+const play = (b, on) => {
+  const img = b.parentElement.querySelector('img');
+  img.dataset.gif ??= img.src;
+  if (on) img.src = img.dataset.gif + '#' + Date.now();
+  else {
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0); img.src = c.toDataURL();
+  }
+  b.textContent = on ? 'Pause' : 'Play from the start';
+};
+if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+  for (const b of $$('.play')) b.parentElement.querySelector('img').decode().then(() => play(b, false), () => {});
 
 // Search: every heading with the text below it
 let index;

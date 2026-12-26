@@ -3,6 +3,7 @@
 //   cd OKE-Zero-to-Architect/html-build
 //   npm install
 //   npx playwright install chromium     (once, needed to draw the diagrams)
+//   npm run gifs                       (only if you changed an animation in scenes.mjs)
 //   npm run build
 //
 // Edit the .md files, never index.html. Then run the build again.
@@ -64,6 +65,10 @@ md.renderer.rules.heading_open = (tokens, i, o, env) => {
   while (env.used.has(id)) id += '-2';
   env.used.add(id);
   return `<${t.tag} id="${id}">`;
+};
+md.renderer.rules.image = (tokens, i) => {      // the GIFs go into the page itself, so that it stays one file
+  const src = tokens[i].attrGet('src'); const data = fs.readFileSync(path.join(course, src)).toString('base64');
+  return `<span class="anim"><img src="data:image/gif;base64,${data}" width="960" height="470" alt="${esc(tokens[i].content)}. The steps are written below."></span><button type="button" class="play">Pause</button>`;
 };
 const badLinks = [];
 md.renderer.rules.link_open = (tokens, i, o, env, self) => {

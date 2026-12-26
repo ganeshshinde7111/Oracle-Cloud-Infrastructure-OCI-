@@ -27,6 +27,21 @@ In a small team one person has several roles. But one person must lead.
 
 **First stop the harm, then find the cause.** Rollback, more copies, moving traffic, or turning a function off are all permitted before you understand everything.
 
+**Picture: the course of an incident**
+
+```mermaid
+flowchart LR
+  A["Alarm"] --> B["One person<br/>leads"] --> C["Stop the harm"] --> D["Find the cause"] --> E["Repair"] --> F["Postmortem"] --> G["Better<br/>protection"]
+  B -.->|"every 30 minutes"| U["Inform users<br/>and managers"]
+```
+
+**How to read it**
+
+1. The first step after the alarm is not technical: somebody takes the lead.
+2. *Stop the harm* is before *find the cause*. Users do not care why it is broken.
+3. The dotted line runs beside it the whole time. Silence makes people nervous, and they disturb the technicians.
+4. Without the last two boxes, you will meet the same incident again.
+
 ## 31.2 Eight stories
 
 Read the symptoms, stop, and write down your suspicion. Then read on.
@@ -39,6 +54,20 @@ Read the symptoms, stop, and write down your suspicion. Then read on.
 <summary>What happened?</summary>
 
 The liveness probe called `/health`, which asked the database. When the database was slow, the probe failed in *all* pods, and Kubernetes restarted all of them. The new pods opened hundreds of connections at the same time, so the database stayed overloaded.
+
+**Picture: how story 1 became large**
+
+```mermaid
+flowchart LR
+  A["Database slow<br/>for 2 minutes"] --> B["Liveness fails<br/>in all pods"] --> C["All pods<br/>restart"] --> D["Hundreds of new<br/>connections"] --> E["Database even<br/>slower"] --> B
+```
+
+**How to read it**
+
+1. The first box is a small fault that would have ended by itself.
+2. The arrow back at the end makes a circle: each round makes the database slower.
+3. Cut the circle at one place, and it stops. Here it was the liveness probe.
+4. Look for such circles in every incident that grows by itself.
 
 **Repair.** Remove the liveness probe, start pods slowly.
 **Prevention.** Liveness checks only the process itself. Connection pool with a limit. Restart with growing waiting times.

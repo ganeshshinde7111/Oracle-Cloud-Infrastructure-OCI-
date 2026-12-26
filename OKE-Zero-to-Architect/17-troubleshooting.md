@@ -18,6 +18,26 @@ Three habits make you good:
 - **Do not guess.** Change one thing, and test. If you change three things, you do not know what helped.
 - **Write it down.** The same error will come again.
 
+**Picture: cut the problem in half**
+
+```mermaid
+flowchart TD
+  A["Website does not open"] --> B{"Service answers from<br/>a pod in the cluster?"}
+  B -->|yes| C["Pods are fine.<br/>Look outside"] --> D{"Load balancer<br/>backends healthy?"}
+  D -->|yes| E["DNS or certificate"]
+  D -->|no| F["Rules for ports,<br/>health check"]
+  B -->|no| G["Look inside"] --> H{"Endpoints<br/>exist?"}
+  H -->|yes| I["Port or network policy"]
+  H -->|no| J["Labels or readiness"]
+```
+
+**How to read it**
+
+1. There are four possible areas, and only two questions are needed to find the right one.
+2. Each question removes half of the picture.
+3. Choose as the first test one that lies in the **middle** of the way, and not at an end.
+4. After the test, say aloud what you now know for sure.
+
 ## 17.1 A method that works
 
 1. **Define** the problem. What fails, since when, for whom?

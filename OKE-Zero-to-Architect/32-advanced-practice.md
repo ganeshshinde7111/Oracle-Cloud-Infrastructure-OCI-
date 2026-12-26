@@ -241,6 +241,25 @@ EOT
 | `checksum/config` | Changes if the settings change. So the pods start again, which Kubernetes does not do by itself for a ConfigMap |
 | No `replicas` with an HPA | Otherwise each upgrade would set the number back |
 
+**Picture: how Helm works**
+
+```mermaid
+flowchart LR
+  T["templates/<br/>YAML with gaps"] --> H["helm"]
+  V["values.yaml<br/>defaults"] --> H
+  P["values-prod.yaml<br/>your changes"] --> H
+  H --> Y["Finished YAML"] --> K["Cluster"]
+  H --> R["Release history:<br/>1, 2, 3"]
+  R -.->|"helm rollback"| K
+```
+
+**How to read it**
+
+1. Helm fills the gaps in the templates with values.
+2. Values come in layers. Your file wins over the defaults, and `--set` wins over both.
+3. `helm template` shows the box *Finished YAML*, without touching the cluster. Use it before each change.
+4. Helm remembers each version. So you can go back with one command.
+
 **Check, install, change, go back:**
 
 ```bash
@@ -436,6 +455,27 @@ kubectl -n demo get all,pvc
 velero schedule create nightly --schedule "0 2 * * *" --include-namespaces demo --ttl 720h
 ```
 
+**Picture: backup and restore with Velero**
+
+```mermaid
+flowchart LR
+  subgraph A["Cluster A"]
+    O["Objects"] & F["Files in volumes"] --> V["Velero"]
+  end
+  V -->|backup| B["Bucket in<br/>Object Storage"]
+  B -->|restore| V2["Velero"]
+  subgraph C["Cluster A again, or cluster B"]
+    V2 --> N["Objects and<br/>volumes"]
+  end
+```
+
+**How to read it**
+
+1. The backup lies **outside** the cluster. Only so does it help if the cluster is lost.
+2. The restore can go to the same cluster or to a different one. So it is also a tool for moving.
+3. For a real disaster, the bucket should be copied to another region as well.
+4. Both arrows must be tested. Most people test only the left one.
+
 **Good to know**
 
 - `--default-volumes-to-fs-backup` copies files with an agent on each node. So it does not work on virtual nodes.
@@ -458,6 +498,28 @@ velero schedule create nightly --schedule "0 2 * * *" --include-namespaces demo 
 | Retries and timeouts | In each application | In the mesh |
 | Uniform metrics | Libraries | Automatic |
 | **Price** | None | More CPU and memory, one more system to upgrade, harder troubleshooting |
+
+**Picture: a call with and without a mesh**
+
+```mermaid
+flowchart TB
+  subgraph O["Without a mesh"]
+    direction LR
+    A1["shop"] -->|"open text"| B1["orders"]
+  end
+  subgraph M["With a mesh"]
+    direction LR
+    A2["shop"] --> P1["Proxy"] ==>|"mTLS, retry,<br/>metrics"| P2["Proxy"] --> B2["orders"]
+  end
+  O ~~~ M
+```
+
+**How to read it**
+
+1. Above, the two programs talk directly.
+2. Below, each has a proxy at its side. The programs do not know about it and need no change.
+3. Encryption, repetition and measurement happen between the proxies.
+4. But there are two more stations on the way. They need memory, and they are two more places to look for a fault.
 
 **Two forms.** *Sidecar:* one proxy in each pod. Complete functions, more memory. *Ambient:* one shared proxy on each node for encryption, and an extra one for layer 7 only where needed. Check which form your add-on version supports.
 

@@ -26,6 +26,21 @@ After this module you can:
 
 **Say what each result would mean.** Not "I check the endpoints", but "I check the endpoints. If the list is empty, the problem is the selector or readiness. If not, I look at the port and network rules."
 
+**Picture: the CLEAR method**
+
+```mermaid
+flowchart LR
+  C["Clarify<br/>who, since when,<br/>what changed"] --> L["Limit the harm<br/>roll back,<br/>move traffic"] --> E["Examine<br/>one test<br/>at a time"] --> A["Act<br/>one change"] --> Q{"Solved?"}
+  Q -->|no| E
+  Q -->|yes| R["Report and<br/>prevent"]
+```
+
+**How to read it**
+
+1. In an interview, go through the boxes aloud from left to right.
+2. Most candidates begin at *Examine*. If you begin with a question, you already stand out.
+3. The arrow back is normal. A failed attempt gives information. Say what you learned from it.
+
 ## Part 1: Pods and applications
 
 ### 1. All new pods are `Pending` since this morning

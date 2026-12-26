@@ -44,6 +44,41 @@ Think of an air conditioner. You do not say "cool for ten minutes". You set 22 d
 
 This loop is called **reconciliation**. If you understand it, you understand Kubernetes. It also explains a surprise: if you delete a pod, a new one appears, because your *wish* did not change.
 
+**Picture: the control loop**
+
+```mermaid
+flowchart LR
+  A["Desired state<br/>3 pods"] --> B{"Compare"}
+  C["Actual state<br/>2 pods"] --> B
+  B -->|"different"| D["Act:<br/>start 1 pod"] --> C
+  B -->|"equal"| E["Wait, then<br/>compare again"] --> B
+```
+
+**How to read it**
+
+1. On the left are the wish and the reality.
+2. The controller only asks one question: are they equal?
+3. If not, it takes a small step and looks again.
+4. The loop never ends. A pod that dies at night is replaced, because "2" is not "3".
+5. It also works the other way: with 4 pods and the wish 3, it removes one.
+
+**Animation: self-healing**
+
+This is what happens when a pod disappears.
+
+![Animation: Self-healing](images/healing.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. You asked for three pods, and three are running. The controller has nothing to do.
+2. Pod 2 is deleted, for example because its node is shut down.
+3. The controller compares: the wish is 3, but the reality is 2.
+4. It creates a new pod. It does not repair the old one.
+5. The new pod runs. Wish and reality are equal again, and nobody had to get up.
+
+</details>
+
 ### The cluster as a restaurant
 
 | Kubernetes part | In the restaurant |
@@ -200,6 +235,54 @@ Every object has the same four parts, and this makes any unknown YAML readable:
 
 Every troubleshooting session is a matter of finding which of these steps stopped.
 
+**Picture: from your command to a running pod**
+
+```mermaid
+sequenceDiagram
+  participant U as kubectl
+  participant A as API server
+  participant E as etcd
+  participant C as Controllers
+  participant S as Scheduler
+  participant K as kubelet on the node
+  U->>A: I want this Deployment
+  A->>A: Who are you? May you? Is it valid?
+  A->>E: Store it
+  A-->>U: created
+  C->>A: New Deployment seen, create ReplicaSet and pods
+  S->>A: Pod without a node seen, choose node 2
+  K->>A: A pod for me seen
+  K->>K: Pull image, start container
+  K->>A: Pod is running
+```
+
+**How to read it**
+
+1. Time goes from top to bottom. Each vertical line is one component.
+2. `created` comes back early. It only means that the wish is **stored**. Nothing runs yet.
+3. Controllers, scheduler and kubelet never call each other. All of them watch the API server.
+4. This is why a part can fail for a moment without breaking the rest: it reads the current state again when it returns.
+5. If a pod does not start, ask how far this chain came. *Pending* means that it stopped at the scheduler.
+
+**Animation: kubectl apply**
+
+The same as an animation. Follow the orange dot.
+
+![Animation: kubectl apply](images/apply.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. You send the manifest: I want one pod of my application.
+2. The API server checks: who are you, may you do this, is it valid?
+3. It stores the wish in etcd. You see "created", but nothing runs yet.
+4. The controllers see the new Deployment and create the pod object.
+5. The scheduler sees a pod without a node, and chooses a node.
+6. The kubelet on this node sees a pod for itself. It pulls the image.
+7. The container runs. The kubelet reports it, and the wish has become reality.
+
+</details>
+
 ### What the lab cluster is
 
 A real cluster needs several machines. For learning, *kind* ("Kubernetes in Docker") pretends: each "machine" is a Docker container on your computer. The commands are the same as on a real cluster. Docker must be running.
@@ -258,6 +341,25 @@ You could expect that Kubernetes runs containers directly. It runs **pods**. A p
 
 **Pods are cattle, not pets.** A pod gets a new name and a new address each time it is replaced. Never build anything that depends on one particular pod.
 
+**Picture: inside a pod**
+
+```mermaid
+flowchart TB
+  subgraph P["Pod: one address, 10.0.32.5"]
+    A["Main container<br/>web server"] -->|writes| V["Shared volume<br/>logs"]
+    B["Helper container<br/>log reader"] -->|reads| V
+    A <-->|localhost| B
+  end
+  P --> L["Log system"]
+```
+
+**How to read it**
+
+1. The outer frame is the pod. It has **one** address for everything inside.
+2. The two containers talk through `localhost`, as if they were programs on one computer.
+3. They exchange files through a shared volume.
+4. They always live and move together. Two programs that you want to scale separately do not belong in one pod.
+
 ### Theory: what is a namespace?
 
 A namespace is a folder in the cluster. Two teams can both have an object called `web`, if they work in different namespaces. Rights and resource limits can be given for each namespace. It does **not** block network traffic between them; for this you need network policies ([Module 13](13-security-access-control.md)).
@@ -309,6 +411,30 @@ Put containers in one pod only if they must share a life cycle, network or files
 3. After `terminationGracePeriodSeconds` (default 30), `SIGKILL` ends what is left.
 
 Because removing the address and stopping happen in parallel, a pod can still receive requests for a moment after `SIGTERM`. A short `preStop` sleep of 5 to 10 seconds avoids failed requests during every rolling update.
+
+**Picture: how a pod stops politely**
+
+```mermaid
+sequenceDiagram
+  participant K as Kubernetes
+  participant S as Service
+  participant P as Pod
+  K->>S: Remove this pod from the list
+  K->>P: preStop hook, for example wait 5 seconds
+  Note over S,P: Last requests still arrive
+  K->>P: SIGTERM: please finish
+  P->>P: Finishes open requests
+  P-->>K: Ended
+  Note over K,P: After 30 seconds without an end: SIGKILL
+```
+
+**How to read it**
+
+1. Two things start at about the same time: the pod leaves the Service list, and its stop begins.
+2. The news about the list needs a moment to reach all nodes. During this time requests still arrive.
+3. The `preStop` wait covers this moment.
+4. Then the program gets SIGTERM and can finish its work.
+5. If it does not react, it is ended by force after the grace period, and open requests are lost.
 
 ### Theory: what is a Deployment?
 
@@ -436,6 +562,40 @@ A Deployment never changes pods. It creates a **new ReplicaSet** for the new tem
 | `RollingUpdate` | Old and new run together for a time | Default. Both versions must work with the same database schema |
 | `Recreate` | Stop all, then start all | Single-writer volumes, or versions that cannot run together |
 
+**Picture: a rolling update in four moments**
+
+```mermaid
+flowchart LR
+  A["Start<br/>v1 v1 v1"] --> B["One extra<br/>v1 v1 v1 + v2"] --> C{"v2 ready?"}
+  C -->|yes| D["Stop one old<br/>v1 v1 v2"] --> E["Repeat"] --> F["End<br/>v2 v2 v2"]
+  C -->|no| G["Update stops.<br/>v1 keeps working"]
+```
+
+**How to read it**
+
+1. `maxSurge: 1` permits the one extra pod in the second box.
+2. The diamond is the readiness probe. Without it, Kubernetes believes that a pod is ready as soon as it starts.
+3. If the new version never becomes ready, the update stops by itself, and users still get the old version.
+4. `kubectl rollout undo` then brings everything back.
+
+**Animation: rolling update (one extra pod, none missing)**
+
+Count the green pods in each step. There are never fewer than three.
+
+![Animation: Rolling update (one extra pod, none missing)](images/rolling.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. Three pods with version 1 answer the users.
+2. You set the image to v2. One extra pod starts, and gets no traffic yet.
+3. The readiness probe succeeds. Pod D now gets traffic.
+4. Only now does one old pod stop. Three pods still work.
+5. The same again: Pod E starts and becomes ready, then Pod B stops.
+6. The last one is exchanged as well. All pods have v2, and no user had to wait.
+
+</details>
+
 ### Probes
 
 | Probe | Question | On failure |
@@ -445,6 +605,26 @@ A Deployment never changes pods. It creates a **new ReplicaSet** for the new tem
 | livenessProbe | Is it stuck? | Restarts the container |
 
 A liveness probe must not check a database. If the database fails, every pod restarts and the outage gets worse.
+
+**Picture: three probes, three questions**
+
+```mermaid
+flowchart TB
+  S{"Startup probe:<br/>has it started?"} -->|"not yet"| S1["Wait. After too<br/>many tries: restart"]
+  S -->|yes| R{"Readiness probe:<br/>can it work now?"}
+  S -->|yes| L{"Liveness probe:<br/>is it still alive?"}
+  R -->|yes| R1["Gets traffic"]
+  R -->|no| R2["No traffic,<br/>no restart"]
+  L -->|yes| L1["Nothing to do"]
+  L -->|no| L2["Restart the<br/>container"]
+```
+
+**How to read it**
+
+1. The startup probe comes first. The other two wait for it. So a slow start is not punished.
+2. After that, readiness and liveness run **side by side** for the whole life of the pod.
+3. Compare the two "no" boxes: readiness only takes away traffic, liveness restarts.
+4. That is why a wrong liveness probe is dangerous, and a wrong readiness probe is only annoying.
 
 ### Theory: why do we need a Service?
 
@@ -502,6 +682,44 @@ The list of ready pods is kept in **EndpointSlice** objects. The three port fiel
 
 If a Service does not respond, check its endpoints first. Empty endpoints mean the selector does not match any *ready* pod.
 
+**Picture: from the name to the pod**
+
+```mermaid
+flowchart LR
+  P["Pod: frontend"] -->|"1. where is web?"| D["CoreDNS"]
+  D -->|"2. 10.96.14.7"| P
+  P -->|"3. call 10.96.14.7"| K["Rules of<br/>kube-proxy"]
+  K -->|"4. choose one"| W1["web 1<br/>10.0.32.5, ready"]
+  K --> W2["web 2<br/>10.0.32.9, ready"]
+  K -.-x W3["web 3<br/>not ready"]
+```
+
+**How to read it**
+
+1. The frontend knows only the name `web`.
+2. CoreDNS gives the address of the *Service*. This address does not belong to any machine.
+3. The rules on the node exchange it for the address of a real pod.
+4. Pod 3 is not ready, so it is not on the list.
+5. If pods are replaced, only the right side changes. The frontend notices nothing.
+
+**Animation: a Service finds the pods**
+
+Watch what happens to the traffic when one pod is not ready.
+
+![Animation: A Service finds the pods](images/service.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. The frontend knows only the name "web". It asks CoreDNS.
+2. CoreDNS answers with the address of the Service. This address stays the same.
+3. The first call goes to one of the ready pods.
+4. Another call can go to another pod. So the work is shared.
+5. Pod web 2 fails its readiness probe. It is taken off the list, but not restarted.
+6. New calls go only to web 1 and web 3. The frontend notices nothing.
+
+</details>
+
 ### Theory: why keep settings outside the image?
 
 The same image should run in test and in production. Only the settings differ: another database address, another log level. If settings were in the image, you would need a different image for each environment, and you would never test what you really release.
@@ -558,6 +776,25 @@ kubectl logs config-demo
 ```
 
 > Base64 is encoding, not encryption. Anyone who can read the Secret can read the password. Modules [13](13-security-access-control.md) and [14](14-security-images-encryption.md) cover OCI Vault and encryption at rest.
+
+**Picture: one image, different settings**
+
+```mermaid
+flowchart TB
+  I["The same image<br/>shop:1.4"] --> T["Pod in test"]
+  I --> P["Pod in production"]
+  CT["ConfigMap test<br/>LOG_LEVEL=debug"] --> T
+  ST["Secret test<br/>password A"] --> T
+  CP["ConfigMap production<br/>LOG_LEVEL=warn"] --> P
+  SP["Secret production<br/>password B"] --> P
+```
+
+**How to read it**
+
+1. One box, the image, has an arrow to both pods. What you tested is exactly what you release.
+2. Only the boxes with settings differ.
+3. So you can change a log level without building again.
+4. And nobody in the test environment knows the password of production.
 
 ### Theory: not every program is a web server
 
@@ -657,6 +894,25 @@ A Deployment's pods are identical. A StatefulSet's pods have an identity:
 
 A StatefulSet does **not** replicate data. The database software must do that. For production data on OCI, first consider a managed database.
 
+**Picture: a StatefulSet gives each pod an identity**
+
+```mermaid
+flowchart TB
+  S["StatefulSet db"] --> P0["db-0"] & P1["db-1"] & P2["db-2"]
+  P0 --- V0[("data-db-0")]
+  P1 --- V1[("data-db-1")]
+  P2 --- V2[("data-db-2")]
+  P1 -.->|"node fails"| N["New db-1<br/>on another node"]
+  N -.->|"gets the same disk"| V1
+```
+
+**How to read it**
+
+1. Each pod has a fixed name and its own disk.
+2. If `db-1` fails, the replacement is again called `db-1` and gets the same disk.
+3. A Deployment would create a pod with a random name, and without a disk of its own.
+4. The three disks are independent. Copying data between them is the work of the database, not of Kubernetes.
+
 ### Theory: who sits where?
 
 The scheduler works in two steps. First it **filters**: which nodes have enough free CPU and memory, and fit all rules? Then it **scores** the remaining nodes and takes the best one. If no node is left, the pod stays `Pending`.
@@ -707,6 +963,25 @@ kubectl taint "$NODE" team=data:NoSchedule-
 | Pod anti-affinity | Keeps replicas apart |
 | topologySpreadConstraints | Spreads replicas evenly over nodes, fault domains or availability domains |
 
+**Picture: how the scheduler chooses**
+
+```mermaid
+flowchart LR
+  P["New pod<br/>needs 1 CPU, disk=fast"] --> F["Step 1: filter"]
+  F --> N1["Node 1: only 0.5 CPU free"] --> X1["out"]
+  F --> N2["Node 2: taint, no toleration"] --> X2["out"]
+  F --> N3["Node 3: fits"] --> S["Step 2:<br/>give points"]
+  F --> N4["Node 4: fits"] --> S
+  S --> W["Node 4 wins"]
+```
+
+**How to read it**
+
+1. First, all nodes that cannot work are removed. One is too full, the other is reserved.
+2. Only the rest gets points, for example for free space and good distribution.
+3. The pod goes to the node with the most points.
+4. If **no** node survives step 1, the pod stays `Pending`, and the event lists the reason for each group of nodes.
+
 ## 3.11 Lab 3I: Break and fix
 
 Work out each failure before opening the hints.
@@ -740,6 +1015,24 @@ kubectl get pods
 | `CrashLoopBackOff` | The program starts and stops again. Read the logs |
 | `Running`, but not `READY` | The readiness probe fails |
 | `OOMKilled` | The memory limit is too low, or the program has a leak |
+
+**Picture: which command comes next?**
+
+```mermaid
+flowchart TD
+  A["kubectl get pods"] --> B{"State?"}
+  B -->|Pending| C["describe pod:<br/>read the events"]
+  B -->|ImagePullBackOff| D["describe pod:<br/>name, tag, login"]
+  B -->|CrashLoopBackOff| E["logs --previous"]
+  B -->|"Running, 0/1"| F["describe pod:<br/>readiness probe"]
+  B -->|"Running, 1/1"| G["Look at Service<br/>and endpoints"]
+```
+
+**How to read it**
+
+1. You always begin with the same command.
+2. The state tells you where to look next. A pod that never started has no logs, so `logs` does not help for *Pending*.
+3. `Running` alone is not enough. Look at the second column: `0/1` means that the pod gets no traffic.
 
 ## 3.12 A look at Helm
 

@@ -73,6 +73,22 @@ On a cluster made with kubeadm, the control plane runs as **static pods**: the k
 
 If you change a file in the first folder, the kubelet starts the pod again. A typing error there means: `kubectl` does not work any more. Then use `crictl ps -a`, `crictl logs` and `journalctl -u kubelet` on the node.
 
+**Picture: static pods**
+
+```mermaid
+flowchart LR
+  F["Files in<br/>/etc/kubernetes/manifests"] --> K["kubelet on the<br/>control plane node"]
+  K --> A["API server"] & E["etcd"] & S["Scheduler"] & C["Controller manager"]
+  A -.->|"normal pods are planned here"| W["Worker nodes"]
+```
+
+**How to read it**
+
+1. There is a chicken and egg problem: who starts the API server, if pods are started by the API server?
+2. The answer is the kubelet. It reads files from a folder and needs nobody else.
+3. So you repair a broken API server by repairing its file.
+4. `kubectl` does not help you there, because its partner is down. Use `crictl` on the node.
+
 **Practise with kind** ([Module 3](03-kubernetes-basics.md)). Its control plane is a container that is built the same way:
 
 ```bash

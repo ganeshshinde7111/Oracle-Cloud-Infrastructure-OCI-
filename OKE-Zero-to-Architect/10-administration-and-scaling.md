@@ -118,6 +118,24 @@ oci ce node-pool get --node-pool-id "$NODE_POOL_ID" --query 'data.nodes[].{name:
 
 The last command shows the reason for *Needs attention*.
 
+**Picture: a node leaves in order**
+
+```mermaid
+flowchart LR
+  A["Node with<br/>5 pods"] --> B["Cordon:<br/>no new pods"] --> C["Drain: move<br/>the pods"] --> D{"PDB permits<br/>the next one?"}
+  D -->|yes| E["Evict one pod.<br/>It starts elsewhere"] --> F{"Node<br/>empty?"}
+  F -->|no| D
+  F -->|yes| G["Delete the node"]
+  D -->|no| W["Wait"] --> D
+```
+
+**How to read it**
+
+1. Cordon closes the door, but the guests inside may stay.
+2. Drain asks them to leave, one after the other.
+3. Before each one, the PDB is asked: are there enough copies elsewhere?
+4. If a PDB never says yes, the loop with *Wait* lasts until the grace period of the node pool ends. This is a very common reason for a stuck upgrade.
+
 ### Node conditions and automatic repair
 
 A managed node pool keeps the number of instances. If you terminate an instance, a new one appears. If an instance runs but Kubernetes reports `NotReady`, the pool does **not** always replace it. Look at the node conditions, run Node Doctor ([Module 12](12-observability.md)), and then delete the node with the command above.
@@ -277,6 +295,24 @@ flowchart LR
 
 Virtual nodes need no node autoscaler. HPA alone is enough there.
 
+**Animation: scaling on two levels**
+
+See how the two levels work together.
+
+![Animation: Scaling on two levels](images/scaling.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. It is quiet. Two pods on one node are enough.
+2. Many users arrive. The CPU of the pods rises above the target.
+3. The HPA asks for five pods. Two more fit on node 1.
+4. Pod 5 finds no place. It stays Pending.
+5. The Cluster Autoscaler sees the Pending pod and orders a new node. This takes minutes.
+6. The node is ready, and pod 5 starts there. Later, both levels shrink again.
+
+</details>
+
 ## 10.6 Lab 10D: Metrics Server and HPA
 
 On a basic cluster:
@@ -338,6 +374,23 @@ desired replicas = ceil( current replicas × current value ÷ target value )
 CPU is often the wrong signal. For queues and requests per second, use **KEDA** or a metrics adapter with Prometheus.
 
 **Metrics Server** only holds the latest CPU and memory values. It is needed for `kubectl top`, HPA and VPA, and is not a monitoring system. As an add-on it depends on `CertManager`.
+
+**Picture: the HPA calculates**
+
+```mermaid
+flowchart LR
+  M["Metrics Server:<br/>average 90%"] --> H["HPA<br/>target 60%"]
+  R["Now: 4 pods"] --> H
+  H --> C["4 x 90 / 60 = 6"] --> D["Wish: 6 pods"] --> N["Average falls<br/>to about 60%"] --> M
+```
+
+**How to read it**
+
+1. The HPA reads two numbers: the current load and the current number of pods.
+2. The formula is a simple rule of three. With more load than wanted, the result is larger.
+3. With six pods the same work is shared by more, so the average falls to the target.
+4. It is a circle: the next measurement checks if the decision was right.
+5. 90% means 90% of the **request**. Without a request there is no percentage.
 
 ## 10.7 Lab 10E: Vertical Pod Autoscaler
 
@@ -442,6 +495,26 @@ kubectl delete deployment big  # nodes are removed after a quiet period
 ```
 
 Common reasons for no scale-up: pods without requests, the maximum is reached, a service limit, or a node selector that no managed pool satisfies. Do not change the pool size by hand while the autoscaler manages it.
+
+**Picture: when does a node come or go?**
+
+```mermaid
+flowchart TD
+  A["Every few seconds"] --> B{"Pods Pending because<br/>of missing space?"}
+  B -->|yes| C{"Would a new node of a<br/>pool help, and is the<br/>maximum not reached?"}
+  C -->|yes| D["Add a node"]
+  C -->|no| E["Do nothing.<br/>Pod stays Pending"]
+  B -->|no| F{"Node little used for a while,<br/>and its pods fit elsewhere?"}
+  F -->|yes| G["Drain and remove it"]
+  F -->|no| H["Do nothing"]
+```
+
+**How to read it**
+
+1. The autoscaler does not look at the CPU load. It looks at pods that find **no place**.
+2. It first simulates if a new node would really help. A pod with a wrong label never fits, however many nodes you add.
+3. Removing is careful: only after some time, and only if all pods find another place.
+4. A high CPU load without Pending pods is the work of the HPA, not of this tool.
 
 ## 10.9 Lab 10G: Karpenter Provider for OCI (paid, advanced)
 
@@ -577,6 +650,24 @@ Do not edit the main `coredns` ConfigMap. OKE overwrites it. Keys must end in `.
 **ExternalDNS** creates records in OCI DNS from Services and Ingresses. **NodeLocal DNSCache** reduces latency and CoreDNS load in big clusters.
 
 In big clusters, scale CoreDNS with the add-on settings `nodesPerReplica` and `minReplica`, and spread its pods over failure domains. Slow DNS looks like a slow application, so check it early.
+
+**Picture: two kinds of names**
+
+```mermaid
+flowchart LR
+  P["Pod asks for a name"] --> C["CoreDNS"]
+  C -->|"web.shop.svc.cluster.local"| K["Answer from<br/>Kubernetes data"]
+  C -->|"example.com"| V["VCN resolver"] --> I["Internet DNS"]
+  C -->|"db.corp.local,<br/>if you set it up"| O["DNS server of<br/>your company"]
+```
+
+**How to read it**
+
+1. Every question goes to CoreDNS first.
+2. It knows names inside the cluster itself. The answer comes from the list of Services.
+3. Other names go to the resolver of the VCN, and from there to the internet.
+4. For names of your company you add the third way in the ConfigMap `coredns-custom`.
+5. Test both kinds. If only external names fail, CoreDNS works, and the problem is behind it.
 
 ## 10.12 Namespaces, quotas and defaults
 

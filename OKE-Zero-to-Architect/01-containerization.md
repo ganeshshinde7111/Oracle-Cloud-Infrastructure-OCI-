@@ -81,6 +81,23 @@ docker run -d --name web -p 8080:80 nginx:alpine
 
 `-p 8080:80` is often read the wrong way round. Left is outside, right is inside. The container has its own network, so without `-p` nobody can reach it from your computer.
 
+**Animation: build, ship, run**
+
+The whole of this module in one animation.
+
+![Animation: Build, ship, run](images/container.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. You write the recipe: a Dockerfile, next to your code.
+2. docker build: the recipe becomes an image. It contains the program and all it needs.
+3. docker push: the image goes to the registry, a store for images.
+4. Each machine pulls the same image.
+5. docker run: the image starts as a container. It behaves the same everywhere.
+
+</details>
+
 ## 1.1 Why containers exist
 
 An application needs more than its own code. It needs a runtime, libraries, configuration and OS packages. If any of these differ between a laptop and a server, the application can break. A **container image** packages the application with everything it needs in user space, so the same package runs everywhere.
@@ -100,6 +117,32 @@ Linux provides the building blocks:
 - **Namespaces** limit what a process can *see* (its own process list, network, mounts, hostname).
 - **cgroups** limit what a process can *use* (CPU, memory). OKE worker images on recent Kubernetes versions use cgroups v2.
 - **Union filesystems** (such as overlayfs) stack read-only image layers under one writable layer.
+
+**Picture: virtual machine and container**
+
+```mermaid
+flowchart LR
+  subgraph VM["Virtual machines"]
+    direction TB
+    VA["App A<br/>libraries<br/>own kernel"] --- VH["Hypervisor"]
+    VB["App B<br/>libraries<br/>own kernel"] --- VH
+    VH --- VS["Server"]
+  end
+  subgraph CO["Containers"]
+    direction TB
+    CA["App A<br/>libraries"] --- CR["Container runtime"]
+    CB["App B<br/>libraries"] --- CR
+    CR --- CK["One shared kernel"] --- CS["Server"]
+  end
+  VM ~~~ CO
+```
+
+**How to read it**
+
+1. Look for the word *kernel*. On the left each application has its own, on the right there is only one.
+2. A kernel needs memory and time to start. So the right side is lighter and quicker.
+3. The shared kernel is also the weak point: a fault in it concerns all containers on this server.
+4. On OKE you have both: containers inside virtual machines.
 
 ### How isolation really works
 
@@ -203,6 +246,27 @@ A container lives exactly as long as its main process, PID 1. `docker stop` send
 
 Kubernetes has a matching idea for each one: pod network, Services with DNS names, `emptyDir`, persistent volumes and `hostPath`.
 
+**Picture: ports, networks and volumes**
+
+```mermaid
+flowchart LR
+  B["Browser<br/>localhost:8080"] -->|"-p 8080:80"| W
+  subgraph H["Your computer"]
+    subgraph N["Docker network: shop"]
+      W["Container web<br/>port 80"] -->|"by name: cache"| C["Container cache<br/>port 6379"]
+    end
+    V[("Volume<br/>redis-data")]
+  end
+  C --> V
+```
+
+**How to read it**
+
+1. The browser is outside. It reaches the container only through the published port.
+2. Inside the network, containers find each other **by name**. No published port is needed for this.
+3. So the cache is not reachable from outside. This is good security.
+4. The volume stands outside the container. You can delete the container, and the data stays.
+
 ## 1.3 Lab 1A: Docker basic commands
 
 Use your laptop with Docker or Podman installed, or OCI Cloud Shell. Podman accepts the same commands: replace `docker` with `podman`.
@@ -282,6 +346,22 @@ When a node pulls `app:1.0`, it first reads the index, chooses the manifest for 
 
 **Copy-on-write.** All containers from one image share the read-only layers. When a process changes a file, the file is first copied up into the container's own writable layer. This is slow for heavy writing, which is another reason to put databases on volumes.
 
+**Picture: an image is a stack of layers**
+
+```mermaid
+flowchart BT
+  L1["Layer 1: small Linux<br/>from alpine"] --> L2["Layer 2: Python 3.13"] --> L3["Layer 3: app.py"] --> L4["Layer 4: user 10001"] --> W1["Writable layer<br/>container A"]
+  L4 --> W2["Writable layer<br/>container B"]
+```
+
+**How to read it**
+
+1. Read from the bottom to the top. Each instruction puts a layer on the stack.
+2. The four lower layers are read-only. This is the image.
+3. Each container gets its own thin layer on top. Only there can it write.
+4. A and B share the same four layers, so ten containers do not need ten times the disk.
+5. If you delete a container, only its top layer disappears.
+
 ### Tag and digest
 
 | | Tag | Digest |
@@ -306,6 +386,28 @@ Use the **exec form** with brackets. The shell form (`CMD python app.py`) starts
 ### How the build cache decides
 
 For each instruction, the builder looks for an existing layer with the same parent and the same input. For `COPY` the input is the content of the files. For `RUN` it is only the **text** of the command, so `RUN apt-get update` can reuse a very old result. Once one step misses the cache, every later step runs again. That is why the order matters, and why `apt-get update && apt-get install` belong in one instruction.
+
+**Picture: why the order of lines matters**
+
+```mermaid
+flowchart TB
+  subgraph G["Good order"]
+    direction LR
+    G1["FROM<br/>from cache"] --> G2["COPY requirements<br/>from cache"] --> G3["RUN pip install<br/>from cache"] --> G4["COPY code<br/>built again"]
+  end
+  subgraph S["Bad order"]
+    direction LR
+    S1["FROM<br/>from cache"] --> S2["COPY code<br/>built again"] --> S3["RUN pip install<br/>built again, slow"]
+  end
+  G ~~~ S
+```
+
+**How to read it**
+
+1. In both cases you changed one line in your code.
+2. Docker takes finished layers from the cache until the first change. **Everything after it** is built again.
+3. Above, the slow installation is before the change, so it is not repeated.
+4. Below, the code comes first, so each small change starts the installation again.
 
 ### A Dockerfile, line by line
 
@@ -411,6 +513,28 @@ docker images | grep -E 'go-demo|golang'
 ```
 
 Compare the sizes. The final image also has no shell, so attackers have less to work with.
+
+**Picture: a multi-stage build**
+
+```mermaid
+flowchart LR
+  subgraph A["Stage 1: build"]
+    A1["Go compiler"] --> A3["server<br/>one file"]
+    A2["main.go"] --> A3
+  end
+  subgraph B["Stage 2: final image"]
+    B1["Almost empty base"] --> B2["server"]
+  end
+  A3 -->|"COPY --from=build"| B2
+  A1 -.->|"stays behind"| X["Not in the image"]
+```
+
+**How to read it**
+
+1. Stage 1 is the workshop with all tools. It produces one file.
+2. Stage 2 starts empty and takes only this file.
+3. The compiler and the source code stay in the workshop. They are not in the final image.
+4. Result: small, quick to load, and little that an attacker could use.
 
 ## 1.7 Lab 1D: Multi-architecture images
 

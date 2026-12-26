@@ -77,6 +77,32 @@ Think of pizza. You can make it at home, buy it frozen, order it, or eat in a re
 | **PaaS**, platform | Application, data | Also OS and runtime | OKE control plane, MySQL HeatWave |
 | **SaaS**, software | Your data and users | Everything else | Oracle Fusion applications |
 
+**Picture: who does the work?**
+
+```mermaid
+flowchart LR
+  subgraph I["IaaS: a virtual machine"]
+    direction TB
+    I1["You: application, data"] --- I2["You: runtime, OS"] --- I3["Provider: hardware"]
+  end
+  subgraph P["PaaS: managed database"]
+    direction TB
+    P1["You: application, data"] --- P2["Provider: runtime, OS"] --- P3["Provider: hardware"]
+  end
+  subgraph S["SaaS: finished software"]
+    direction TB
+    S1["You: data, users"] --- S2["Provider: application, OS"] --- S3["Provider: hardware"]
+  end
+  I ~~~ P ~~~ S
+```
+
+**How to read it**
+
+1. Compare the three columns from left to right.
+2. The word "You" appears less and less. The provider takes over one more layer each time.
+3. Your data and your users are always your responsibility. This never changes.
+4. OKE is in the middle: Oracle runs the control plane, and you run nodes and applications.
+
 **Shared responsibility.** The provider protects the cloud itself. You protect what you put *into* it: passwords, rights, open ports, old versions and data. Most cloud security incidents come from mistakes on the customer's side.
 
 ### Scaling and availability
@@ -102,6 +128,28 @@ If you run three copies of an application, put them in different ADs, or at leas
 
 Some resources belong to a region (a VCN), and some to one AD (a block volume, a VM). A disk in one AD cannot be connected to a machine in another. This causes real problems in Kubernetes, so remember it.
 
+**Picture: a region with its buildings and floors**
+
+```mermaid
+flowchart TB
+  R["Region, for example Frankfurt"] --> A1["Availability domain 1"]
+  R --> A2["Availability domain 2"]
+  R --> A3["Availability domain 3"]
+  A1 --> F1["FD 1<br/>copy 1"] & F2["FD 2"] & F3["FD 3"]
+  A2 --> G1["FD 1<br/>copy 2"]
+  A3 --> H1["FD 1<br/>copy 3"]
+```
+
+**How to read it**
+
+1. The region is the city. It contains one or three separate buildings, the availability domains.
+2. Each building has three floors, the fault domains. The picture shows all of them only for the first building.
+3. The application has three copies, each in another building.
+4. If building 1 loses power, copies 2 and 3 still work.
+5. In a region with one building, put the copies on three floors instead.
+
+**Remember:** spread copies as far apart as the region permits.
+
 ## F2.4 How things are organised
 
 | Term | Meaning | Comparison |
@@ -110,6 +158,24 @@ Some resources belong to a region (a VCN), and some to one AD (a block volume, a
 | **Compartment** | A logical folder for resources. Rights, budgets and quotas can be given for each | A department |
 | **OCID** | The unique ID of each resource, like `ocid1.instance.oc1...` | A serial number |
 | **Tag** | A label with a name and value, for search and cost reports | A sticker |
+
+**Picture: the company and its departments**
+
+```mermaid
+flowchart TB
+  T["Tenancy<br/>the whole company"] --> N["Compartment<br/>network"]
+  T --> P["Compartment<br/>production"]
+  T --> L["Compartment<br/>oke-course"]
+  L --> C["Cluster"] & V["VCN"] & B["Volumes"]
+  PO["Policy: group Learners<br/>may manage oke-course"] -.-> L
+```
+
+**How to read it**
+
+1. The tenancy is the trunk, and compartments are the branches.
+2. The course resources hang on one branch only.
+3. The dotted arrow is a permission. It ends at `oke-course`, so the group can do nothing in *production*.
+4. You can also see costs for each branch, and set limits for it.
 
 All labs of this course use one compartment, `oke-course`. You can then see all course resources together, and delete them together.
 
@@ -176,6 +242,27 @@ flowchart TB
 **The golden rule:** only the load balancer is public. Applications and databases are private. You will build exactly this for Kubernetes in [Module 4](04-oke-introduction-managed-nodes.md).
 
 **For traffic to work, three things must be right:** a route leads there, the firewall on **both** sides allows it, and a program listens on the port. Check them in this order.
+
+**Picture: why does my connection not work?**
+
+```mermaid
+flowchart TD
+  A["No connection"] --> B{"Route to the<br/>target?"}
+  B -->|no| B1["Repair the route table<br/>or the gateway"]
+  B -->|yes| C{"Firewall of the subnet<br/>or NSG open?"}
+  C -->|no| C1["Add an ingress rule"]
+  C -->|yes| D{"Firewall on the<br/>server open?"}
+  D -->|no| D1["firewall-cmd"]
+  D -->|yes| E{"Program<br/>listens?"}
+  E -->|no| E1["Start it, check the port"]
+  E -->|yes| F["It works"]
+```
+
+**How to read it**
+
+1. Start at the top, and answer one question after the other.
+2. Each "no" shows directly what to repair.
+3. Do not jump to the last question. A program can run perfectly, and still nobody reaches it, because the route is missing.
 
 A rule is **stateful** when the answer to an allowed request is allowed automatically. This is the normal choice.
 

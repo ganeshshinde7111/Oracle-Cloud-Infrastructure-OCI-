@@ -69,6 +69,31 @@ You give up node pool scaling, node cycling and automatic replacement. If a mana
 
 If a node does not appear, find out which of these four steps failed.
 
+**Picture: a server joins the cluster**
+
+```mermaid
+sequenceDiagram
+  participant Y as You
+  participant I as Compute instance
+  participant M as OCI IAM
+  participant A as API server
+  Y->>M: Dynamic group and policy
+  Y->>I: Start with an OKE image and cloud-init
+  I->>I: cloud-init gives API address and CA to the kubelet
+  I->>A: I want to join
+  A->>M: Is this instance permitted?
+  M-->>A: Yes
+  A-->>I: Accepted
+  I->>A: Node is Ready
+```
+
+**How to read it**
+
+1. You prepare the permission **before** you start the instance.
+2. cloud-init is the letter in the pocket of the new server: address and certificate of the cluster.
+3. The API server does not trust the server only because it calls. It asks IAM.
+4. If the node does not appear, go through the steps: did cloud-init run, is port 6443 open, does the policy fit?
+
 ## 7.2 Prerequisites
 
 - An **enhanced** cluster. VCN-native networking on self-managed nodes needs the CLI or API, not the Console.

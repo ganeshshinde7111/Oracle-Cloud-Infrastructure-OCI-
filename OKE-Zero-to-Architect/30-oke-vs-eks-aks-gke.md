@@ -83,6 +83,34 @@ Prices, limits and versions change often, so this table has no amounts. Check on
 | Secrets from a vault | Partly | Same tool, other provider settings |
 | Monitoring | Partly | Prometheus moves, provider services do not |
 
+**Picture: what moves, and what must be built again**
+
+```mermaid
+flowchart LR
+  subgraph S["Moves almost unchanged"]
+    A["Images"]
+    B["Deployments,<br/>Services"]
+    C["Helm charts,<br/>GitOps"]
+  end
+  subgraph M["Must be adapted"]
+    D["StorageClass"]
+    E["Load balancer<br/>annotations"]
+    F["Identity of pods"]
+  end
+  subgraph N["Must be planned"]
+    G["Data"]
+    H["Network, IAM"]
+    I["Knowledge of<br/>the team"]
+  end
+  S ~~~ M ~~~ N
+```
+
+**How to read it**
+
+1. The effort grows from left to right.
+2. Many people only talk about the left group, because it looks so easy.
+3. Projects usually fail at the right group. In an interview, start there.
+
 **How to prepare for a move:** separate cloud-specific values in the Helm chart or Kustomize overlay, and keep data in standard formats.
 
 ### Exercise

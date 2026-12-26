@@ -95,6 +95,28 @@ flowchart TB
 | mTLS by Istio for the payment part only | Mesh everywhere | More effort than benefit for the rest |
 | Managed nodes | Virtual nodes | Security agents need DaemonSets |
 
+**Picture: bank API**
+
+```mermaid
+flowchart LR
+  subgraph B["Bank data centre"]
+    CL["Internal systems"]
+  end
+  CL -->|"FastConnect,<br/>VPN as reserve"| D["DRG"]
+  subgraph V["VCN, no internet entrance"]
+    D --> LB["Internal load<br/>balancer"] --> P["Payment pods<br/>mTLS"] --> DB[("Database<br/>own key")]
+    P --> VA["Vault"]
+  end
+  P --> LOG["Audit and logs<br/>to the SIEM"]
+```
+
+**How to read it**
+
+1. There is no box with the word *Internet*. This is the most important message of the picture.
+2. The private line has a reserve. Otherwise it would be the single point of failure.
+3. Keys and secrets come from the Vault, and every access is recorded.
+4. Explain one payment from the left to the right, and name the protection at each arrow.
+
 **Likely questions:** *Who can read the data at Oracle and in our team? What happens if the key is deleted? How do you get in during an emergency?* For the last one: a break-glass account with two people, an alarm at each use, and a review afterwards.
 
 ## Design 3: Platform for 30 teams
@@ -109,6 +131,27 @@ flowchart TB
 | A cluster-wide mistake | Policies as code, changes first in non-production |
 | The platform team becomes a bottleneck | Self-service through pull requests |
 | Upgrade breaks a service | Deprecation report for each team weeks earlier |
+
+**Picture: platform for 30 teams**
+
+```mermaid
+flowchart TB
+  T1["Team A"] & T2["Team B"] -->|"pull request"| G["Git"]
+  PT["Platform team"] -->|"templates, policies"| G
+  G --> A["Argo CD"]
+  subgraph C["Production cluster"]
+    A --> N1["Namespace A<br/>quota, RBAC, network policy"]
+    A --> N2["Namespace B<br/>quota, RBAC, network policy"]
+    S["Shared: Gateway, monitoring, DNS"]
+  end
+```
+
+**How to read it**
+
+1. Teams and platform team meet in Git, not in the cluster.
+2. Each namespace comes from the same template. So no team can forget the protection.
+3. The shared part exists once. The platform team looks after it.
+4. A new team is one more pull request, and not a project.
 
 **Likely question:** *Why not one cluster for each team?* 30 clusters mean 30 upgrades, 30 times basic costs and add-ons. Exception: teams with other compliance rules.
 
@@ -125,6 +168,28 @@ flowchart TB
 | Small GPU shapes for inference | Large ones would be idle |
 | Host repair and health checks | One broken GPU stops the whole job |
 
+**Picture: AI platform**
+
+```mermaid
+flowchart LR
+  subgraph T["Training"]
+    J["Job queue"] --> G1["GPU nodes<br/>with RDMA"]
+    DA["Data on Lustre"] --> G1
+    G1 --> CP["Checkpoints and models<br/>in Object Storage"]
+  end
+  subgraph I["Inference"]
+    U["Users"] --> GW["Gateway"] --> G2["Smaller GPU nodes<br/>at least 2 copies"]
+  end
+  CP -->|"approved model"| G2
+```
+
+**How to read it**
+
+1. Two worlds with different needs: training wants maximum speed, inference wants to answer always.
+2. The only connection is the finished model.
+3. Checkpoints are saved during the training, so that a failure costs hours and not days.
+4. Because the pools are separate, a large training cannot take the GPUs away from the users.
+
 **Likely question:** *The GPUs are used only 30%. What do you do?* Measure why: slow data loading, too small batches, waiting jobs. Then share GPUs, group requests, or fill free time with low-priority jobs.
 
 ## Design 5: Data from 100,000 devices
@@ -134,6 +199,22 @@ flowchart TB
 **Numbers.** 100,000 ÷ 10 = 10,000 messages per second, about 10 MB per second, about 860 GB a day, about 315 TB a year without compression.
 
 **Design.** Entrance over an NLB or an IoT service, OCI Streaming as buffer, consumers on OKE that scale by *lag*, hot data for 30 days in a time series database, everything compressed in Object Storage with archive rules. Alarms are calculated from the stream, not from the database.
+
+**Picture: data from 100,000 devices**
+
+```mermaid
+flowchart LR
+  D["100,000 devices<br/>10,000 messages/s"] --> E["Entrance"] --> S["Stream<br/>keeps messages"]
+  S --> C1["Consumer: alarms"] --> N["Notification"]
+  S --> C2["Consumer: storage"] --> H[("30 days,<br/>fast database")]
+  C2 --> O["1 year, Object<br/>Storage"]
+```
+
+**How to read it**
+
+1. The stream in the middle is a buffer. It separates the speed of the devices from the speed of your programs.
+2. Two consumers read the same messages for different purposes. If one is slow, the other does not notice.
+3. New data is in the fast, expensive store, old data in the cheap one.
 
 **Likely questions:** *A consumer is down for one hour?* The stream keeps the messages, and consumers catch up. *A message comes twice?* Each has an ID, and processing is idempotent. *One device sends too much?* Limit for each device at the entrance.
 
@@ -176,6 +257,26 @@ flowchart TB
 | One region writes, both read | Simple, consistent | Slow writes for the far region. Failover needed |
 | Each user has a home region | Fast, clear ownership | Moving users is difficult |
 | Both write, conflicts are resolved | Highest availability | Complex. Some conflicts cannot be solved automatically |
+
+**Picture: two active regions**
+
+```mermaid
+flowchart TB
+  DNS["DNS by location,<br/>with health checks"]
+  EU["Users in Europe"] --> DNS
+  AS["Users in Asia"] --> DNS
+  DNS --> C1["Cluster Frankfurt"] --> D1[("Data")]
+  DNS --> C2["Cluster Singapore"] --> D2[("Data")]
+  D1 <-->|"replication: the difficult part"| D2
+  GIT["One Git repository"] -.-> C1 & C2
+```
+
+**How to read it**
+
+1. Clusters are easy to copy. Both come from the same repository.
+2. The arrow between the databases is the real problem. Light needs time for this distance, so both sides are never equal at every moment.
+3. Choose one of the three models in the table before you draw anything else.
+4. If one region fails, DNS sends all users to the other one. It must be able to carry them.
 
 **The CAP idea in one sentence:** if the connection between the regions breaks, you must choose between answering with perhaps old data, and not answering.
 

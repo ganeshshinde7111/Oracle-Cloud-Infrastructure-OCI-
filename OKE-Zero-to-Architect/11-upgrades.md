@@ -38,6 +38,22 @@ You do not change everything at once. First the brain (control plane), then the 
 - a PDB says how many must stay,
 - the readiness probe tells the truth.
 
+**Picture: the order of an upgrade**
+
+```mermaid
+flowchart LR
+  A["Check: APIs,<br/>PDBs, backups"] --> B["Test cluster"] --> C["Control plane<br/>1.36 to 1.37"] --> D["Add-ons"] --> E["Node pool 1"] --> F{"Everything<br/>healthy?"}
+  F -->|yes| G["Other pools"]
+  F -->|no| H["Stop. Workers can<br/>go back to 1.36"]
+```
+
+**How to read it**
+
+1. More than half of the work is before the upgrade itself.
+2. The control plane is a door in one direction: there is no arrow back to 1.36.
+3. The workers follow later. The mixed state is permitted, so you have time to look.
+4. One pool goes first. If something is wrong, it concerns only a part of the applications.
+
 ### New words
 
 | Word | Meaning |
@@ -169,6 +185,38 @@ kubectl get nodes -w
 
 **Work through one cycle.** With 3 nodes, surge 1 and unavailable 0, OKE adds node 4, waits until it is ready, drains node 1, deletes it, and repeats. The capacity never falls below 3. With surge 0 and unavailable 1, no extra node is needed, but capacity falls to 2.
 
+**Picture: node cycling with surge 1**
+
+```mermaid
+flowchart LR
+  A["old 1<br/>old 2<br/>old 3"] --> B["old 1<br/>old 2<br/>old 3<br/>+ new 4"] --> C["drain old 1<br/>old 2<br/>old 3<br/>new 4"] --> D["old 2<br/>old 3<br/>new 4"] --> E["... repeat ..."] --> F["new 4<br/>new 5<br/>new 6"]
+```
+
+**How to read it**
+
+1. Each box is a moment. Count the working nodes in it.
+2. There are never fewer than three. The new node comes **before** an old one leaves.
+3. For this, a fourth node must be possible: service limit, capacity and addresses.
+4. At the end all nodes are new. Their names have changed, too.
+
+**Animation: node cycling, surge 1**
+
+Compare the old nodes above and the new nodes below.
+
+![Animation: Node cycling, surge 1](images/cycling.gif)
+
+<details>
+<summary>The steps as text</summary>
+
+1. Three old nodes. The number of working nodes must not fall below three.
+2. A new node starts first, with the new version.
+3. It is Ready. For a moment there are four working nodes.
+4. Node 1 is drained: its pods move to nodes with free space.
+5. The empty node 1 is deleted. Then it is the turn of node 2.
+6. At the end node 3 is replaced as well. All nodes are new, and the shop stayed open.
+
+</details>
+
 **If a cycle fails,** the usual reason is a PodDisruptionBudget. The pool then has a mix of old and new nodes, which is safe. Repair the reason and start again. Only the remaining old nodes are replaced.
 
 Use `"cycleModes":["BOOT_VOLUME_REPLACE"]` with `maximumUnavailable` of at least 1 to keep the same instances.
@@ -221,6 +269,26 @@ If nodes or clients still use the old CA when rotation completes, they lose acce
 ## 11.11 Blue/green clusters
 
 For large jumps or risky changes, build a new cluster from code, deploy with GitOps, shift traffic with DNS, and delete the old cluster. This is the only way to undo a control plane upgrade. It needs stateless clusters or replicated data ([Module 16](16-architect-design.md)).
+
+**Picture: blue/green clusters**
+
+```mermaid
+flowchart TB
+  U["Users"] --> D["DNS or load balancer<br/>with weights"]
+  D -->|"100%, later 0%"| B["Blue cluster<br/>1.36, old"]
+  D -->|"0%, later 100%"| G["Green cluster<br/>1.37, new"]
+  B --> DB[("Same database")]
+  G --> DB
+  GIT["Git: the same<br/>applications"] --> B
+  GIT --> G
+```
+
+**How to read it**
+
+1. Both clusters run the same applications from the same Git repository.
+2. The switch at the top decides who gets the users. Move it in small steps.
+3. If green has a problem, turn the switch back. Nothing had to be repaired.
+4. The database is outside both clusters. Without this, blue/green becomes very difficult.
 
 ## Common problems
 
