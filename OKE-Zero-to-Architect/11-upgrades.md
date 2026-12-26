@@ -4,11 +4,51 @@
 
 Previous: [Module 10: Administration and scaling](10-administration-and-scaling.md) · [Course home](README.md) · Next: [Module 12: Observability](12-observability.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Plan and run a Kubernetes upgrade with no downtime
 - Choose between the worker upgrade methods
 - Patch node images, roll back workers and rotate cluster credentials
+
+## Start from zero
+
+**Before this module:** drain and PDB ([Module 10](10-administration-and-scaling.md)), control plane and nodes ([Module 3](03-kubernetes-basics.md)).
+
+### The problem
+
+Kubernetes brings out a new version about three times a year, and support for old versions ends. A cluster that is never upgraded gets no security fixes. But you cannot close the shop for the upgrade.
+
+### How to read a version
+
+```text
+v1 . 36 . 1
+|    |    patch: corrections, low risk
+|    minor: new functions, and old ones may disappear
+major
+```
+
+### The idea: repair the plane while flying
+
+You do not change everything at once. First the brain (control plane), then the machines one by one. While one machine is replaced, its pods run on others. This only works if:
+
+- each application has at least two copies,
+- they are on different nodes,
+- a PDB says how many must stay,
+- the readiness probe tells the truth.
+
+### New words
+
+| Word | Meaning |
+|---|---|
+| **Version skew** | The permitted difference between the control plane and the nodes |
+| **Deprecated API** | An old object version that will be removed. Your YAML must be changed first |
+| **In place** | The same node pool gets new nodes or disks |
+| **Out of place** | You make a new pool, move the pods, and delete the old one |
+| **Node cycling** | OKE replaces the nodes automatically, one after the other |
+| **Rollback** | Go back to the version before. Not possible for the control plane |
+| **Blue/green** | Two complete clusters. You switch the traffic from the old to the new |
 
 ## 11.1 Rules
 
@@ -191,6 +231,14 @@ For large jumps or risky changes, build a new cluster from code, deploy with Git
 | Pods fail with `no matches for kind` | An API was removed. Update the manifest or chart |
 | `ErrImagePull` only on new nodes | Short image names (1.34 and later) or a missing pull secret |
 | Applications crash only on 1.35 and later nodes | Old runtime without cgroups v2 support, such as an old Java version |
+
+## Key points to remember
+
+- Control plane first, one minor version at a time. It cannot go back.
+- Workers may be older than the control plane, never newer.
+- Test in a non-production cluster first, and check for removed APIs.
+- Replace nodes, do not repair them.
+- An upgrade shows whether your applications are really highly available.
 
 ## Skill check
 

@@ -4,7 +4,7 @@
 
 Previous: [Module 18: Capstone projects](18-capstone-projects.md) · [Course home](README.md) · Next: [Module 20: Cheat sheet and glossary](20-cheat-sheet-glossary.md)
 
-Fifty original questions in the style of a multiple-choice exam. They are **not** real exam questions. Choose one answer unless the question says otherwise. Aim for 40 or more correct. For each mistake, return to the module in brackets.
+Fifty original questions in the style of a multiple-choice exam. They are **not** real exam questions. Choose one answer unless the question says otherwise. Aim for 40 or more correct. Two more exams and a quick quiz are in [Module 28](28-practice-exams.md). For each mistake, return to the module in brackets.
 
 ## Questions
 

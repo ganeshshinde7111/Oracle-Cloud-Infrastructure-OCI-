@@ -4,11 +4,52 @@
 
 Previous: [Module 14: Security II](14-security-images-encryption.md) · [Course home](README.md) · Next: [Module 16: Architect design](16-architect-design.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Build the whole OKE platform from code
 - Create a pipeline that builds, scans and releases an image
 - Run deployments with GitOps, and promote between environments
+
+## Start from zero
+
+**Before this module:** you have created a cluster by hand or by CLI ([Module 4](04-oke-introduction-managed-nodes.md)), and know Git and YAML ([Foundation 1](00-1-foundations-computers-linux-networks.md)).
+
+### The problem
+
+You clicked for an hour to build a cluster. Now the boss wants the same for test, and the same in another region. Will you remember each click? And who changed the firewall rule last week?
+
+### The ideas
+
+| Term | Idea | Comparison |
+|---|---|---|
+| **Infrastructure as code (Terraform)** | A file describes the cloud. A tool builds it | A building plan. From the same plan you get the same house |
+| **CI, continuous integration** | Each change is built and tested automatically | Quality control on the assembly line |
+| **CD, continuous delivery** | Tested versions go to the servers automatically | The conveyor belt to the shop |
+| **GitOps** | Git holds the wish for the cluster. A program in the cluster compares and corrects | The thermostat again, with Git as the dial |
+
+### Git in one minute
+
+A **repository** is a folder with a memory. A **commit** is one saved state. A **branch** is a separate line of work. A **pull request** asks others to check your change before it joins the main line. So for each change you know who, when and why.
+
+### Terraform in one minute
+
+| Command | What it does |
+|---|---|
+| `terraform init` | Loads the provider, the plugin for OCI |
+| `terraform plan` | Shows what *would* change. Always read it |
+| `terraform apply` | Does it |
+| `terraform destroy` | Deletes everything in the plan |
+
+Terraform remembers what it built in the **state** file. The file can contain secrets, so store it protected and never in Git.
+
+### The complete line
+
+```mermaid
+flowchart LR
+  A["Developer<br/>pushes code"] --> B["Pipeline:<br/>test, build, scan"] --> C["Registry"] --> D["New version<br/>written in Git"] --> E["Argo CD<br/>sees it"] --> F["Cluster"]
+```
 
 ## 15.1 Why code
 
@@ -476,6 +517,15 @@ flowchart LR
 ```
 
 Build the image **once**, and promote the same digest through every environment. Never rebuild for production.
+
+## Key points to remember
+
+- What is not in code cannot be repeated.
+- Always read the plan before `apply`.
+- Protect the Terraform state.
+- Build an image once, then move the same image through test to production.
+- With GitOps nobody changes the cluster by hand. If they do, it is corrected.
+- To go back, revert the commit.
 
 ## Skill check
 

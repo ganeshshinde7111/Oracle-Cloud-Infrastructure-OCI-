@@ -4,11 +4,52 @@
 
 Previous: [Module 1: Containerization](01-containerization.md) · [Course home](README.md) · Next: [Module 3: Kubernetes basics](03-kubernetes-basics.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Explain OCIR naming, visibility and permissions
 - Create a repository, then push, pull, tag, delete and restore images
 - Set retention rules and write least-privilege policies
+
+## Start from zero
+
+**Before this module:** [Module 1](01-containerization.md). You can build an image and know what a layer and a tag are.
+
+### The problem
+
+Your image is on your laptop. The servers in the cloud cannot see your laptop. You need a place that both can reach, that is safe, and that keeps every version.
+
+### The idea
+
+A **registry** is a library for images. You bring an image in (**push**), and servers take a copy out (**pull**).
+
+| Word | Meaning |
+|---|---|
+| **Registry** | The whole service, for example Docker Hub or OCIR |
+| **Repository** | One shelf in it: all versions of **one** application's image |
+| **Tag** | The label of a version: `1.0`, `2.0` |
+| **Public / private** | Everybody can pull / only people and machines with permission |
+| **Login** | You prove who you are. For OCIR you use an *auth token*, a special password only for this purpose |
+
+### How to read an image name
+
+```text
+bom.ocir.io / mytenancy / oke-course/demo : 1.0
+registry      namespace   repository        tag
+(which city)  (whose)     (which shelf)     (which version)
+```
+
+If the first part is missing, Docker uses Docker Hub. This is the reason why you must give your image a new name with `docker tag` before you push it: **the name is the address.**
+
+### How it fits together
+
+```mermaid
+flowchart LR
+  L["Your laptop or pipeline"] -->|"1. login, 2. push"| R["OCIR<br/>in your region"]
+  R -->|"3. pull"| N1["OKE node 1"]
+  R -->|"3. pull"| N2["OKE node 2"]
+```
 
 ## 2.1 What OCIR is
 
@@ -214,6 +255,15 @@ docker buildx imagetools inspect "$OCIR_HOST/$OCIR_NS/mirror/nginx:1.29-alpine"
 | Login works, push is `denied` | Missing `use repos` or `manage repos`, wrong namespace, or the repository is in another compartment |
 | `name unknown` | Typing error in the repository name or region |
 | `exec format error` on a node | The image was built for the other CPU architecture |
+
+## Key points to remember
+
+- A registry stores images, a repository stores the versions of one image.
+- The full image name is an address: registry, namespace, repository, tag.
+- For OCIR you log in with an auth token, not with your Console password.
+- Private is the normal choice. A cluster then needs permission or a pull secret.
+- Never overwrite a tag that is in production. Use a new tag for each build.
+- Retention rules delete old images, so storage does not grow without end.
 
 ## Skill check
 

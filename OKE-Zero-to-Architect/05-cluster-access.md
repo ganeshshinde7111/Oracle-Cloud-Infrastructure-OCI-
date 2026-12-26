@@ -4,11 +4,41 @@
 
 Previous: [Module 4: OKE and managed nodes](04-oke-introduction-managed-nodes.md) · [Course home](README.md) · Next: [Module 6: Virtual nodes](06-virtual-nodes.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Explain how `kubectl` authenticates to OKE
 - Connect from Cloud Shell, from your laptop, and through a bastion to a private endpoint
 - Reach worker nodes by SSH safely
+
+## Start from zero
+
+**Before this module:** a running cluster from [Module 4](04-oke-introduction-managed-nodes.md), and SSH keys from [Foundation 1](00-1-foundations-computers-linux-networks.md).
+
+### The problem
+
+The cluster is somewhere in the cloud. `kubectl` is on your laptop. It must know three things: **where** the cluster is, **who** you are, and how to be **sure** that it talks to the right server.
+
+### The idea
+
+All three are in one file, the **kubeconfig** (`~/.kube/config`). It is like a contact card with an entrance badge.
+
+| Word | Meaning |
+|---|---|
+| **Token** | A temporary ticket that proves who you are. OKE's tickets are made by the `oci` command and are valid only for a few minutes |
+| **Public endpoint** | The API has an address on the internet, protected by firewall rules and login |
+| **Private endpoint** | The API can only be reached from inside your network |
+| **Bastion** | A guarded entrance. You go through it to reach private machines, for a limited time |
+| **Tunnel** | A protected pipe through SSH. Your laptop talks to `localhost`, and the other end comes out in the private network |
+
+```mermaid
+flowchart LR
+  L["Laptop<br/>kubectl to localhost:6443"] ==>|SSH tunnel| B["OCI Bastion"]
+  B --> A["Private API endpoint"]
+```
+
+**Why so careful?** Whoever controls the Kubernetes API controls all applications and their secrets. It is the main key of the house.
 
 ## 5.1 How kubectl authentication works
 
@@ -251,6 +281,14 @@ The MyLearn course still demonstrates the old Dashboard. Learn the idea there, b
 | `You must be logged in to the server (Unauthorized)` | Token problem: wrong CLI profile or region, or the computer's clock is wrong |
 | `Forbidden` | You are authenticated but have no permission. Fix IAM or RBAC |
 | `exec: "oci": executable file not found` | The OCI CLI is not in `PATH` for this shell |
+
+## Key points to remember
+
+- A kubeconfig has a cluster, a user and a context. The context decides where your command goes, so check it first.
+- OKE makes a fresh, short token through the OCI CLI each time.
+- *Unauthorized* (401) means the login failed. *Forbidden* (403) means you are known, but not allowed. A timeout is the network.
+- Production uses a private endpoint, reached by bastion, VPN or a machine in the VCN.
+- Do not repair nodes by SSH. Replace them.
 
 ## Skill check
 

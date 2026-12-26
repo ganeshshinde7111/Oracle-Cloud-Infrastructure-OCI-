@@ -4,11 +4,35 @@
 
 Previous: [Module 6: Virtual nodes](06-virtual-nodes.md) · [Course home](README.md) · Next: [Module 8: Deployments and load balancing](08-deployments-and-load-balancing.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Explain when to bring your own compute instance to OKE
 - Join an instance to a cluster and verify it
 - Plan upgrades and removal
+
+## Start from zero
+
+**Before this module:** [Module 4](04-oke-introduction-managed-nodes.md) and [Module 6](06-virtual-nodes.md).
+
+### The problem
+
+Sometimes the node pool cannot give you what you need: a very special machine, your own OS preparation, or hundreds of GPU servers connected with a very fast network.
+
+### The idea
+
+You build the server yourself and bring it to the cluster. In restaurant words: you bring your own stove. The kitchen will use it, but you must also clean and repair it.
+
+| Type | Who creates it? | Who maintains it? |
+|---|---|---|
+| Virtual | Oracle | Oracle |
+| Managed | OKE, for you | You decide, OKE does it |
+| **Self-managed** | You | You |
+
+**How does a server "join"?** It needs three things: the address of the API server, the certificate of the cluster to trust it, and permission. A small script at the first start (*cloud-init*) gives this data to the kubelet, and the kubelet registers the node.
+
+**RDMA** is a network technology in which one server writes directly into the memory of another, without work for the CPU. Large AI training needs it, because hundreds of GPUs must exchange data all the time.
 
 ## 7.1 Why use them
 
@@ -142,6 +166,14 @@ For multi-node GPU training, instances sit in a **cluster network** or **compute
 | `401` in the kubelet log | Dynamic group rule or `CLUSTER_JOIN` policy. Wait a few minutes after creating them |
 | Timeout in the kubelet log | Security rules for 6443 and 12250 |
 | Node is `NotReady` with VCN-native networking | The `--metadata` values for pod networking are missing |
+
+## Key points to remember
+
+- Use self-managed nodes only when node pools cannot do the work.
+- A dynamic group and a policy give the instance the right to join.
+- cloud-init passes the API address and the CA certificate.
+- Nobody replaces or upgrades these nodes for you.
+- Drain and delete the node in Kubernetes before you terminate the instance.
 
 ## Skill check
 

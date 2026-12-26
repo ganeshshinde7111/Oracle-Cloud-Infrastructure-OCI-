@@ -4,7 +4,9 @@
 
 Previous: [Module 7: Self-managed nodes](07-self-managed-nodes.md) · [Course home](README.md) · Next: [Module 9: Storage](09-storage.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Deploy a multi-tier application and private images from OCIR
 - Control pod placement with labels
@@ -18,6 +20,56 @@ source ~/oke-course/env.sh && kubectl get nodes
 ```
 
 > **Use full image names.** From Kubernetes 1.34, OKE nodes reject short names such as `nginx`. Write `docker.io/library/nginx:alpine`.
+
+## Start from zero
+
+**Before this module:** Deployment and Service ([Module 3](03-kubernetes-basics.md)), load balancer, TLS and HTTP ([Foundation 1](00-1-foundations-computers-linux-networks.md)).
+
+### The problem
+
+Your application runs in pods with private addresses. Customers sit at home with a browser. How do they come in: safely, by name, and without going to a broken pod?
+
+### The idea: four doors
+
+| Door | Comparison | Works with | Use |
+|---|---|---|---|
+| **Load Balancer** (layer 7 or 4) | A receptionist who can open the letter and read it | HTTP, HTTPS, TCP | Normal websites |
+| **Network Load Balancer** (layer 4) | A sorter who only reads the envelope. Very fast | TCP, UDP | Games, databases, very high traffic |
+| **Ingress** | One reception for many companies in the building | HTTP, HTTPS | Many websites, one address |
+| **Gateway API** | The modern form of Ingress, with clear roles for platform team and application team | HTTP and more | New projects |
+
+**What do layer 4 and layer 7 mean?** The network is described in layers. *Layer 4* knows only addresses and ports. *Layer 7* understands the content, such as the web address `/cart`. So only a layer 7 device can send `/api` to one service and `/shop` to another.
+
+### New words
+
+| Word | Meaning |
+|---|---|
+| **Listener** | The port on which the load balancer waits |
+| **Backend set** | The group of targets behind it |
+| **Health check** | A small question again and again: "are you alive?" |
+| **TLS termination** | The place where encryption ends. Often the load balancer |
+| **Annotation** | A note in the metadata of an object. On OKE you use it to give wishes to the load balancer |
+| **Controller** | A program that sees an object, such as an Ingress, and makes it real |
+| **Ingress controller** | You must install one. An Ingress object alone does nothing |
+| **Operator** | A controller that knows how to run a special product, for example a database |
+| **CRD** | Custom resource definition. It teaches Kubernetes a new object type, for example `MySqlDbSystem` |
+| **Service mesh (Istio)** | Small proxies between services, for encryption and traffic rules |
+
+### The way of one request
+
+```mermaid
+flowchart LR
+  U["Browser"] --> D["DNS name"] --> L["OCI Load Balancer<br/>public subnet"]
+  L --> I["Ingress or Gateway<br/>looks at host and path"]
+  I -->|/shop| S1["Service shop"] --> P1["Pods"]
+  I -->|/api| S2["Service api"] --> P2["Pods"]
+```
+
+The controller creates the load balancer for you, from a few lines of YAML. In Foundation 2 you did this work by hand.
+
+### Private images
+
+A private image needs a login. In Kubernetes this login is stored in a Secret, and the pod names it as `imagePullSecrets`. Without it you see `ImagePullBackOff`.
 
 ## 8.1 Lab 8A: Multi-tier application
 
@@ -1132,6 +1184,16 @@ oci ce node-pool delete --node-pool-id "$GPU_POOL" --force --wait-for-state SUCC
 | `exec format error` | The image was built for another CPU architecture |
 | Pod `Pending` with `Insufficient nvidia.com/gpu` | No free GPU, or the device plugin does not run |
 | `ImageInspectError` with `short name mode` | Use the full image name |
+
+## Key points to remember
+
+- `type: LoadBalancer` creates a real OCI load balancer, and it costs money.
+- Layer 4 sees addresses and ports. Layer 7 also understands host names and paths.
+- Many websites should share one Ingress or Gateway instead of many load balancers.
+- An Ingress needs a controller. Gateway API is the direction for new projects.
+- Internal applications get an internal load balancer in a private subnet.
+- Taints keep normal pods away from expensive GPU nodes.
+- Delete Services and Ingresses **before** the cluster, or load balancers stay and cost money.
 
 ## Skill check
 

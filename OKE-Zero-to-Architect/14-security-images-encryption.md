@@ -4,11 +4,49 @@
 
 Previous: [Module 13: Security I](13-security-access-control.md) · [Course home](README.md) · Next: [Module 15: Terraform, CI/CD and GitOps](15-terraform-cicd-gitops.md)
 
-## What you will be able to do
+## Learning objectives
+
+After this module you can:
 
 - Keep secrets in OCI Vault and deliver them to pods
 - Scan, sign and enforce trusted images
 - Encrypt Kubernetes secrets, block volumes and file systems with your own keys
+
+## Start from zero
+
+**Before this module:** Secrets ([Module 3](03-kubernetes-basics.md)), registry ([Module 2](02-container-registry-ocir.md)), encryption and keys ([Foundation 1](00-1-foundations-computers-linux-networks.md)).
+
+### Three questions
+
+1. **Where are the passwords?** A Kubernetes Secret is only encoded, and somebody will put it into Git one day.
+2. **What is in my image?** It contains hundreds of packages that other people wrote. Some have known holes.
+3. **Who can read the disk?** Data must be useless for someone who steals it.
+
+### The ideas
+
+| Topic | Idea | Comparison |
+|---|---|---|
+| **Vault** | Passwords and keys live in one protected service, with access control and a record of use | A bank safe |
+| **Scanning** | Compare the packages in the image with a list of known holes (**CVE** numbers) | An X-ray at the airport |
+| **Signing** | A mathematical seal that proves who made the image and that nobody changed it | A wax seal on a letter |
+| **Encryption at rest** | Data on the disk is unreadable without the key | A locked box |
+| **Encryption in transit** | Data on the network is unreadable for others | A closed envelope |
+
+### How keys protect keys
+
+Encrypting everything with one key is dangerous, and changing it means encrypting everything again. So two keys are used:
+
+```mermaid
+flowchart LR
+  D["Your data"] -->|locked with| K1["Data key"]
+  K1 -->|locked with| K2["Master key<br/>stays in the Vault"]
+```
+
+This is **envelope encryption**. To rotate the master key, only the small data key must be locked again.
+
+**Symmetric** encryption uses the same key to lock and unlock (AES). **Asymmetric** uses a pair: a private key to sign, a public key to check (RSA, ECDSA).
+
+**Who holds the key?** By default Oracle manages it, and everything is already encrypted. With a *customer-managed key* you control it. This gives more control and more responsibility: if you delete the key, the data is lost forever.
 
 ## 14.1 What is encrypted by default?
 
@@ -424,6 +462,15 @@ Clean up with `kubectl delete namespace secure-fss && kubectl delete sc fss-secu
 - [ ] Node images updated monthly, Kubernetes version supported
 - [ ] Audit and API server logs kept, and alarms on break-glass and key deletion
 - [ ] Cloud Guard on, and the [CIS OKE benchmark](https://www.cisecurity.org/benchmark/kubernetes) checked with `kube-bench`
+
+## Key points to remember
+
+- Keep secrets in Vault, never in Git or in an image.
+- Scan each image, and again later, because new holes are found every day.
+- A signature shows who built the image. A scan shows how healthy it is. You need both.
+- OCI encrypts disks at rest by default. Your own key adds control.
+- Deleting a key means deleting the data.
+- If a secret has leaked, change it. Removing the file is not enough.
 
 ## Skill check
 

@@ -1,6 +1,6 @@
 # Module 21: MyLearn Map and References
 
-Previous: [Module 20: Cheat sheet and glossary](20-cheat-sheet-glossary.md) · [Course home](README.md)
+Previous: [Module 20: Cheat sheet and glossary](20-cheat-sheet-glossary.md) · [Course home](README.md) · Next: [Module 22: Interview question bank](22-interview-question-bank.md)
 
 This course is independent. It follows the public outline of Oracle's OKE Specialist course, but all text and labs were written separately. It is not an Oracle product.
 

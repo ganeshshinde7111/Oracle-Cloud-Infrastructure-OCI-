@@ -85,19 +85,35 @@ kubectl create deploy x --image=y --dry-run=client -o yaml
 
 | Term | Meaning |
 |---|---|
+| **API** | Interface through which programs talk to each other, usually over HTTP |
 | **Availability domain (AD)** | One or more isolated data centres in a region |
 | **Add-on** | Cluster software such as CoreDNS that OKE installs and can update |
 | **Bastion** | OCI service for time-limited SSH access to private resources |
 | **CCM** | Cloud controller manager. Connects Kubernetes to OCI, for example to create load balancers |
 | **CNI** | Container Network Interface. Plugin that gives pods their network |
 | **Compartment** | Logical container for OCI resources, used for access and cost |
+| **Container** | Running copy of an image: an isolated process on a shared kernel |
+| **Control plane** | The brain of a cluster: API server, etcd, scheduler, controllers |
+| **CIDR** | Notation for a range of addresses, such as `10.0.1.0/24` |
+| **CRD** | Custom resource definition. Adds a new object type to Kubernetes |
 | **CSI** | Container Storage Interface. Plugin that provides volumes |
+| **DaemonSet** | One pod on every node |
+| **Deployment** | Keeps a number of equal pods running and updates them |
 | **DRG** | Dynamic routing gateway. Connects VCNs, regions and on-premises networks |
 | **Dynamic group** | IAM group whose members are OCI resources, such as instances |
 | **Fault domain (FD)** | Separate hardware group inside an AD. Each AD has three |
 | **Gateway API** | Newer Kubernetes standard for routing traffic. Successor to Ingress |
+| **Helm chart** | Package of Kubernetes manifests with settings |
 | **HPA / VPA** | Autoscaling of the number of pods / of their CPU and memory |
+| **Image** | Packed application with everything it needs. Never changes |
+| **Ingress** | Rules that send web traffic to services by host name and path |
+| **kubelet** | Agent on each node that starts containers |
+| **Kubernetes** | System that runs containers on many machines and keeps the desired state |
 | **KMS / Vault** | OCI services for keys and secrets |
+| **Label / selector** | Name-value sticker on an object / search for objects by sticker |
+| **Manifest** | YAML file that describes a Kubernetes object |
+| **Namespace** | Folder in a cluster that separates teams or environments |
+| **Node** | Machine that runs pods |
 | **Node cycling** | OKE feature that replaces nodes or boot volumes step by step |
 | **NPN** | VCN-native pod networking |
 | **NSG** | Network security group. Firewall rules attached to resources |
@@ -105,11 +121,19 @@ kubectl create deploy x --image=y --dry-run=client -o yaml
 | **OCIR** | OCI Container Registry |
 | **OCPU** | Oracle's CPU unit. On x86 it equals 2 vCPUs |
 | **OSOK** | OCI Service Operator for Kubernetes |
+| **Pod** | Smallest unit in Kubernetes: one or more containers with a shared address |
+| **Probe** | Health question from the kubelet: ready, alive or started? |
 | **PDB** | PodDisruptionBudget. Limits voluntary interruptions |
 | **PV / PVC** | A piece of storage / a request for storage |
+| **Reconciliation** | Loop that compares desired and actual state and corrects the difference |
+| **Registry** | Server that stores images |
+| **Request / limit** | Reserved amount / maximum of CPU and memory for a container |
 | **RBAC** | Role-based access control inside Kubernetes |
 | **RPO / RTO** | Acceptable data loss / acceptable time to recover |
+| **Service** | One stable name and address for a group of pods |
 | **Service gateway** | Private path from a VCN to Oracle services |
+| **Taint / toleration** | Node repels pods / pod is allowed anyway |
+| **TLS** | Encryption for network connections, used by HTTPS |
 | **VCN** | Virtual cloud network |
 | **VNIC** | Virtual network card. Limits pods per node with NPN |
 | **Workload identity** | OCI permissions for a Kubernetes service account, without keys |
