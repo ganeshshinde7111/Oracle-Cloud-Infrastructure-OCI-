@@ -1,0 +1,313 @@
+# Module 17: Troubleshooting and Break/Fix Labs
+
+**Level:** All levels · **Cost:** Most scenarios run on `kind` or any cluster · **MyLearn module covered:** Skills used across all modules
+
+Previous: [Module 16: Architect design](16-architect-design.md) · [Course home](README.md) · Next: [Module 18: Capstone projects](18-capstone-projects.md)
+
+## 17.1 A method that works
+
+1. **Define** the problem. What fails, since when, for whom?
+2. **What changed?** Release, upgrade, policy, certificate, network rule.
+3. **Find the layer**, from the outside in: DNS → load balancer → Service → Pod → Node → Cluster → OCI.
+4. **Read** events and logs before changing anything.
+5. **Change one thing**, then test.
+6. **Write down** the cause and the prevention.
+
+```mermaid
+flowchart TD
+  A["Application does not answer"] --> B{"Pod Running and Ready?"}
+  B -->|Pending| C["describe pod: resources, taints, PVC, node selector"]
+  B -->|ImagePullBackOff| D["Name, tag, secret, architecture, egress"]
+  B -->|CrashLoopBackOff| E["logs --previous, config, memory, probes"]
+  B -->|Yes| F{"Service has endpoints?"}
+  F -->|No| G["Selector, labels, readiness"]
+  F -->|Yes| H{"Works from inside the cluster?"}
+  H -->|No| I["targetPort, NetworkPolicy, app listens on 0.0.0.0"]
+  H -->|Yes| J["Load balancer health, NSGs, DNS, TLS"]
+```
+
+## 17.2 First commands
+
+```bash
+kubectl get pods -A -o wide | grep -v Running
+kubectl get events -A --sort-by=.lastTimestamp | tail -30
+kubectl describe pod <pod>; kubectl logs <pod> --previous
+kubectl get endpointslices -l kubernetes.io/service-name=<service>
+kubectl run net --rm -it --restart=Never --image=docker.io/nicolaka/netshoot -- bash
+kubectl debug <pod> -it --image=docker.io/library/busybox:1.37 --target=<container>
+```
+
+## 17.3 Pod problems
+
+| State | Usual causes |
+|---|---|
+| `Pending` | Not enough CPU or memory requests free, taints, node selector, PVC, **no pod IPs left** or pods-per-node limit |
+| `ContainerCreating` for a long time | Volume attach, CNI, missing Secret or ConfigMap |
+| `ImagePullBackOff` | Wrong name, no pull secret, no egress |
+| `ImageInspectError` | Short image name on Kubernetes 1.34 or later |
+| `CrashLoopBackOff` | Application error, bad configuration, liveness probe too strict |
+| `OOMKilled` (exit 137) | Memory limit too low, or a leak |
+| Exit 1 or `exec format error` | Wrong CPU architecture |
+| `CreateContainerConfigError` | Missing key in a Secret or ConfigMap, or `runAsNonRoot` with a root image |
+| `Evicted` | Node ran out of memory or disk |
+
+## 17.4 OKE problems
+
+| Symptom | Check |
+|---|---|
+| Nodes do not join | Ports 6443 and 12250, service gateway or NAT route, cloud-init runs the OKE script, image version matches |
+| Node is `NotReady` | `journalctl -u kubelet`, CNI pods, disk space, Node Doctor |
+| `LoadBalancer` stays pending | Service events, `cloud-controller-manager` log, load balancer limit, subnet size, policies |
+| Load balancer: all backends critical | NodePort range and 10256 from the load balancer subnet, readiness |
+| Cannot run `kubectl` | Endpoint type, security rule for your IP, expired CLI session, clock |
+| `kubectl logs` and `exec` time out, but `get` works | TCP 10250 from the API endpoint to workers |
+| Webhook timeouts on every create | A failing webhook pod, or the API cannot reach the pod subnet |
+| Volume will not attach | Availability domain, attachment limit of the shape, in-transit encryption with iSCSI |
+| `Out of host capacity` | Other AD, fault domain or shape. Capacity reservation |
+| DNS fails sometimes | CoreDNS replicas and CPU, UDP 53 rules, NodeLocal DNSCache |
+| `NotAuthorizedOrNotFound` | IAM policy, compartment or region. OCI does not say which |
+
+```bash
+source ~/oke-course/env.sh
+oci ce work-request list -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --query 'data[?status==`FAILED`].{op:"operation-type",id:id}' --output table
+oci ce work-request-error list -c "$COMPARTMENT_ID" --work-request-id <id>
+oci ce work-request-log-entry list -c "$COMPARTMENT_ID" --work-request-id <id>
+oci limits value list -c "$TENANCY_ID" --service-name container-engine --all --output table
+```
+
+**Network Path Analyzer** (Networking > Network Command Center) checks routes and rules between two points without sending traffic. **VCN flow logs** show accepted and rejected packets.
+
+## 17.5 Break/fix labs
+
+Each scenario is broken on purpose. Apply it, find the cause with commands, fix it, and only then open the answer.
+
+```bash
+kubectl create namespace broken && kubectl config set-context --current --namespace=broken
+```
+
+### Scenario 1
+
+```yaml
+# s1.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: s1}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: s1}}
+  template:
+    metadata: {labels: {app: s1}}
+    spec:
+      containers:
+        - {name: web, image: "docker.io/library/nginx:1.99-none"}
+```
+
+<details><summary>Answer</summary>
+
+`ImagePullBackOff`. The tag does not exist. Fix: `kubectl set image deploy/s1 web=docker.io/library/nginx:alpine`.
+
+</details>
+
+### Scenario 2
+
+```yaml
+# s2.yaml
+apiVersion: v1
+kind: Service
+metadata: {name: s2}
+spec:
+  selector: {app: s2-web}
+  ports: [{port: 80, targetPort: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: s2}
+spec:
+  selector: {matchLabels: {app: s2}}
+  template:
+    metadata: {labels: {app: s2}}
+    spec:
+      containers:
+        - {name: web, image: "docker.io/library/nginx:alpine", ports: [{containerPort: 80}]}
+```
+
+<details><summary>Answer</summary>
+
+There are **two** faults. The selector does not match, so there are no endpoints. When you fix that, `targetPort` 8080 is also wrong, because nginx listens on 80.
+
+</details>
+
+### Scenario 3
+
+```yaml
+# s3.yaml
+apiVersion: v1
+kind: Pod
+metadata: {name: s3}
+spec:
+  containers:
+    - name: app
+      image: docker.io/library/python:3.13-alpine
+      command: ["python", "-c", "x = bytearray(200*1024*1024); import time; time.sleep(3600)"]
+      resources: {limits: {memory: 64Mi}}
+```
+
+<details><summary>Answer</summary>
+
+`OOMKilled`, exit code 137, seen in `kubectl describe pod s3`. Raise the limit above 200 MiB, or make the program use less memory.
+
+</details>
+
+### Scenario 4
+
+```yaml
+# s4.yaml
+apiVersion: v1
+kind: Pod
+metadata: {name: s4}
+spec:
+  nodeSelector: {disk: nvme}
+  containers:
+    - name: app
+      image: docker.io/library/nginx:alpine
+      resources: {requests: {cpu: "64"}}
+```
+
+<details><summary>Answer</summary>
+
+`Pending`. Two reasons in the events: no node has the label `disk=nvme`, and no node has 64 free CPUs. Remove the selector and lower the request.
+
+</details>
+
+### Scenario 5
+
+```yaml
+# s5.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: s5}
+spec:
+  selector: {matchLabels: {app: s5}}
+  template:
+    metadata: {labels: {app: s5}}
+    spec:
+      containers:
+        - name: web
+          image: docker.io/library/nginx:alpine
+          livenessProbe:
+            httpGet: {path: /healthy, port: 80}
+            periodSeconds: 3
+            failureThreshold: 2
+```
+
+<details><summary>Answer</summary>
+
+The pod restarts again and again, but the application is fine. The liveness probe calls a path that returns 404. Use `/`. Lesson: a wrong liveness probe causes outages.
+
+</details>
+
+### Scenario 6
+
+```yaml
+# s6.yaml
+apiVersion: v1
+kind: Pod
+metadata: {name: s6}
+spec:
+  securityContext: {runAsNonRoot: true}
+  containers:
+    - name: app
+      image: docker.io/library/nginx:alpine
+      envFrom: [{configMapRef: {name: s6-config}}]
+```
+
+<details><summary>Answer</summary>
+
+`CreateContainerConfigError`. Two reasons: the image runs as root, and ConfigMap `s6-config` does not exist. Use `docker.io/nginxinc/nginx-unprivileged:alpine` and create the ConfigMap.
+
+</details>
+
+### Scenario 7 (OKE)
+
+In the Console, remove the worker ingress rule for `30000-32767` from the load balancer subnet, then open your Lab 8D service.
+
+<details><summary>Answer</summary>
+
+The backends become critical and clients get 502 or a timeout. The controller may repair the rule later, because it manages security lists by default. Restore the rule. With `security-rule-management-mode: "None"` nothing repairs it, and it is your responsibility.
+
+</details>
+
+### Scenario 8 (OKE)
+
+Remove the API endpoint's egress rule for TCP 10250 to the workers. Try `kubectl get pods`, then `kubectl logs`.
+
+<details><summary>Answer</summary>
+
+`get` works because it only talks to the API server. `logs` and `exec` time out because the API server cannot reach the kubelet. Restore the rule.
+
+</details>
+
+### Scenario 9
+
+```yaml
+# s9.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: s9}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: s9}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: s9}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: s9}}
+  template:
+    metadata: {labels: {app: s9}}
+    spec:
+      containers:
+        - {name: web, image: "docker.io/library/nginx:alpine"}
+```
+
+Now drain the node that runs it.
+
+<details><summary>Answer</summary>
+
+The drain repeats `Cannot evict pod as it would violate the pod's disruption budget`. One replica with `minAvailable: 1` allows no disruption. Use two replicas. Remember to uncordon the node.
+
+</details>
+
+### Scenario 10 (OKE)
+
+Create a cluster whose services CIDR overlaps your on-premises range. Which symptom appears?
+
+<details><summary>Answer</summary>
+
+Pods cannot reach some on-premises addresses. Traffic to those addresses is handled as cluster services and never leaves the node. The only fix is a new cluster. This is why planning matters.
+
+</details>
+
+```bash
+kubectl config set-context --current --namespace=default && kubectl delete namespace broken
+```
+
+## 17.6 Post-incident template
+
+```text
+Summary:     what happened, who was affected, how long
+Timeline:    UTC times: start, detected, mitigated, resolved
+Root cause:  technical cause, and why it was possible
+What helped / what slowed us down
+Actions:     owner and date for each. At least one that prevents and one that detects sooner
+```
+
+Write it without blame. The aim is a better system.
+
+## References
+
+- [Troubleshooting OKE](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengtroubleshooting.htm)
+- [Node troubleshooting](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengtroubleshooting_topic-node_troubleshooting.htm)
+- [Known issues](https://docs.oracle.com/en-us/iaas/Content/ContEng/known-issues/conteng-known-issues.htm)
+- [Kubernetes debugging](https://kubernetes.io/docs/tasks/debug/)
