@@ -51,7 +51,7 @@ byFile['README.md'] = 'home';
 
 // ---------- Markdown to HTML ----------
 const diagrams = [];
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = (s) => s.toLowerCase().replace(/[^\w\s-]/g, '').trim().replace(/\s/g, '-');      // the same names as on GitHub
 const md = new MarkdownIt({ html: true, linkify: false });
 md.renderer.rules.fence = (tokens, i) => {
   const lang = tokens[i].info.trim(); const code = tokens[i].content;
@@ -173,5 +173,8 @@ const articles = mods.map((m, i) => {
 const out = read(path.join(here, 'template.html'))
   .replace('/*FONTS*/', () => fonts).replace('<!--NAV-->', () => nav).replace('<!--MAP-->', () => map)
   .replace('<!--README-->', () => draw(readme)).replace('<!--ARTICLES-->', () => articles);
+const ids = new Set([...out.matchAll(/ id="([^"]+)"/g)].map((x) => x[1]));
+const lost = [...new Set([...out.matchAll(/ href="#([^"]+)"/g)].map((x) => x[1]))].filter((h) => !ids.has(h));
+if (lost.length) throw new Error('Links to a missing section:\n' + lost.join('\n'));
 fs.writeFileSync(path.join(course, 'index.html'), out);
 console.log(`index.html: ${mods.length} modules, ${svgs.length} diagrams, ${(out.length / 1e6).toFixed(1)} MB`);
