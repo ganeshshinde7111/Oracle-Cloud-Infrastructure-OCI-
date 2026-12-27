@@ -14,7 +14,30 @@ After this module you can:
 - Write a small, secure, multi-stage Dockerfile
 - Build images for both x86 and Arm, which matters on OCI
 
+## Time plan
+
+**Total time.** First round: **2 h 55 min** in 2 sessions · Second round: **+20 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 10 min | First | 1 |
+| 1.1 Why containers exist | 10 min | First | 1 |
+| 1.2 Docker components | 15 min | First | 1 |
+| 1.3 Lab 1A: Docker basic commands | 30 min | First | 1 |
+| 1.4 Working with images | 15 min | First | 1 |
+| 1.5 Lab 1B: Build the course application | 40 min | First | 2 |
+| 1.6 Lab 1C: Multi-stage builds | 30 min | First | 2 |
+| 1.7 Lab 1D: Multi-architecture images | 20 min | Second |  |
+| 1.8 Good image habits | 5 min | First | 2 |
+| Clean up | 5 min | First | 2 |
+| Key points to remember | 5 min | First | 2 |
+| Skill check | 10 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 10 min*
 
 **Before this module:** [Foundation 1](00-1-foundations-computers-linux-networks.md) (process, port, Linux commands) and [Foundation 2](00-2-foundations-cloud-and-oci.md) (virtual machine). [Foundation 3](00-3-foundations-platform-infrastructure.md) shows where containers fit in the whole platform.
 
@@ -100,6 +123,8 @@ The whole of this module in one animation.
 
 ## 1.1 Why containers exist
 
+*Time: about 10 min*
+
 An application needs more than its own code. It needs a runtime, libraries, configuration and OS packages. If any of these differ between a laptop and a server, the application can break. A **container image** packages the application with everything it needs in user space, so the same package runs everywhere.
 
 | | Virtual machine | Container |
@@ -164,6 +189,8 @@ A Kubernetes **pod** is a direct use of this idea: its containers share one `net
 **Security follows from this design.** All containers on a host use one kernel, so a kernel bug can affect all of them. For stronger separation, run different tenants on different nodes, or use OKE virtual nodes, which isolate each pod with a hypervisor.
 
 ## 1.2 Docker components
+
+*Time: about 15 min*
 
 ```mermaid
 flowchart LR
@@ -269,6 +296,8 @@ flowchart LR
 
 ## 1.3 Lab 1A: Docker basic commands
 
+> **Time:** about 30 min
+>
 > **What we do:** You start, inspect, stop and delete a container.
 >
 > **Why:** Kubernetes does the same steps for you. When something fails, you need to know them one by one.
@@ -364,6 +393,8 @@ docker rm -f cache; docker network rm shop; docker volume rm redis-data
 If the memory command says `No such file or directory`, your Linux machine uses the older cgroups v1. Read `/sys/fs/cgroup/memory/memory.limit_in_bytes` instead.
 
 ## 1.4 Working with images
+
+*Time: about 15 min*
 
 Each filesystem-changing instruction in a Dockerfile makes a layer. Layers are cached, so **put things that change rarely first**.
 
@@ -475,6 +506,8 @@ The application itself is a tiny web server. `/` answers with the name of the ma
 
 ## 1.5 Lab 1B: Build the course application
 
+> **Time:** about 40 min, and 5 min of it is waiting
+>
 > **What we do:** You write a small web program and pack it into your own image.
 >
 > **Why:** Real work starts with your own image, not with a ready one. Modules 2 and 8 use this image again.
@@ -552,6 +585,8 @@ docker rm -f demo
 
 ## 1.6 Lab 1C: Multi-stage builds
 
+> **Time:** about 30 min, and 5 min of it is waiting
+>
 > **What we do:** You build a program in one image and move only the result to a second, tiny image.
 >
 > **Why:** Smaller images start faster and give an attacker less to use.
@@ -629,6 +664,8 @@ flowchart LR
 
 ## 1.7 Lab 1D: Multi-architecture images
 
+> **Time:** about 20 min, and 10 min of it is waiting
+>
 > **What we do:** You build one image name that works on two kinds of processor.
 >
 > **Why:** OCI has x86 and Arm machines. The wrong kind gives `exec format error`.
@@ -653,6 +690,8 @@ A multi-platform result usually has to be pushed to a registry rather than loade
 
 ## 1.8 Good image habits
 
+*Time: about 5 min*
+
 1. Pin versions. Never deploy `latest`: you cannot tell what is running or roll back reliably.
 2. Run as a non-root numeric user.
 3. Use small base images and multi-stage builds.
@@ -673,6 +712,8 @@ A multi-platform result usually has to be pushed to a registry rather than loade
 
 ## Clean up
 
+*Time: about 5 min*
+
 ```bash
 docker rm -f web demo t1 2>/dev/null
 docker buildx rm multi
@@ -689,6 +730,8 @@ Keep `~/oke-course/app`. You need it in Module 2.
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - An image is the package. A container is a running copy of it.
 - A container is a process with its own view (namespaces) and limits (cgroups). It shares the kernel.
 - `-p outside:inside` publishes a port. `EXPOSE` does not.
@@ -698,6 +741,8 @@ Keep `~/oke-course/app`. You need it in Module 2.
 - An image for x86 does not run on Arm, unless you build for both.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Which Linux feature limits how much memory a container can use?
 2. What is the difference between an image and a container?

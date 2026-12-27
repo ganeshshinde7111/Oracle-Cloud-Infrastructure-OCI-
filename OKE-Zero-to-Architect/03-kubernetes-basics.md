@@ -14,7 +14,34 @@ After this module you can:
 
 You can do this whole module without an Oracle account, using a local cluster. That keeps your OCI credit for the OKE modules.
 
+## Time plan
+
+**Total time.** First round: **6 h 15 min** in 5 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 15 min | First | 1 |
+| 3.1 Why Kubernetes | 5 min | First | 1 |
+| 3.2 Architecture | 20 min | First | 1 |
+| 3.3 Lab 3A: Create a local cluster | 25 min | First | 1 |
+| 3.4 Lab 3B: kubectl essentials | 25 min | First | 1 |
+| 3.5 Lab 3C: Namespaces and Pods | 40 min | First | 2 |
+| 3.6 Lab 3D: Deployments, scaling, updates, rollback | 50 min | First | 2 |
+| 3.7 Lab 3E: Services and DNS | 35 min | First | 3 |
+| 3.8 Lab 3F: ConfigMaps and Secrets | 30 min | First | 3 |
+| 3.9 Lab 3G: Other workload types | 35 min | First | 4 |
+| 3.10 Lab 3H: Labels and scheduling | 25 min | First | 4 |
+| 3.11 Lab 3I: Break and fix | 40 min | First | 5 |
+| 3.12 A look at Helm | 10 min | First | 5 |
+| Clean up | 5 min | First | 5 |
+| Key points to remember | 5 min | First | 5 |
+| Skill check | 10 min | First | 5 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 15 min*
 
 **Before this module:** [Module 1](01-containerization.md) (image, container) and [Foundation 1](00-1-foundations-computers-linux-networks.md) (ports, DNS, YAML).
 
@@ -160,9 +187,13 @@ Five verbs are enough for the start: `get` (list), `describe` (details), `logs` 
 
 ## 3.1 Why Kubernetes
 
+*Time: about 5 min*
+
 One container on one server is easy. Hundreds of containers across many servers need something that places them, restarts them, connects them, updates them and scales them. Kubernetes does this by **reconciliation**: you declare the desired state, and controllers keep working to make reality match it.
 
 ## 3.2 Architecture
+
+*Time: about 20 min*
 
 ```mermaid
 flowchart TB
@@ -289,6 +320,8 @@ A real cluster needs several machines. For learning, *kind* ("Kubernetes in Dock
 
 ## 3.3 Lab 3A: Create a local cluster
 
+> **Time:** about 25 min, and 5 min of it is waiting
+>
 > **What we do:** You create a small Kubernetes cluster on your own computer.
 >
 > **Why:** It is free, quick and safe to break. All commands are the same as on OKE.
@@ -326,6 +359,8 @@ kubectl get pods -A
 
 ## 3.4 Lab 3B: kubectl essentials
 
+> **Time:** about 25 min
+>
 > **What we do:** You learn how to ask Kubernetes for help and how to see which cluster you are talking to.
 >
 > **Why:** Nobody knows all fields by heart. And a command in the wrong cluster can be a disaster.
@@ -401,6 +436,8 @@ Do not confuse it with the *Linux* namespaces of Module 1. It is the same word f
 
 ## 3.5 Lab 3C: Namespaces and Pods
 
+> **Time:** about 40 min
+>
 > **What we do:** You make a namespace and run one single pod, look at it from all sides, and delete it.
 >
 > **Why:** You see the smallest unit of Kubernetes, and why nobody uses it alone.
@@ -530,6 +567,8 @@ The last two **must** match, or Kubernetes refuses the file.
 
 ## 3.6 Lab 3D: Deployments, scaling, updates, rollback
 
+> **Time:** about 50 min, and 5 min of it is waiting
+>
 > **What we do:** You run three copies of a web server, delete them, scale, update, and repair a broken update.
 >
 > **Why:** This is the daily work with Kubernetes, and the most common subject in interviews.
@@ -723,6 +762,8 @@ A **Service** is like the main phone number of a company. You always call the sa
 
 ## 3.7 Lab 3E: Services and DNS
 
+> **Time:** about 35 min
+>
 > **What we do:** You give your pods one fixed name and address, and call them from another pod.
 >
 > **Why:** Pods come and go, and their addresses change. The name of a Service stays.
@@ -831,6 +872,8 @@ A pod can receive them in two ways:
 
 ## 3.8 Lab 3F: ConfigMaps and Secrets
 
+> **Time:** about 30 min
+>
 > **What we do:** You give a program a setting and a password from outside.
 >
 > **Why:** The same image must run in test and production. And a password never belongs in an image.
@@ -927,6 +970,8 @@ A Deployment suits programs that run forever and whose copies are all equal. Oth
 
 ## 3.9 Lab 3G: Other workload types
 
+> **Time:** about 35 min, and 5 min of it is waiting
+>
 > **What we do:** You run a task that ends, a task on a timetable, and one helper on each node.
 >
 > **Why:** Not every program is a web server that runs forever.
@@ -1072,6 +1117,8 @@ You can influence this:
 
 ## 3.10 Lab 3H: Labels and scheduling
 
+> **Time:** about 25 min
+>
 > **What we do:** You reserve a node and place one pod on it.
 >
 > **Why:** Real clusters have special nodes: GPU, fast disks, licences.
@@ -1156,6 +1203,8 @@ flowchart LR
 
 ## 3.11 Lab 3I: Break and fix
 
+> **Time:** about 40 min
+>
 > **What we do:** You start three pods that are broken on purpose.
 >
 > **Why:** You learn more from faults than from things that work. These three are the most common ones.
@@ -1223,6 +1272,8 @@ flowchart TD
 
 ## 3.12 A look at Helm
 
+*Time: about 10 min*
+
 Helm packages Kubernetes manifests as **charts** with configurable values. Several later labs use it.
 
 ```bash
@@ -1246,6 +1297,8 @@ helm uninstall demo
 
 ## Clean up
 
+*Time: about 5 min*
+
 ```bash
 kubectl config set-context --current --namespace=default
 kind delete cluster --name oke-basics
@@ -1258,6 +1311,8 @@ kind delete cluster --name oke-basics
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - You declare the result. Controllers compare and correct, forever.
 - The API server is the only door. etcd remembers everything.
 - Pods are temporary. A Deployment keeps their number, and a Service keeps their address.
@@ -1268,6 +1323,8 @@ kind delete cluster --name oke-basics
 - `get`, `describe`, `logs`: in this order.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Which component is the only one that talks to etcd directly?
 2. Which control plane component creates an OCI load balancer?

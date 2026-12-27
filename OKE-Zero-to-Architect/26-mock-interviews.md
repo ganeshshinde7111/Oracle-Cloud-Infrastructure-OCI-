@@ -14,7 +14,27 @@ After this module you can:
 - Give and accept useful feedback
 - Know which modules you must repeat
 
+## Time plan
+
+**Total time.** First round: **1 h 25 min** · Second round: **+4 h 30 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Rules | 5 min | First | 1 |
+| Interview 1: Fresher, cloud or DevOps trainee (30 minutes) | 45 min | Second |  |
+| Interview 2: Kubernetes administrator, two to five years (45 minutes) | 1 h | Second |  |
+| Interview 3: OKE and OCI engineer (50 minutes) | 1 h 5 min | First | 1 |
+| Interview 4: Site reliability or platform engineer, senior (60 minutes) | 1 h 15 min | Second |  |
+| Interview 5: Cloud architect (75 minutes) | 1 h 30 min | Second |  |
+| Scoring sheet | 5 min | First | 1 |
+| Feedback that helps | 5 min | First | 1 |
+| Key points to remember | 5 min | First | 1 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Rules
+
+*Time: about 5 min*
 
 1. The interviewer says nothing about right or wrong during the interview.
 2. The candidate does not look at notes.
@@ -24,6 +44,8 @@ After this module you can:
 **Alone?** Record yourself with your phone, and mark the recording the next day.
 
 ## Interview 1: Fresher, cloud or DevOps trainee (30 minutes)
+
+*Time: about 45 min*
 
 | Min. | Question | A good answer contains |
 |---|---|---|
@@ -40,6 +62,8 @@ After this module you can:
 
 ## Interview 2: Kubernetes administrator, two to five years (45 minutes)
 
+*Time: about 1 h*
+
 | Min. | Question | A good answer contains |
 |---|---|---|
 | 0–5 | Describe a cluster that you have run. | Size, purpose, own part, a number |
@@ -54,6 +78,8 @@ After this module you can:
 *Follow-ups:* "And if the PDB blocks the drain?" "What does `can-i` answer for `delete`?"
 
 ## Interview 3: OKE and OCI engineer (50 minutes)
+
+*Time: about 1 h 5 min*
 
 | Min. | Question | A good answer contains |
 |---|---|---|
@@ -71,6 +97,8 @@ After this module you can:
 
 ## Interview 4: Site reliability or platform engineer, senior (60 minutes)
 
+*Time: about 1 h 15 min*
+
 | Min. | Question | A good answer contains |
 |---|---|---|
 | 0–8 | Tell me about your hardest incident. | STAR, own part, prevention |
@@ -85,6 +113,8 @@ After this module you can:
 
 ## Interview 5: Cloud architect (75 minutes)
 
+*Time: about 1 h 30 min*
+
 | Min. | Part | A good answer contains |
 |---|---|---|
 | 0–8 | Your last architecture: which decision would you change today? | Honest, with a reason |
@@ -97,6 +127,8 @@ After this module you can:
 *Difficult point in the design:* disaster recovery inside a country with only **one** OCI region. Possible answers: a second provider or data centre in the country, or a legal check whether an encrypted copy abroad is permitted. A good candidate names the conflict instead of hiding it.
 
 ## Scoring sheet
+
+*Time: about 5 min*
 
 Copy this for each interview:
 
@@ -117,11 +149,15 @@ Copy this for each interview:
 
 ## Feedback that helps
 
+*Time: about 5 min*
+
 - **Concrete:** "You named five causes, but not which one you check first."
 - **Two and one:** two things that were good, one that you would change.
 - **About the answer**, not about the person.
 
 ## Key points to remember
+
+*Time: about 5 min*
 
 - Three practice interviews bring more than thirty hours of reading.
 - The method counts more than the complete list.

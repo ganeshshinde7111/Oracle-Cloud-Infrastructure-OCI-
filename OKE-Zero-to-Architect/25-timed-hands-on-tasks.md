@@ -14,7 +14,24 @@ After this module you can:
 - Check your own result before you say "finished"
 - Work calmly against the clock
 
+## Time plan
+
+**Total time.** First round: **2 h 35 min** in 2 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Prepare the environment | 15 min | First | 1 |
+| Tasks | 1 h 10 min | First | 1 |
+| Solutions | 45 min | First | 2 |
+| Clean up | 5 min | First | 2 |
+| Tasks without a cluster | 15 min | First | 2 |
+| Key points to remember | 5 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Prepare the environment
+
+*Time: about 15 min*
 
 > **What we do:** You solve small tasks against the clock on a local cluster.
 >
@@ -52,6 +69,8 @@ kubectl config set-context --current --namespace=tasks
 The time in brackets is a target for a prepared person. Double it on your first try.
 
 ## Tasks
+
+*Time: about 1 h 10 min*
 
 ### Level 1
 
@@ -120,6 +139,8 @@ kubectl apply -f broken.yaml
 ```
 
 ## Solutions
+
+*Time: about 45 min*
 
 <details>
 <summary>Level 1</summary>
@@ -462,6 +483,8 @@ You find them one after the other, because each one hides the next.
 
 ## Clean up
 
+*Time: about 5 min*
+
 ```bash
 kubectl delete namespace tasks strict
 kubectl config set-context --current --namespace=default
@@ -474,6 +497,8 @@ kubectl config set-context --current --namespace=default
 
 ## Tasks without a cluster
 
+*Time: about 15 min*
+
 Interviewers also like short tasks on paper:
 
 | Task | What they want to see |
@@ -485,6 +510,8 @@ Interviewers also like short tasks on paper:
 | Write a Bash line that counts the pods that are not Running | `kubectl get pods -A --no-headers \| grep -vc Running` |
 
 ## Key points to remember
+
+*Time: about 5 min*
 
 - Generate, change, apply, check.
 - Read the task twice: namespace, name, label, port.

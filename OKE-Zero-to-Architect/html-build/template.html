@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>OKE: Zero to Architect</title>
-<meta name="claude:search" content="A complete self-study course for Oracle Cloud Kubernetes Engine (OKE), from Linux and network basics through Docker, Kubernetes, security and architecture to exams and job interviews. The reader opens modules from a course map, searches all lessons, answers quizzes, ticks off finished modules and copies lab commands. Looks like a cobalt and white technical handbook. Also: Kubernetes tutorial, e-learning site, study guide.">
+<meta name="claude:search" content="A complete self-study course for Oracle Cloud Kubernetes Engine (OKE), from Linux and network basics through Docker, Kubernetes, security and architecture to exams and job interviews. The reader opens modules from a course map, searches all lessons, answers quizzes, ticks off finished modules, sees the study time and finish date and copies lab commands. Looks like a cobalt and white technical handbook. Also: Kubernetes tutorial, e-learning site, study guide.">
 <style>
 /*FONTS*/
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b1020,#e6eaf6);--soft:light-dark(#4a536b,#a3adc6);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#cfd8f3,#2b3453);--link:light-dark(#1240e0,#93abff);--blue:#1240e0;--ok:light-dark(#0b6b3a,#6fd39b);--bad:light-dark(#b3261e,#ff9b92);--str:light-dark(#0b6b3a,#8fd9ae);--num:light-dark(#9a3412,#ffb38a)}
@@ -32,9 +32,8 @@ button,input{font:inherit;color:inherit}
 #found b{display:block;color:var(--link)}#found p{margin:0;padding:14px 16px}
 mark{background:light-dark(#ffe58a,#6b5600);color:inherit}
 
-/* side navigation */
-.wrap{display:grid;grid-template-columns:300px minmax(0,1fr)}
-#side{position:sticky;top:60px;align-self:start;height:calc(100vh - 60px);overflow:auto;padding:8px 12px 40px;border-right:1px solid var(--line);background:var(--bg)}
+/* module list: opens over the page with the Modules button, on every screen size */
+#side{display:none;position:fixed;z-index:4;top:60px;left:0;width:min(400px,100vw);height:calc(100vh - 60px);height:calc(100dvh - 60px);overflow:auto;overscroll-behavior:contain;padding:8px 16px 40px;background:var(--bg);box-shadow:0 0 0 200vmax #0008}#side.open{display:block}
 #side h2{margin:20px 8px 6px;font-size:15px}
 #side a{display:flex;gap:10px;padding:8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:14.5px;line-height:1.35}
 #side a b{flex:none;width:24px;color:var(--soft);font-weight:600;text-align:right}
@@ -42,7 +41,7 @@ mark{background:light-dark(#ffe58a,#6b5600);color:inherit}
 #side a.ok b{color:var(--ok)}#side a.ok span::after{content:" ✓";color:var(--ok)}#side a.ok[aria-current] *,#side a.ok[aria-current] span::after{color:#fff}
 
 /* course map */
-.hero{padding:clamp(28px,4vw,56px) max(4vw,16px);background:var(--blue);color:#fff}
+.hero{padding:clamp(28px,4vw,56px) max(16px,4vw,calc((100vw - 1080px)/2));background:var(--blue);color:#fff}
 .hero h1{margin:0;max-width:none;font-size:clamp(34px,5vw,52px);line-height:1.05}
 .hero>p{max-width:62ch;margin:14px 0 22px}
 .hero .go{display:inline-block;padding:12px 20px;border-radius:6px;background:#fff;color:#1240e0;font-weight:600;text-decoration:none}
@@ -50,6 +49,8 @@ mark{background:light-dark(#ffe58a,#6b5600);color:inherit}
 .map{margin-top:30px}
 .line{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding:12px 0}
 .line h2{margin:9px 0 0;font-size:17px;line-height:1.25}
+.pace{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:24px 0 0}.pace label{font-weight:600}.pace input{width:76px;min-height:44px;padding:0 10px;border:0;border-radius:6px;background:#fff;color:#0b1020;font:inherit;font-size:16px}.hero .pace p{flex:1 1 320px;margin:0}
+.stops small{display:block;margin-top:2px;font-size:13px}
 .stops{display:flex;flex-wrap:wrap;gap:12px 0;position:relative}
 .stops a{position:relative;flex:0 0 132px;padding:46px 10px 0 0;color:#fff;font-size:13.5px;line-height:1.3;text-decoration:none}
 .stops a::before{content:"";position:absolute;top:18px;left:0;right:0;height:4px;background:#ffffff70}
@@ -58,11 +59,12 @@ mark{background:light-dark(#ffe58a,#6b5600);color:inherit}
 .stops a:hover span{text-decoration:underline}.stops a.ok b{background:#fff;color:#1240e0}
 
 /* lesson */
-article>header{padding:clamp(24px,4vw,48px) max(4vw,16px);background:var(--zone);border-bottom:1px solid var(--line)}
+article{--pad:max(16px,4vw,calc((100vw - 860px)/2))}
+article>header{padding:clamp(24px,4vw,48px) var(--pad);background:var(--zone);border-bottom:1px solid var(--line)}
 article>header p{margin:0 0 6px;color:var(--soft);font-size:15px}
 article h1:focus{outline:0}
 article h1{margin:0;max-width:24ch;font-size:clamp(30px,4vw,44px);line-height:1.08}
-.body{max-width:900px;padding:20px max(4vw,16px) 72px}
+.body{padding:20px var(--pad) 72px}
 .body>p,.body>ul,.body>ol,.body>blockquote,.body>details{max-width:70ch}
 .body h2{margin:52px 0 12px;padding-top:18px;border-top:2px solid var(--ink);font-size:27px}
 .body h3{margin:34px 0 8px;font-size:21px}
@@ -93,8 +95,7 @@ summary{padding:12px 16px;font-weight:600;cursor:pointer}details>:not(summary){m
 .task{list-style:none;margin-left:-24px}.task label{display:flex;gap:10px;cursor:pointer}.task input{flex:none;width:20px;height:20px;margin-top:4px;accent-color:var(--blue)}
 .finish{margin-top:48px}.done,.tools button{min-height:48px;padding:0 22px;border:2px solid var(--blue);border-radius:6px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}.done[aria-pressed=true]{background:none;border-color:var(--ok);color:var(--ok)}
 .turn{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}.turn a{padding:14px 16px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-weight:600;line-height:1.35}.turn a:hover{background:var(--zone)}.turn small{display:block;color:var(--soft);font-size:14px;font-weight:400}
-#menu{display:none}
-@media(max-width:960px){.wrap{display:block}#menu{display:block}#side{display:none;position:fixed;z-index:4;inset:60px 0 auto;align-self:auto;height:calc(100vh - 60px);height:calc(100dvh - 60px);padding-bottom:96px;border:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#side.open{display:block}}
+@media(max-width:600px){#side{width:100vw;padding-bottom:96px}}
 @media(max-width:600px){.top>a{display:none}.top output{display:none}table{font-size:14px}.line{display:block}.line h2{margin:12px 0}.stops a{flex-basis:33.33%}.turn{grid-template-columns:1fr}}
 @media print{.play,.top,#side,.copy,.finish,.turn,.tools{display:none!important}.wrap{display:block}body{font-size:11pt}pre{white-space:pre-wrap}}
 </style>
@@ -102,7 +103,7 @@ summary{padding:12px 16px;font-weight:600;cursor:pointer}details>:not(summary){m
 <body>
 <a class="skip" href="#main">Go to the lesson</a>
 <header class="top">
-  <button type="button" id="menu" aria-expanded="false" aria-controls="side">Modules</button>
+  <button type="button" id="menu" aria-expanded="false" aria-controls="side"><span aria-hidden="true">☰</span> Modules</button>
   <a href="#home">OKE: Zero to Architect</a>
   <input type="search" id="q" placeholder="Search all lessons" aria-label="Search all lessons" autocomplete="off">
   <output id="count" aria-live="polite"></output>
@@ -116,6 +117,7 @@ summary{padding:12px 16px;font-weight:600;cursor:pointer}details>:not(summary){m
 <h1 tabindex="-1">OKE: Zero to Architect</h1>
 <p>Learn Kubernetes on Oracle Cloud from the first Linux command to architecture, exams and job interviews. Start at F1 and follow the lines. A filled circle is a module you have finished.</p>
 <a class="go" id="go" href="#foundation-1">Start with Foundation 1</a>
+<div class="pace"><label for="pace">My hours per week</label><input type="number" id="pace" min="1" max="60" value="8" inputmode="numeric"><p id="plan" aria-live="polite"></p></div>
 <div class="map"><!--MAP--></div>
 </div>
 <div class="body"><!--README--></div>
@@ -146,7 +148,6 @@ const show = first => {
   if (target && target !== art) { for (let d = target.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; target.scrollIntoView() }
   else if (!first || id) { scrollTo(0, 0); if (current !== art.id) $('h1', art).focus({ preventScroll: true }) }
   current = art.id;
-  if (matchMedia('(min-width:961px)').matches) $('#side [aria-current]')?.scrollIntoView({ block: 'nearest' });
 };
 addEventListener('hashchange', () => show(false));
 menu.onclick = () => {
@@ -167,7 +168,21 @@ const paint = () => {
   for (const a of $$('[data-m]')) a.classList.toggle('ok', done.has(a.dataset.m));
   for (const b of $$('.done')) { const on = done.has(b.dataset.d); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Finished' : 'Mark as finished' }
   $('#count').textContent = lessons.filter(a => done.has(a.id)).length + ' of ' + lessons.length + ' finished';
+  plan();
 };
+
+// Study time: what is left of the first round, and when it ends at this pace
+const pace = $('#pace');
+pace.value = store.get('pace', 8);
+const plan = () => {
+  const left = last => $$('.stops a').reduce((n, a) => n + (a.dataset.s <= last && !done.has(a.dataset.m) ? +a.dataset.min : 0), 0);
+  const h = +pace.value, all = left(5), core = left(4), out = $('#plan');
+  if (!all) { out.textContent = 'You have finished the first round. Go on with the second round.'; return }
+  if (!(h >= 1 && h <= 60)) { out.textContent = 'Enter 1 to 60 hours.'; return }
+  const day = m => { const d = new Date(); d.setDate(d.getDate() + Math.ceil(m / 60 / h * 7)); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) };
+  out.textContent = `First round: about ${Math.ceil(all / 60)} hours left. ` + (core ? `Stages 1 to 5 done by ${day(core)}, all by ${day(all)}.` : `All done by ${day(all)}.`);
+};
+pace.oninput = () => { plan(); if (+pace.value >= 1 && +pace.value <= 60) store.set('pace', +pace.value) };
 
 // Check lists
 const ticks = new Set(store.get('ticks', []));
@@ -179,6 +194,7 @@ for (const a of arts) for (const t of $$('.task input', a)) {
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('button');
+  if (!e.target.closest('#side,#menu')) menuOpen(false);      // a click beside the list closes it
   if (!b) { if (!e.target.closest('#found,#q')) found.hidden = true; if (e.target.closest('#side a')) menuOpen(false); return }
   if (b.classList.contains('copy')) {
     const code = b.parentElement.querySelector('code');
@@ -221,6 +237,7 @@ const build = () => {
   for (const a of lessons) {
     let cur = { id: a.id, t: a.dataset.t, m: a.dataset.n, x: '' }; index.push(cur);
     const walk = el => { for (const n of el.children) {
+      if (n.textContent === 'Time plan') { cur = { x: '' }; continue }      // would match almost every search
       if (/^H[234]$/.test(n.tagName)) index.push(cur = { id: n.id, t: n.textContent, m: a.dataset.n, x: '' });
       else if (n.tagName === 'DETAILS' && !n.classList.contains('qa')) walk(n);
       else if (!/^(FIGURE|NAV|BUTTON)$/.test(n.tagName) && !n.classList.contains('finish')) {
@@ -257,7 +274,7 @@ const search = () => {
 };
 q.oninput = search; q.onfocus = search;
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { found.hidden = true; menuOpen(false) }
+  if (e.key === 'Escape') { found.hidden = true; if (side.classList.contains('open')) { menuOpen(false); menu.focus() } }
   if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus() }
 });
 

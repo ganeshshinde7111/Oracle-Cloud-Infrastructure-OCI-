@@ -15,7 +15,29 @@ After this module you can:
 - Draw a simple network in OCI
 - Say in two sentences what Docker, Kubernetes and OKE are
 
+## Time plan
+
+**Total time.** First round: **1 h 55 min** in 2 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| F2.1 The story: why each technology exists | 10 min | First | 1 |
+| F2.2 What is the cloud? | 10 min | First | 1 |
+| F2.3 Where things are in OCI | 5 min | First | 1 |
+| F2.4 How things are organised | 5 min | First | 1 |
+| F2.5 Who may do what: IAM | 5 min | First | 1 |
+| F2.6 The network in OCI | 10 min | First | 1 |
+| F2.7 Compute, storage and other services | 5 min | First | 1 |
+| F2.8 Kubernetes and OKE in one page | 5 min | First | 1 |
+| F2.9 Lab F2-A: Look around, then build one server | 45 min | First | 2 |
+| Key points to remember | 5 min | First | 2 |
+| Skill check | 10 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## F2.1 The story: why each technology exists
+
+*Time: about 10 min*
 
 Each step solved a problem of the step before it. If you know the problems, you do not need to memorise the technology.
 
@@ -54,6 +76,8 @@ Physical server      Virtual machines              Containers
 - **OKE** (Oracle Cloud Infrastructure Kubernetes Engine) is Kubernetes as a service: Oracle operates the brain of the cluster for you.
 
 ## F2.2 What is the cloud?
+
+*Time: about 10 min*
 
 The cloud is computers of a provider that you rent over the internet. Five properties make it different from normal hosting:
 
@@ -118,6 +142,8 @@ flowchart LR
 
 ## F2.3 Where things are in OCI
 
+*Time: about 5 min*
+
 | Term | Meaning | Comparison |
 |---|---|---|
 | **Region** | A place with data centres, such as Mumbai or Frankfurt | A city |
@@ -152,6 +178,8 @@ flowchart TB
 
 ## F2.4 How things are organised
 
+*Time: about 5 min*
+
 | Term | Meaning | Comparison |
 |---|---|---|
 | **Tenancy** | Your whole account at OCI | The company |
@@ -180,6 +208,8 @@ flowchart TB
 All labs of this course use one compartment, `oke-course`. You can then see all course resources together, and delete them together.
 
 ## F2.5 Who may do what: IAM
+
+*Time: about 5 min*
 
 **IAM** (Identity and Access Management) answers two questions:
 
@@ -211,6 +241,8 @@ Allow group Developers to manage instance-family in compartment oke-course
 Everything is **forbidden** until a policy allows it. **Least privilege** means that you give only the rights that are needed for the work.
 
 ## F2.6 The network in OCI
+
+*Time: about 10 min*
 
 A **virtual cloud network (VCN)** is your private network in OCI. It has a CIDR range such as `10.0.0.0/16`, and nobody else can see into it.
 
@@ -268,6 +300,8 @@ A rule is **stateful** when the answer to an allowed request is allowed automati
 
 ## F2.7 Compute, storage and other services
 
+*Time: about 5 min*
+
 ### Compute
 
 | Term | Meaning |
@@ -314,6 +348,8 @@ All four call the same API. Whatever you click can also be written as code.
 
 ## F2.8 Kubernetes and OKE in one page
 
+*Time: about 5 min*
+
 You will learn all of this slowly. This is only the map.
 
 | Word | One sentence |
@@ -330,6 +366,8 @@ You will learn all of this slowly. This is only the map.
 
 ## F2.9 Lab F2-A: Look around, then build one server
 
+> **Time:** about 45 min, and 5 min of it is waiting
+>
 > **What we do:** You click through the Console, then build one network and one server, and open a web page on it.
 >
 > **Why:** Do it once by hand, and you know what OKE later builds for you automatically.
@@ -386,6 +424,8 @@ python3 -m http.server 8080
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - Physical server, VM, cloud, container, Kubernetes, OKE: each one solves a problem of the one before.
 - A VM has its own OS. A container shares the OS of its host.
 - The provider secures the cloud. You secure what is in it.
@@ -396,6 +436,8 @@ python3 -m http.server 8080
 - What you do not delete, you pay for.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. What does a hypervisor do?
 2. Name one advantage of a container over a VM, and one of a VM over a container.

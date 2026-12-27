@@ -16,7 +16,32 @@ After this module you can:
 - Choose between the worker upgrade methods
 - Patch node images, roll back workers and rotate cluster credentials
 
+## Time plan
+
+**Total time.** First round: **2 h 25 min** in 2 sessions · Second round: **+2 h 10 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 10 min | First | 1 |
+| 11.1 Rules | 5 min | First | 1 |
+| 11.2 Pre-upgrade checklist | 10 min | First | 1 |
+| 11.3 Lab 11A: Upgrade the control plane | 40 min | First | 1 |
+| 11.4 Worker upgrade methods | 5 min | First | 1 |
+| 11.5 Lab 11B: Out of place (any cluster, recommended to learn first) | 1 h | First | 2 |
+| 11.6 Lab 11C: Node cycling (enhanced) | 50 min | Second |  |
+| 11.7 Lab 11D: In place, manual (basic cluster) | 1 h | Second |  |
+| 11.8 Patching node images | 5 min | Second |  |
+| 11.9 Rolling back workers | 5 min | Second |  |
+| 11.10 Rotating cluster credentials | 5 min | Second |  |
+| 11.11 Blue/green clusters | 5 min | Second |  |
+| Key points to remember | 5 min | First | 2 |
+| Skill check | 10 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 10 min*
 
 **Before this module:** drain and PDB ([Module 10](10-administration-and-scaling.md)), control plane and nodes ([Module 3](03-kubernetes-basics.md)).
 
@@ -72,6 +97,8 @@ flowchart LR
 
 ## 11.1 Rules
 
+*Time: about 5 min*
+
 1. **Control plane first**, then workers.
 2. Upgrade one minor version at a time: 1.35 → 1.36 → 1.37.
 3. A control plane upgrade **cannot be undone**. Test elsewhere first.
@@ -94,6 +121,8 @@ There are two different jobs:
 | **Update** | Node image, shape or settings at the same version. This is how you patch the OS |
 
 ## 11.2 Pre-upgrade checklist
+
+*Time: about 10 min*
 
 - [ ] Read the [OKE version notes](https://docs.oracle.com/en-us/iaas/Content/ContEng/Concepts/contengaboutk8sversions.htm) and the Kubernetes changelog
 - [ ] Find deprecated APIs (see below)
@@ -124,6 +153,8 @@ Also try [pluto](https://github.com/FairwindsOps/pluto) or [kubent](https://gith
 
 ## 11.3 Lab 11A: Upgrade the control plane
 
+> **Time:** about 40 min, and 20 min of it is waiting
+>
 > **What we do:** You give the control plane a new Kubernetes version.
 >
 > **Why:** Old versions get no more security fixes, and OKE supports each one only for a limited time.
@@ -153,6 +184,8 @@ Watch your application during this step with a loop such as `while sleep 1; do c
 
 ## 11.4 Worker upgrade methods
 
+*Time: about 5 min*
+
 | Method | How | Cluster | Good | Bad |
 |---|---|---|---|---|
 | **Cycle: replace boot volume** | OKE replaces the boot volume of each node | Enhanced | Keeps the instance and its IP. Useful for bare metal and scarce capacity | Capacity drops during work |
@@ -164,6 +197,8 @@ Watch your application during this step with a loop such as `while sleep 1; do c
 
 ## 11.5 Lab 11B: Out of place (any cluster, recommended to learn first)
 
+> **Time:** about 1 h, and 25 min of it is waiting
+>
 > **What we do:** You build new nodes next to the old ones, and move the work over.
 >
 > **Why:** It is the safest way: until the end you can go back.
@@ -206,6 +241,8 @@ If drain reports pods "that declare no controller", see [Module 10](10-administr
 
 ## 11.6 Lab 11C: Node cycling (enhanced)
 
+> **Time:** about 50 min, and 25 min of it is waiting
+>
 > **What we do:** You let OKE replace the nodes by itself.
 >
 > **Why:** With 50 nodes nobody wants to do it by hand.
@@ -299,6 +336,8 @@ oci ce cluster reboot-cluster-node --cluster-id "$CLUSTER_ID" --node-id <instanc
 
 ## 11.7 Lab 11D: In place, manual (basic cluster)
 
+> **Time:** about 1 h, and 25 min of it is waiting
+>
 > **What we do:** You replace the nodes one by one in the same pool.
 >
 > **Why:** A basic cluster has no automatic way. And you see what the automatic way does inside.
@@ -344,13 +383,19 @@ source ~/oke-course/env.sh && echo "$K8S_VERSION $NODE_POOL_ID"
 
 ## 11.8 Patching node images
 
+*Time: about 5 min*
+
 Oracle publishes new OKE images regularly with security fixes. Do not run `dnf update` on nodes as your normal process, because the change is lost when a node is replaced. Point the pool at the newest image and cycle it. Do this monthly, and faster for critical vulnerabilities.
 
 ## 11.9 Rolling back workers
 
+*Time: about 5 min*
+
 If the new version causes problems, a managed node pool can return to a version that is still supported and within the skew rule. Set the older version and image, then replace nodes with the same methods. The control plane stays on its new version.
 
 ## 11.10 Rotating cluster credentials
+
+*Time: about 5 min*
 
 Cluster root certificates **expire after five years**. Rotation issues new ones, and has a period in which both old and new work.
 
@@ -375,6 +420,8 @@ oci ce cluster complete-credential-rotation --cluster-id "$CLUSTER_ID"
 If nodes or clients still use the old CA when rotation completes, they lose access. Record the creation date of each cluster and plan this years ahead.
 
 ## 11.11 Blue/green clusters
+
+*Time: about 5 min*
 
 For large jumps or risky changes, build a new cluster from code, deploy with GitOps, shift traffic with DNS, and delete the old cluster. This is the only way to undo a control plane upgrade. It needs stateless clusters or replicated data ([Module 16](16-architect-design.md)).
 
@@ -410,6 +457,8 @@ flowchart TB
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - Control plane first, one minor version at a time. It cannot go back.
 - Workers may be older than the control plane, never newer.
 - Test in a non-production cluster first, and check for removed APIs.
@@ -417,6 +466,8 @@ flowchart TB
 - An upgrade shows whether your applications are really highly available.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. What is upgraded first?
 2. Can you downgrade the control plane?

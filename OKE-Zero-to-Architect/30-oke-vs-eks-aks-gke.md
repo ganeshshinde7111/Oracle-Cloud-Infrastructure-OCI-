@@ -14,11 +14,31 @@ After this module you can:
 - Explain the important differences without advertising
 - Name what must change when a workload moves
 
+## Time plan
+
+**Total time.** First round: **40 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| 30.1 What is the same everywhere | 5 min | First | 1 |
+| 30.2 The dictionary | 5 min | First | 1 |
+| 30.3 Important differences | 5 min | First | 1 |
+| 30.4 A fair comparison | 5 min | First | 1 |
+| 30.5 What changes when a workload moves? | 5 min | First | 1 |
+| 30.6 Interview questions | 5 min | First | 1 |
+| Skill check | 10 min | First | 1 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## 30.1 What is the same everywhere
+
+*Time: about 5 min*
 
 Pods, Deployments, Services, RBAC, Helm, `kubectl`, probes, autoscaling with HPA, network policies as an API. The provider runs the control plane, and you run applications. Most of your daily Kubernetes work moves with you.
 
 ## 30.2 The dictionary
+
+*Time: about 5 min*
 
 | Topic | OCI | AWS | Azure | Google Cloud |
 |---|---|---|---|---|
@@ -43,6 +63,8 @@ Pods, Deployments, Services, RBAC, Helm, `kubectl`, probes, autoscaling with HPA
 
 ## 30.3 Important differences
 
+*Time: about 5 min*
+
 | Question | OKE | EKS | AKS | GKE |
 |---|---|---|---|---|
 | **Fee for the control plane** | Basic: none. Enhanced: hourly fee | Hourly fee for each cluster, higher in extended support | Free tier without fee. Standard and Premium with fee | Hourly fee for each cluster |
@@ -60,6 +82,8 @@ Prices, limits and versions change often, so this table has no amounts. Check on
 
 ## 30.4 A fair comparison
 
+*Time: about 5 min*
+
 **Good reasons for OKE:** the company already uses Oracle Database or Oracle applications; bare metal and RDMA networks are needed; the free basic control plane suits many small clusters; the price model fits.
 
 **Good reasons for another provider:** the team knows it well; other data and services are already there; a needed region, service or partner exists only there; the job market in your area.
@@ -69,6 +93,8 @@ Prices, limits and versions change often, so this table has no amounts. Check on
 > *In an interview:* "It depends on where your data and your team are. If your orders are in an Oracle database on OCI, OKE saves network cost and latency. If everything is in AWS, I would need a strong reason to leave." This is more convincing than praise for one provider.
 
 ## 30.5 What changes when a workload moves?
+
+*Time: about 5 min*
 
 | Part | Moves easily? | Work |
 |---|---|---|
@@ -119,6 +145,8 @@ Take your application from [Module 8](08-deployments-and-load-balancing.md). Mar
 
 ## 30.6 Interview questions
 
+*Time: about 5 min*
+
 1. *You know only OKE. How long do you need for EKS?* "The Kubernetes part stays. I need to learn IAM, VPC and load balancer details. I already compared them, and would rebuild my project there first." Do not promise a number of days.
 2. *Which provider is the best?* Name criteria, not a winner.
 3. *What is the largest difference in the network?* How pods get addresses, how many fit on a node, and how load balancers reach them.
@@ -126,6 +154,8 @@ Take your application from [Module 8](08-deployments-and-load-balancing.md). Mar
 5. *What do you check before you compare prices?* Same size, region, traffic, storage, support and discounts. Traffic between regions and to the internet is often forgotten.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. What is called "compartment" in OCI, and what is the closest in Google Cloud?
 2. Which services in AWS correspond to OCI Vault?

@@ -12,9 +12,24 @@ After this module you can:
 - Repeat the whole course in one evening
 - Prepare for an interview in seven days
 
+## Time plan
+
+**Total time.** First round: **2 h 25 min** in 2 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| 33.1 Which plan? | 15 min | First | 1 |
+| 33.2 Revision cards | 2 h | First | 2 |
+| 33.3 Your progress | 5 min | First | 2 |
+| Key points to remember | 5 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## 33.1 Which plan?
 
-The plans assume about one to two hours on weekdays and more at the weekend. If you have less time, stretch them. **Understanding decides, not the date.**
+*Time: about 15 min*
+
+The plans assume about one to two hours on weekdays and more at the weekend. If you have less time, stretch them. The times are the first round of each module. [How much time you need](README.md#how-much-time-you-need) shows how to plan with your own hours. **Understanding decides, not the date.**
 
 | Plan | For | Goal |
 |---|---|---|
@@ -25,62 +40,63 @@ The plans assume about one to two hours on weekdays and more at the weekend. If 
 
 ### 90 days: from zero
 
-| Week | Modules | Result to show |
-|---|---|---|
-| 1 | F1 | Linux commands and a small web server |
-| 2 | F2, F3 | A drawing of a complete platform, from memory |
-| 3 | 0, 1 | Own image, account with budget |
-| 4 | 2, and repeat 1 | Image in OCIR |
-| 5–6 | 3 | Application with Service, ConfigMap and probes |
-| 7 | 4, 5 | First OKE cluster |
-| 8 | 8 | Website with load balancer and TLS |
-| 9 | 9, 6 | Data survives the deletion of a pod |
-| 10 | 10, 11 | Autoscaling, and an upgrade |
-| 11 | 12, 13, 14 | Dashboard, roles, network policies |
-| 12 | 15, 17 | Cluster from Terraform, GitOps, repaired faults |
-| 13 | 18, 28 | Capstone 1 in your portfolio, and exam 1 passed |
+| Week | Modules | Time | Result to show |
+|---|---|---|---|
+| 1 | F1 | 3 h | Linux commands and a small web server |
+| 2 | F2, F3 | 5 h | A drawing of a complete platform, from memory |
+| 3 | 0, 1 | 6 h | Own image, account with budget |
+| 4 | 2, and repeat 1 | 5 h | Image in OCIR |
+| 5–6 | 3 | 6 h | Application with Service, ConfigMap and probes |
+| 7 | 4, 5 | 5 h | First OKE cluster |
+| 8 | 8 | 3 h | Website with load balancer and TLS |
+| 9 | 9, 6 | 4 h | Data survives the deletion of a pod |
+| 10 | 10, 11 | 6 h | Autoscaling, and an upgrade |
+| 11 | 12, 13, 14 | 9 h | Dashboard, roles, network policies |
+| 12 | 15, 17 | 6 h | Cluster from Terraform, GitOps, repaired faults |
+| 13 | 18, 28 | 10 h | Capstone 1 in your portfolio, and exam 1 passed |
 
 Then continue with 16, 19 and 22 to 27.
 
 ### 60 days: production
 
-| Days | Modules |
-|---|---|
-| 1–5 | F2, F3 quickly, 0, 2 |
-| 6–12 | 3 to 5 |
-| 13–22 | 6 to 9 |
-| 23–34 | 10 to 12 |
-| 35–44 | 13 to 15 |
-| 45–50 | 16, 17, 31 |
-| 51–56 | Capstone 2 |
-| 57–60 | 19, 28, 22 |
+| Days | Modules | Time |
+|---|---|---|
+| 1–5 | F2, F3 quickly, 0, 2 | 10 h |
+| 6–12 | 3 to 5 | 11 h |
+| 13–20 | 6, 8, 9, and 7 (its second round) | 8 h |
+| 21–30 | 10 to 12 | 9 h |
+| 31–38 | 13 to 15 | 10 h |
+| 39–43 | 16, 17, 31 | 7 h |
+| 44–50 | Capstone 2 | 16 h |
+| 51–57 | 19, 28, 22 | 13 h |
+| 58–60 | Spare days, for what took longer | – |
 
 ### 30 days: from Kubernetes to OKE and interview
 
-| Days | Modules |
-|---|---|
-| 1–3 | F2, 0, 2 |
-| 4–8 | 4, 5, and 30 for the comparison |
-| 9–14 | 8, 9 |
-| 15–18 | 10, 11 |
-| 19–22 | 13, 14 |
-| 23–25 | 15, 16 |
-| 26–27 | 22, 23 |
-| 28 | 24 |
-| 29 | 26 with a partner |
-| 30 | 27: CV and stories |
+| Days | Modules | Time |
+|---|---|---|
+| 1–3 | F2, 0, 2 | 7 h |
+| 4–8 | 4, 5, and 30 for the comparison | 6 h |
+| 9–13 | 8, 9 | 5 h |
+| 14–17 | 10, 11 | 6 h |
+| 18–20 | 13, 14 | 6 h |
+| 21–23 | 15, 16 | 7 h |
+| 24–27 | 22, 23 | 10 h |
+| 28 | 24 | 2 h |
+| 29 | 26 with a partner | 1 h |
+| 30 | 27: CV and stories | 4 h |
 
 ### 7 days before the interview
 
-| Day | Do this |
-|---|---|
-| 1 | Read the job advert. Mark strong, medium, gap. Exam 1 or 2 in [Module 28](28-practice-exams.md) |
-| 2 | Revision cards 1 to 5, and questions 1 to 90 aloud ([Module 22](22-interview-question-bank.md)) |
-| 3 | Revision cards 6 to 14, and questions 91 to 185 aloud |
-| 4 | Ten scenarios ([Module 23](23-interview-scenarios.md)), and tasks 1 to 10 ([Module 25](25-timed-hands-on-tasks.md)) |
-| 5 | One design ([Module 24](24-system-design-interviews.md)), five STAR stories ([Module 27](27-career-kit.md)) |
-| 6 | Mock interview with a partner ([Module 26](26-mock-interviews.md)). Repeat only the gaps |
-| 7 | Read the key points. Check the equipment. Stop early, and sleep |
+| Day | Do this | Time |
+|---|---|---|
+| 1 | Read the job advert. Mark strong, medium, gap. Exam 1 or 2 in [Module 28](28-practice-exams.md) | 2 h |
+| 2 | Revision cards 1 to 5, and questions 1 to 90 aloud ([Module 22](22-interview-question-bank.md)) | 4 h |
+| 3 | Revision cards 6 to 14, and questions 91 to 185 aloud | 4 h |
+| 4 | Ten scenarios ([Module 23](23-interview-scenarios.md)), and tasks 1 to 10 ([Module 25](25-timed-hands-on-tasks.md)) | 2 h |
+| 5 | One design ([Module 24](24-system-design-interviews.md)), five STAR stories ([Module 27](27-career-kit.md)) | 2 h |
+| 6 | Mock interview with a partner ([Module 26](26-mock-interviews.md)). Repeat only the gaps | 2 h |
+| 7 | Read the key points. Check the equipment. Stop early, and sleep | 1 h |
 
 ### Learning that stays
 
@@ -90,6 +106,8 @@ Then continue with 16, 19 and 22 to 27.
 - **Teach somebody.** Where you get stuck, you have a gap.
 
 ## 33.2 Revision cards
+
+*Time: about 2 h*
 
 One card for each module. Cover the right side, and answer.
 
@@ -214,6 +232,8 @@ One card for each module. Cover the right side, and answer.
 
 ## 33.3 Your progress
 
+*Time: about 5 min*
+
 Copy this list into your own repository and tick it off:
 
 - [ ] Stage 1: Foundations, skill checks at 80%
@@ -226,6 +246,8 @@ Copy this list into your own repository and tick it off:
 - [ ] CV and five stories ready
 
 ## Key points to remember
+
+*Time: about 5 min*
 
 - A plan that you keep is better than a perfect one.
 - Active recall is stronger than reading.

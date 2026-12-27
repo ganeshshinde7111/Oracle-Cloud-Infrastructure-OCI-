@@ -16,7 +16,30 @@ After this module you can:
 - Scan, sign and enforce trusted images
 - Encrypt Kubernetes secrets, block volumes and file systems with your own keys
 
+## Time plan
+
+**Total time.** First round: **2 h 15 min** in 2 sessions · Second round: **+1 h 5 min** · Labs with extra cost: **+1 h 40 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 10 min | First | 1 |
+| 14.1 What is encrypted by default? | 5 min | First | 1 |
+| 14.2 Lab 14A: Vault and keys | 25 min | First | 1 |
+| 14.3 Lab 14B: Vault secrets in pods (enhanced cluster) | 45 min | First | 1 |
+| 14.4 Lab 14C: Secure and scan images | 35 min | First | 2 |
+| 14.5 Lab 14D: Sign, verify and enforce | 40 min | Second |  |
+| 14.6 Lab 14E: Your own key for Kubernetes secrets | 40 min | Extra cost |  |
+| 14.7 Lab 14F: Block volume encryption | 20 min | Second |  |
+| 14.8 Lab 14G: File Storage encryption | 1 h | Extra cost |  |
+| 14.9 Production security checklist | 5 min | Second |  |
+| Key points to remember | 5 min | First | 2 |
+| Skill check | 10 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 10 min*
 
 **Before this module:** Secrets ([Module 3](03-kubernetes-basics.md)), registry ([Module 2](02-container-registry-ocir.md)), encryption and keys ([Foundation 1](00-1-foundations-computers-linux-networks.md)).
 
@@ -54,6 +77,8 @@ This is **envelope encryption**. To rotate the master key, only the small data k
 
 ## 14.1 What is encrypted by default?
 
+*Time: about 5 min*
+
 | Data | At rest | In transit |
 |---|---|---|
 | etcd, including Secrets | Yes, Oracle-managed key. Your key is optional, **only at cluster creation** | TLS |
@@ -89,6 +114,8 @@ So rotating the MEK does not mean encrypting terabytes again. And if the MEK is 
 
 ## 14.2 Lab 14A: Vault and keys
 
+> **Time:** about 25 min, and 5 min of it is waiting
+>
 > **What we do:** You create a safe for keys, one key to encrypt and one to sign.
 >
 > **Why:** All later labs of this module use them.
@@ -129,6 +156,8 @@ SIGN_KEY_ID=$(oci kms management key create -c "$COMPARTMENT_ID" --display-name 
 
 ## 14.3 Lab 14B: Vault secrets in pods (enhanced cluster)
 
+> **Time:** about 45 min, and 5 min of it is waiting
+>
 > **What we do:** A pod reads a password from the Vault.
 >
 > **Why:** In a Kubernetes Secret, everybody with read rights sees it. In the Vault you have rotation and a record of each use.
@@ -247,6 +276,8 @@ sequenceDiagram
 
 ## 14.4 Lab 14C: Secure and scan images
 
+> **Time:** about 35 min, and 10 min of it is waiting
+>
 > **What we do:** You search your image for known security holes.
 >
 > **Why:** Your own code is only a small part of an image. Most holes are in the packages below it.
@@ -326,6 +357,8 @@ flowchart LR
 
 ## 14.5 Lab 14D: Sign, verify and enforce
 
+> **Time:** about 40 min, and 5 min of it is waiting
+>
 > **What we do:** You sign your image, and the cluster then starts only signed images.
 >
 > **Why:** A scan says "no known hole". A signature says "this really comes from us".
@@ -402,6 +435,8 @@ Rules to remember:
 
 ## 14.6 Lab 14E: Your own key for Kubernetes secrets
 
+> **Time:** about 40 min, and 20 min of it is waiting
+>
 > **What we do:** You use your own key for all Secrets in the cluster.
 >
 > **Why:** Some rules demand that *you* control the key, and not the provider.
@@ -440,6 +475,8 @@ In **Observability & Management > Logging > Audit**, search for your key's name.
 
 ## 14.7 Lab 14F: Block volume encryption
 
+> **Time:** about 20 min, and 5 min of it is waiting
+>
 > **What we do:** You encrypt disks with your own key.
 >
 > **Why:** The same reason, now for volumes.
@@ -502,6 +539,8 @@ On bare metal nodes, in-transit encryption between the instance and its volumes 
 
 ## 14.8 Lab 14G: File Storage encryption
 
+> **Time:** about 1 h, and 15 min of it is waiting
+>
 > **What we do:** You encrypt a shared file system twice: on the disk and on the network.
 >
 > **Why:** NFS sends data in clear text by default.
@@ -634,6 +673,8 @@ Clean up with `kubectl delete namespace secure-fss && kubectl delete sc fss-secu
 
 ## 14.9 Production security checklist
 
+*Time: about 5 min*
+
 - [ ] Private API endpoint and private nodes
 - [ ] MFA, groups from the identity provider, no shared users
 - [ ] `use clusters` for users, `manage` only for the platform team
@@ -648,6 +689,8 @@ Clean up with `kubectl delete namespace secure-fss && kubectl delete sc fss-secu
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - Keep secrets in Vault, never in Git or in an image.
 - Scan each image, and again later, because new holes are found every day.
 - A signature shows who built the image. A scan shows how healthy it is. You need both.
@@ -656,6 +699,8 @@ Clean up with `kubectl delete namespace secure-fss && kubectl delete sc fss-secu
 - If a secret has leaked, change it. Removing the file is not enough.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Is base64 encryption?
 2. When can you choose your own key for etcd?

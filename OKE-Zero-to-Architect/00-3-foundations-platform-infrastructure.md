@@ -20,7 +20,35 @@ After this module you can:
 - Use Git for daily work
 - Say which later module teaches each part
 
+## Time plan
+
+**Total time.** First round: **2 h 45 min** in 2 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| F3.1 The complete map | 5 min | First | 1 |
+| F3.2 Compute | 10 min | First | 1 |
+| F3.3 Networks in more depth | 10 min | First | 1 |
+| Lab F3-A: See the layers | 20 min | First | 1 |
+| F3.4 The entrance: from a name to your application | 10 min | First | 1 |
+| F3.5 Storage | 5 min | First | 1 |
+| F3.6 Data services | 10 min | First | 1 |
+| F3.7 Identity, certificates and secrets | 10 min | First | 1 |
+| Lab F3-B: Make a certificate and look inside | 20 min | First | 2 |
+| F3.8 Kubernetes and its plugins | 5 min | First | 2 |
+| F3.9 Git and automation | 25 min | First | 2 |
+| F3.10 Observability | 5 min | First | 2 |
+| F3.11 Availability and recovery | 5 min | First | 2 |
+| F3.12 Cost and organisation | 5 min | First | 2 |
+| F3.13 Everything together: one order in the shop | 5 min | First | 2 |
+| Key points to remember | 5 min | First | 2 |
+| Skill check | 10 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## F3.1 The complete map
+
+*Time: about 5 min*
 
 ```mermaid
 flowchart TB
@@ -55,6 +83,8 @@ flowchart TB
 | Cost and organisation | Who pays and who decides? | F3.12 | Modules 0, 16 |
 
 ## F3.2 Compute
+
+*Time: about 10 min*
 
 ### From hardware to a pod
 
@@ -122,6 +152,8 @@ A CPU has few, clever cores. A **GPU** has thousands of simple ones, which do th
 | **Time synchronisation (NTP/chrony)** | Wrong time breaks certificates, tokens and logs |
 
 ## F3.3 Networks in more depth
+
+*Time: about 10 min*
 
 ### The layers
 
@@ -198,6 +230,8 @@ There are always three separate ranges, and they must not overlap: **nodes**, **
 
 ### Lab F3-A: See the layers
 
+> **Time:** about 20 min
+>
 > **What we do:** You look at your own computer's addresses, routes and one encrypted connection.
 >
 > **Why:** A network fault always sits in one layer. You learn which command shows which layer.
@@ -226,6 +260,8 @@ curl -sv https://docs.oracle.com -o /dev/null 2>&1 | grep -E 'Connected|SSL conn
 The last command shows, in order: the connection to an address and port (layer 4), the encryption (TLS), the certificate with its issuer, and the HTTP answer (layer 7).
 
 ## F3.4 The entrance: from a name to your application
+
+*Time: about 10 min*
 
 | Part | Job | In OCI |
 |---|---|---|
@@ -258,6 +294,8 @@ flowchart LR
 3. If a page does not open, ask at which station it stops. An error 502 or 503 usually comes from the load balancer or gateway: it was reached, but found no healthy target.
 
 ## F3.5 Storage
+
+*Time: about 5 min*
 
 | Type | How you use it | Strong at | Weak at |
 |---|---|---|---|
@@ -300,6 +338,8 @@ flowchart TD
 **The 3-2-1 rule for backups:** three copies, on two kinds of storage, one of them in another place.
 
 ## F3.6 Data services
+
+*Time: about 10 min*
 
 ### Databases
 
@@ -345,6 +385,8 @@ flowchart LR
 4. The email service takes the message later. If it is down for an hour, the messages wait, and nothing is lost.
 
 ## F3.7 Identity, certificates and secrets
+
+*Time: about 10 min*
 
 ### Identity
 
@@ -392,6 +434,8 @@ If one certificate in the chain is missing, you see *unknown authority*. With **
 
 ### Lab F3-B: Make a certificate and look inside
 
+> **Time:** about 20 min
+>
 > **What we do:** You make your own TLS certificate and read what is written in it.
 >
 > **Why:** In Module 8 you put a certificate on a load balancer. *Expired* and *wrong name* are common faults, and you find them by reading the certificate.
@@ -433,6 +477,8 @@ Subject and issuer are the same: it signed itself. No browser will trust it, but
 
 ## F3.8 Kubernetes and its plugins
 
+*Time: about 5 min*
+
 Kubernetes itself does not contain a network, a disk driver or a container runtime. It defines **sockets**, and others build the plugs:
 
 | Interface | For | In OKE |
@@ -464,6 +510,8 @@ OKE brings the most important ones as *add-ons*. The rest is your choice, and al
 **Helm and Kustomize** help with many YAML files. *Helm* is like a package manager: templates with values. *Kustomize* takes a base and puts small changes for each environment on top.
 
 ## F3.9 Git and automation
+
+*Time: about 25 min*
 
 ### Git
 
@@ -576,6 +624,8 @@ flowchart TB
 
 ## F3.10 Observability
 
+*Time: about 5 min*
+
 | Part | Job | Tools |
 |---|---|---|
 | **Collect** | Agents read numbers and logs | Prometheus, Fluent Bit, OpenTelemetry, OCI agents |
@@ -586,6 +636,8 @@ flowchart TB
 People with **on-call** duty react to alarms. A **runbook** tells them what to do. After an incident a **blameless postmortem** asks "why could this happen?", not "who did it?".
 
 ## F3.11 Availability and recovery
+
+*Time: about 5 min*
 
 **What does "99.9%" mean?**
 
@@ -631,6 +683,8 @@ An **SLA** is a promise in a contract, usually with money back. An **SLO** is yo
 
 ## F3.12 Cost and organisation
 
+*Time: about 5 min*
+
 | Word | Meaning |
 |---|---|
 | **Pay-as-you-go / commitment** | Pay for use / promise an amount and get a better price |
@@ -650,6 +704,8 @@ An **SLA** is a promise in a contract, usually with money back. An **SLO** is yo
 **Environments:** *development* to try, *test/staging* to check a copy of production, *production* for customers. Keep them in separate compartments, and production in its own cluster.
 
 ## F3.13 Everything together: one order in the shop
+
+*Time: about 5 min*
 
 1. Asha changes the code and opens a **pull request**. A colleague approves it.
 2. The **pipeline** tests, builds the **image**, **scans** it and pushes it to **OCIR**.
@@ -683,6 +739,8 @@ The most important part of this story as an animation.
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - Kubernetes is the centre, but network, storage, identity, automation and monitoring decide if the platform is good.
 - Test networks from the lower layer to the upper one.
 - Node, pod and service ranges must not overlap with each other or with connected networks.
@@ -694,6 +752,8 @@ The most important part of this story as an animation.
 - Everything that matters is in Git.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Which layer does a rule for "TCP port 443" belong to?
 2. A route table has `10.0.0.0/16` and `0.0.0.0/0`. Which rule is used for `10.0.5.9`?

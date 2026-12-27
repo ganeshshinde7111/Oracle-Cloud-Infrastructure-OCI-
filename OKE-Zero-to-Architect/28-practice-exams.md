@@ -14,7 +14,24 @@ After this module you can:
 - Find your weak modules
 - Work with a time limit
 
+## Time plan
+
+**Total time.** First round: **3 h** in 2 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| How to use it | 5 min | First | 1 |
+| Quick quiz: true or false? | 15 min | First | 1 |
+| Exam 1: Basics and core | 1 h 10 min | First | 1 |
+| Exam 2: Situations and design | 1 h 20 min | First | 2 |
+| Evaluate your result | 5 min | First | 2 |
+| Key points to remember | 5 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## How to use it
+
+*Time: about 5 min*
 
 | Test | Questions | Time | Goal | Take it when |
 |---|---|---|---|---|
@@ -26,6 +43,8 @@ After this module you can:
 **Rules:** no notes, no search. Mark questions where you guessed, because a lucky answer is also a gap. For each wrong answer, write in one sentence why the right one is right.
 
 ## Quick quiz: true or false?
+
+*Time: about 15 min*
 
 The module is in brackets.
 
@@ -119,6 +138,8 @@ The module is in brackets.
 </details>
 
 ## Exam 1: Basics and core
+
+*Time: about 1 h 10 min*
 
 One answer is correct.
 
@@ -452,6 +473,8 @@ One answer is correct.
 
 ## Exam 2: Situations and design
 
+*Time: about 1 h 20 min*
+
 Often several answers sound possible. Choose the **best** one.
 
 **1.** An application on OKE must read one bucket. What is the best way?
@@ -784,6 +807,8 @@ Often several answers sound possible. Choose the **best** one.
 
 ## Evaluate your result
 
+*Time: about 5 min*
+
 | Result | Next step |
 |---|---|
 | Under 60% | Repeat the "Start from zero" and "Key points" sections of the modules with errors |
@@ -793,6 +818,8 @@ Often several answers sound possible. Choose the **best** one.
 If you repeat the same test, you remember the answers. So explain each answer aloud instead of only choosing the letter.
 
 ## Key points to remember
+
+*Time: about 5 min*
 
 - A test shows gaps. It does not fill them.
 - Count guessed answers as wrong.

@@ -8,7 +8,25 @@ Previous: [Module 16: Architect design](16-architect-design.md) · [Course home]
 >
 > Quick check: `kubectl get nodes`.
 
+## Time plan
+
+**Total time.** First round: **2 h 40 min** in 2 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 5 min | First | 1 |
+| 17.1 A method that works | 5 min | First | 1 |
+| 17.2 First commands | 10 min | First | 1 |
+| 17.3 Pod problems | 5 min | First | 1 |
+| 17.4 OKE problems | 10 min | First | 1 |
+| 17.5 Break/fix labs | 2 h | First | 2 |
+| 17.6 Post-incident template | 5 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 5 min*
 
 **Before this module:** [Module 3](03-kubernetes-basics.md) at least. Later cases use the module with the same topic.
 
@@ -44,6 +62,8 @@ flowchart TD
 
 ## 17.1 A method that works
 
+*Time: about 5 min*
+
 1. **Define** the problem. What fails, since when, for whom?
 2. **What changed?** Release, upgrade, policy, certificate, network rule.
 3. **Find the layer**, from the outside in: DNS → load balancer → Service → Pod → Node → Cluster → OCI.
@@ -66,6 +86,8 @@ flowchart TD
 
 ## 17.2 First commands
 
+*Time: about 10 min*
+
 ```bash
 kubectl get pods -A -o wide | grep -v Running
 kubectl get events -A --sort-by=.lastTimestamp | tail -30
@@ -86,6 +108,8 @@ kubectl debug <pod> -it --image=docker.io/library/busybox:1.37 --target=<contain
 
 ## 17.3 Pod problems
 
+*Time: about 5 min*
+
 | State | Usual causes |
 |---|---|
 | `Pending` | Not enough CPU or memory requests free, taints, node selector, PVC, **no pod IPs left** or pods-per-node limit |
@@ -102,6 +126,8 @@ kubectl debug <pod> -it --image=docker.io/library/busybox:1.37 --target=<contain
 **A trap that is hard to find:** for each Service in the namespace, Kubernetes gives every new pod variables such as `WEB_PORT=tcp://10.96.1.135:80`. If your program is called `web` and reads its own setting `WEB_PORT`, it gets this text in place of a number and crashes. The log then shows something like `invalid literal for int()`. Repair it with `enableServiceLinks: false` in the pod `spec`, or give the Service another name.
 
 ## 17.4 OKE problems
+
+*Time: about 10 min*
 
 | Symptom | Check |
 |---|---|
@@ -136,6 +162,8 @@ oci limits value list -c "$TENANCY_ID" --service-name container-engine --all --o
 **Network Path Analyzer** (Networking > Network Command Center) checks routes and rules between two points without sending traffic. **VCN flow logs** show accepted and rejected packets.
 
 ## 17.5 Break/fix labs
+
+*Time: about 2 h*
 
 > **What we do:** You create broken programs on purpose and repair them, one after the other.
 >
@@ -424,6 +452,8 @@ kubectl config set-context --current --namespace=default && kubectl delete names
 - `kubectl delete namespace broken`: removes all scenarios at once.
 
 ## 17.6 Post-incident template
+
+*Time: about 5 min*
 
 ```text
 Summary:     what happened, who was affected, how long

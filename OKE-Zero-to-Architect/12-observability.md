@@ -16,7 +16,30 @@ After this module you can:
 - Send application logs to OCI Logging, and create alarms
 - Install Prometheus and Grafana, and define useful service objectives
 
+## Time plan
+
+**Total time.** First round: **3 h 25 min** in 3 sessions · Second round: **+10 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 10 min | First | 1 |
+| 12.1 What to look at | 5 min | First | 1 |
+| 12.2 Lab 12A: Kubernetes first | 20 min | First | 1 |
+| 12.3 Lab 12B: OCI metrics and alarms | 40 min | First | 1 |
+| 12.4 Lab 12C: Control plane logs and audit | 25 min | First | 2 |
+| 12.5 Lab 12D: Application logs in OCI Logging | 35 min | First | 2 |
+| 12.6 Lab 12E: Prometheus and Grafana | 45 min | First | 3 |
+| 12.7 Node Doctor | 5 min | Second |  |
+| 12.8 What good monitoring looks like | 5 min | Second |  |
+| Key points to remember | 5 min | First | 3 |
+| Skill check | 10 min | First | 3 |
+| Clean up | 10 min | First | 3 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 10 min*
 
 **Before this module:** pods and logs ([Module 3](03-kubernetes-basics.md)), and a running application ([Module 8](08-deployments-and-load-balancing.md)).
 
@@ -67,6 +90,8 @@ flowchart LR
 
 ## 12.1 What to look at
 
+*Time: about 5 min*
+
 | Question | Source |
 |---|---|
 | Is the cluster healthy? | OCI Monitoring, namespace `oci_oke` |
@@ -102,6 +127,8 @@ Allow group oke-operators to read audit-events in compartment oke-course
 
 ## 12.2 Lab 12A: Kubernetes first
 
+> **Time:** about 20 min
+>
 > **What we do:** You read what the cluster tells about itself.
 >
 > **Why:** You need no extra tool for most faults. Look here first.
@@ -132,6 +159,8 @@ Events are kept only for a short time. Export them if you need history.
 
 ## 12.3 Lab 12B: OCI metrics and alarms
 
+> **Time:** about 40 min, and 15 min of it is waiting
+>
 > **What we do:** You make OCI send you an email when pods find no place.
 >
 > **Why:** You want to know it before your users call.
@@ -252,6 +281,8 @@ flowchart LR
 
 ## 12.4 Lab 12C: Control plane logs and audit
 
+> **Time:** about 25 min, and 5 min of it is waiting
+>
 > **What we do:** You switch on the logs of the control plane, and find out who deleted something.
 >
 > **Why:** Oracle runs this part, so you cannot see it with `kubectl`. After an incident, somebody will ask "who was it?"
@@ -286,6 +317,8 @@ oci audit event list -c "$COMPARTMENT_ID" --start-time "$(date -u -d '1 hour ago
 
 ## 12.5 Lab 12D: Application logs in OCI Logging
 
+> **Time:** about 35 min, and 10 min of it is waiting
+>
 > **What we do:** You send the output of all containers to one searchable place.
 >
 > **Why:** When a pod is deleted, its log is deleted too.
@@ -333,6 +366,8 @@ For larger platforms, run Fluent Bit or the OpenTelemetry Collector as a DaemonS
 
 ## 12.6 Lab 12E: Prometheus and Grafana
 
+> **Time:** about 45 min, and 5 min of it is waiting
+>
 > **What we do:** You install the most used monitoring tools for Kubernetes and look at graphs.
 >
 > **Why:** You meet Prometheus and Grafana in almost every job.
@@ -430,6 +465,8 @@ spec:
 
 ## 12.7 Node Doctor
 
+*Time: about 5 min*
+
 On a managed node (by SSH, or with the Run Command feature):
 
 ```bash
@@ -446,12 +483,16 @@ Node Doctor checks kubelet, container runtime, CNI, disk, DNS and the connection
 
 ## 12.8 What good monitoring looks like
 
+*Time: about 5 min*
+
 - **Watch what users feel first:** request rate, errors, latency. Then resources.
 - **Set objectives.** Example: 99.9% of requests succeed in 30 days. That allows about 43 minutes of failure.
 - **Every alert needs an action** and a link to a runbook. Delete alerts that nobody acts on.
 - **Minimum alert set for OKE:** node not ready, unschedulable pods, frequent restarts, volume nearly full, certificate close to expiry, load balancer with unhealthy backends, API server 5xx, high error rate in the application, budget exceeded.
 
 ## Key points to remember
+
+*Time: about 5 min*
 
 - Metrics say that something is wrong, logs say what, traces say where.
 - `kubectl logs` disappears with the pod. Send logs to a central place.
@@ -461,6 +502,8 @@ Node Doctor checks kubelet, container runtime, CNI, disk, DNS and the connection
 - Audit answers "who did it?".
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Which metric namespace does OKE use?
 2. A load balancer is never created. Which control plane log helps?
@@ -480,6 +523,8 @@ Node Doctor checks kubelet, container runtime, CNI, disk, DNS and the connection
 </details>
 
 ## Clean up
+
+*Time: about 10 min*
 
 ```bash
 helm uninstall mon -n monitoring && kubectl delete namespace monitoring

@@ -17,7 +17,32 @@ After this module you can:
 - Give pods access to OCI services without stored keys
 - Restrict pods with Pod Security Admission and network policies
 
+## Time plan
+
+**Total time.** First round: **3 h 45 min** in 3 sessions · Second round: **+5 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 10 min | First | 1 |
+| 13.1 Layers of defence | 5 min | First | 1 |
+| 13.2 IAM and RBAC together | 10 min | First | 1 |
+| 13.3 Lab 13A: Make someone a cluster administrator | 10 min | First | 1 |
+| 13.4 Lab 13B: Role and RoleBinding for a team | 20 min | First | 1 |
+| 13.5 Lab 13C: ClusterRole that lists secrets | 15 min | First | 1 |
+| 13.6 Lab 13D: Kubeconfig for a pipeline | 30 min | First | 2 |
+| 13.7 Lab 13E: Workload identity (enhanced cluster) | 35 min | First | 2 |
+| 13.8 Lab 13F: Pod Security Admission | 20 min | First | 2 |
+| 13.9 Lab 13G: Network policies | 45 min | First | 3 |
+| 13.10 Protecting the API endpoint and network | 5 min | Second |  |
+| Key points to remember | 5 min | First | 3 |
+| Skill check | 10 min | First | 3 |
+| Clean up | 10 min | First | 3 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 10 min*
 
 **Before this module:** policies and groups ([Foundation 2](00-2-foundations-cloud-and-oci.md)), namespaces and pods ([Module 3](03-kubernetes-basics.md)).
 
@@ -69,6 +94,8 @@ flowchart LR
 
 ## 13.1 Layers of defence
 
+*Time: about 5 min*
+
 | Layer | Controls |
 |---|---|
 | OCI account | MFA, compartments, IAM policies, Cloud Guard |
@@ -78,6 +105,8 @@ flowchart LR
 | Supply chain and data | Scanning, signing, secrets and encryption ([Module 14](14-security-images-encryption.md)) |
 
 ## 13.2 IAM and RBAC together
+
+*Time: about 10 min*
 
 ```mermaid
 flowchart LR
@@ -143,6 +172,8 @@ flowchart LR
 
 ## 13.3 Lab 13A: Make someone a cluster administrator
 
+> **Time:** about 10 min
+>
 > **What we do:** You give a person or a group full rights in the cluster.
 >
 > **Why:** IAM decides who may *use OKE*. Inside the cluster, Kubernetes RBAC decides.
@@ -167,6 +198,8 @@ Prefer groups. When a person leaves, you change IAM and not every cluster.
 
 ## 13.4 Lab 13B: Role and RoleBinding for a team
 
+> **Time:** about 20 min
+>
 > **What we do:** You give a team the rights for its daily work, but only in one namespace.
 >
 > **Why:** The most important security rule is: only what is needed.
@@ -224,6 +257,8 @@ kubectl auth can-i get pods    -n kube-system --as=test --as-group=REPLACE_WITH_
 
 ## 13.5 Lab 13C: ClusterRole that lists secrets
 
+> **Time:** about 15 min
+>
 > **What we do:** You see what happens when one small right is given for the whole cluster.
 >
 > **Why:** `list secrets` sounds harmless, but it opens all passwords.
@@ -259,6 +294,8 @@ kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:demo:a
 
 ## 13.6 Lab 13D: Kubeconfig for a pipeline
 
+> **Time:** about 30 min
+>
 > **What we do:** You make a separate access file for a pipeline.
 >
 > **Why:** A robot should not use your personal account.
@@ -345,6 +382,8 @@ unset KUBECONFIG
 
 ## 13.7 Lab 13E: Workload identity (enhanced cluster)
 
+> **Time:** about 35 min, and 5 min of it is waiting
+>
 > **What we do:** A pod reads from Object Storage without any stored password.
 >
 > **Why:** Each stored key can be stolen. The best key is no key.
@@ -485,6 +524,8 @@ The same exchange as an animation.
 
 ## 13.8 Lab 13F: Pod Security Admission
 
+> **Time:** about 20 min
+>
 > **What we do:** You let Kubernetes refuse unsafe pods.
 >
 > **Why:** One pod with too many rights can take over a node.
@@ -552,6 +593,8 @@ For richer rules, such as "images only from our registry", use the built-in `Val
 
 ## 13.9 Lab 13G: Network policies
 
+> **Time:** about 45 min, and 5 min of it is waiting
+>
 > **What we do:** You build a wall between the pods.
 >
 > **Why:** By default every pod can reach the database, also a hacked one.
@@ -705,6 +748,8 @@ flowchart TB
 
 ## 13.10 Protecting the API endpoint and network
 
+*Time: about 5 min*
+
 - Use a private endpoint. If it must be public, allow only known addresses with an NSG.
 - **Zero Trust Packet Routing (ZPR)** adds intent-based rules on top of NSGs. It needs VCN-native networking and Kubernetes 1.32 or later, and does not work with virtual nodes. It complements NetworkPolicy and does not replace it. An endpoint with a ZPR attribute is blocked until a ZPR policy allows its traffic.
 - Turn on **Cloud Guard** to find public clusters, open ports and risky policies.
@@ -719,6 +764,8 @@ Cloud Guard watches the tenancy and reports problems, such as a cluster with a p
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - IAM protects the cloud, RBAC protects the inside of the cluster. Normal users need both. `manage clusters` in IAM already gives full rights inside.
 - Role = what. Binding = who. Nothing is allowed without both.
 - Prefer groups and namespaces. Use `cluster-admin` very rarely.
@@ -727,6 +774,8 @@ Cloud Guard watches the tenancy and reports problems, such as a cluster with a p
 - `kubectl auth can-i` tests a permission.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. A user has `manage clusters` in IAM and no RBAC. Can they delete a Deployment?
 2. How do you name an OCI group in a RoleBinding?
@@ -748,6 +797,8 @@ Cloud Guard watches the tenancy and reports problems, such as a cluster with a p
 </details>
 
 ## Clean up
+
+*Time: about 10 min*
 
 ```bash
 kubectl delete ns locked

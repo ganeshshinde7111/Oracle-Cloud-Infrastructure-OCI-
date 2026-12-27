@@ -12,7 +12,26 @@ After this module you can:
 - Match each exam domain with a module of this course
 - Practise the topics that OKE hides from you
 
+## Time plan
+
+**Total time.** First round: **skip this module** · Second round: **+1 h 55 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Which one? | 5 min | Second |  |
+| CKA and this course | 5 min | Second |  |
+| CKAD and this course | 5 min | Second |  |
+| CKS and this course | 5 min | Second |  |
+| What OKE hides from you | 1 h 15 min | Second |  |
+| How to work in the exam | 5 min | Second |  |
+| Oracle certificates | 5 min | Second |  |
+| Skill check | 10 min | Second |  |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Which one?
+
+*Time: about 5 min*
 
 | Exam | For | Style |
 |---|---|---|
@@ -27,6 +46,8 @@ If you are not sure, start with CKA. It fits this course best.
 
 ## CKA and this course
 
+*Time: about 5 min*
+
 | Domain | Weight | Module | Extra practice below |
 |---|---|---|---|
 | Troubleshooting | 30% | 17, 23, 31 | Node services, static pods |
@@ -36,6 +57,8 @@ If you are not sure, start with CKA. It fits this course best.
 | Storage | 10% | 9 | |
 
 ## CKAD and this course
+
+*Time: about 5 min*
 
 | Domain | Weight | Module |
 |---|---|---|
@@ -47,6 +70,8 @@ If you are not sure, start with CKA. It fits this course best.
 
 ## CKS and this course
 
+*Time: about 5 min*
+
 | Domain | Weight | Module | Extra practice below |
 |---|---|---|---|
 | Minimise microservice vulnerabilities | 20% | 13, 14 | |
@@ -57,6 +82,8 @@ If you are not sure, start with CKA. It fits this course best.
 | System hardening | 10% | F3 | **AppArmor, seccomp** |
 
 ## What OKE hides from you
+
+*Time: about 1 h 15 min*
 
 In OKE, Oracle runs the control plane. In the exams you must also work *there*. These are the missing pieces.
 
@@ -217,6 +244,8 @@ On managed clusters some CIS checks belong to the provider. Use a benchmark for 
 
 ## How to work in the exam
 
+*Time: about 5 min*
+
 1. Read the rules about permitted websites and equipment before the day.
 2. Each task names a cluster or host. **Change there first.** Many points are lost by working in the wrong place.
 3. Do easy tasks first, and mark the others.
@@ -228,9 +257,13 @@ Do the tasks of [Module 25](25-timed-hands-on-tasks.md) until you stay within th
 
 ## Oracle certificates
 
+*Time: about 5 min*
+
 Oracle offers its own cloud certificates, such as Foundations and Architect. They ask about OCI services, and not only about Kubernetes. See [Oracle University](https://education.oracle.com/) for the current list and prices. For an OCI job, *one* OCI certificate and CKA together are a strong combination.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Which exam needs CKA first?
 2. Where are the manifests of the control plane on a kubeadm cluster?

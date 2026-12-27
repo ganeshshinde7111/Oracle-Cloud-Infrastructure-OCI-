@@ -29,7 +29,34 @@ source ~/oke-course/env.sh && kubectl get nodes
 
 > **Use full image names.** From Kubernetes 1.34, OKE nodes reject short names such as `nginx`. Write `docker.io/library/nginx:alpine`.
 
+## Time plan
+
+**Total time.** First round: **3 h 25 min** in 3 sessions · Second round: **+1 h 15 min** · Labs with extra cost: **+4 h 30 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 15 min | First | 1 |
+| 8.1 Lab 8A: Multi-tier application | 40 min | First | 1 |
+| 8.2 Lab 8B: Pull a private image from OCIR | 40 min | First | 2 |
+| 8.3 Lab 8C: Placement with labels | 20 min | First | 2 |
+| 8.4 Choosing how to expose an application | 5 min | First | 2 |
+| 8.5 Lab 8D: Service of type LoadBalancer | 40 min | First | 3 |
+| 8.6 Lab 8E: TLS at the load balancer | 25 min | First | 3 |
+| 8.7 Lab 8F: Network load balancer | 15 min | Second |  |
+| 8.8 Lab 8G: OCI Native Ingress Controller | 1 h 15 min | Extra cost |  |
+| 8.9 Lab 8H: Gateway API with Envoy Gateway | 45 min | Second |  |
+| 8.10 Lab 8I: OCI Service Operator and MySQL DB System | 2 h | Extra cost |  |
+| 8.11 Arm workloads | 15 min | Second |  |
+| 8.12 Lab 8J: GPU workloads | 1 h 15 min | Extra cost |  |
+| Key points to remember | 5 min | First | 3 |
+| Skill check | 10 min | First | 3 |
+| Clean up | 5 min | First | 3 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 15 min*
 
 **Before this module:** Deployment and Service ([Module 3](03-kubernetes-basics.md)), load balancer, TLS and HTTP ([Foundation 1](00-1-foundations-computers-linux-networks.md)).
 
@@ -121,6 +148,8 @@ A private image needs a login. In Kubernetes this login is stored in a Secret, a
 
 ## 8.1 Lab 8A: Multi-tier application
 
+> **Time:** about 40 min, and 5 min of it is waiting
+>
 > **What we do:** You run a real application with two parts: the website WordPress and its database MySQL.
 >
 > **Why:** Almost every business application has this form. You see how the parts find each other and where passwords live.
@@ -256,6 +285,8 @@ A normal three-tier design on OKE is: load balancer in a public subnet, applicat
 
 ## 8.2 Lab 8B: Pull a private image from OCIR
 
+> **Time:** about 40 min, and 5 min of it is waiting
+>
 > **What we do:** You run your own image from the private registry, update it, and go back.
 >
 > **Why:** A private image is the normal case in every company, and `ImagePullBackOff` is the most common first error.
@@ -397,6 +428,8 @@ sequenceDiagram
 
 ## 8.3 Lab 8C: Placement with labels
 
+> **Time:** about 20 min
+>
 > **What we do:** You decide on which nodes pods may run.
 >
 > **Why:** One node or one data centre can fail. Good placement keeps the application alive.
@@ -486,6 +519,8 @@ kubectl label node <node> node.kubernetes.io/exclude-from-external-load-balancer
 
 ## 8.4 Choosing how to expose an application
 
+*Time: about 5 min*
+
 ```mermaid
 flowchart TD
   A["Who calls it?"] -->|Only pods| B["ClusterIP"]
@@ -524,6 +559,8 @@ A single LB per service gets expensive. Ingress or Gateway API lets many applica
 
 ## 8.5 Lab 8D: Service of type LoadBalancer
 
+> **Time:** about 40 min, and 5 min of it is waiting
+>
 > **What we do:** You give your application a public address.
 >
 > **Why:** Until now, only people inside the cluster could use it.
@@ -728,6 +765,8 @@ kubectl -n demo delete svc demo-pods-lb
 
 ## 8.6 Lab 8E: TLS at the load balancer
 
+> **Time:** about 25 min
+>
 > **What we do:** You switch on HTTPS.
 >
 > **Why:** Without it, everybody on the way can read passwords.
@@ -800,6 +839,8 @@ flowchart TB
 
 ## 8.7 Lab 8F: Network load balancer
 
+> **Time:** about 15 min, and 5 min of it is waiting
+>
 > **What we do:** You publish the same application with the other kind of load balancer.
 >
 > **Why:** It is faster and shows the real address of the client, but it knows nothing of HTTP. You should be able to choose.
@@ -841,6 +882,8 @@ For NLBs the security list mode is `None` by default, so rules are your job unle
 
 ## 8.8 Lab 8G: OCI Native Ingress Controller
 
+> **Time:** about 1 h 15 min, and 15 min of it is waiting
+>
 > **What we do:** You use *one* load balancer for many applications and host names.
 >
 > **Why:** One load balancer for each service gets expensive.
@@ -1073,6 +1116,8 @@ flowchart LR
 
 ## 8.9 Lab 8H: Gateway API with Envoy Gateway
 
+> **Time:** about 45 min, and 10 min of it is waiting
+>
 > **What we do:** You do the same with the newer standard, and send 10% of the visitors to a new version.
 >
 > **Why:** Gateway API follows Ingress, and a *canary release* finds errors before all users see them.
@@ -1209,6 +1254,8 @@ Do not install the add-on next to your own Istio. Remove it with `oci ce cluster
 
 ## 8.10 Lab 8I: OCI Service Operator and MySQL DB System (paid)
 
+> **Time:** about 2 h, and 45 min of it is waiting
+>
 > **What we do:** You create a managed MySQL database with `kubectl`, and move the shop to it.
 >
 > **Why:** A database in a pod means that backups and updates are your job.
@@ -1435,6 +1482,8 @@ oci iam policy list -c "$COMPARTMENT_ID" --name oke-osok-mysql --query 'data[0].
 
 ## 8.11 Arm workloads
 
+*Time: about 15 min*
+
 Arm nodes (`A1`, `A2`, `A4` shapes) often give more work for the same money. One OCPU on A1 is one physical core and counts as one vCPU. On x86, one OCPU is two vCPUs. Compare price per real throughput, not per OCPU.
 
 **What you need**
@@ -1477,6 +1526,8 @@ The scheduler does **not** check the architecture of an image. Without a rule, a
 
 ## 8.12 Lab 8J: GPU workloads (paid)
 
+> **Time:** about 1 h 15 min, and 25 min of it is waiting
+>
 > **What we do:** You add a machine with a graphics card and run a test on it.
 >
 > **Why:** AI programs need GPUs, and a pod does not get one by itself.
@@ -1695,6 +1746,8 @@ oci ce node-pool delete --node-pool-id "$GPU_POOL" --force --wait-for-state SUCC
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - `type: LoadBalancer` creates a real OCI load balancer, and it costs money.
 - Layer 4 sees addresses and ports. Layer 7 also understands host names and paths.
 - Many websites should share one Ingress or Gateway instead of many load balancers.
@@ -1704,6 +1757,8 @@ oci ce node-pool delete --node-pool-id "$GPU_POOL" --force --wait-for-state SUCC
 - Delete Services and Ingresses **before** the cluster, or load balancers stay and cost money.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. How do you set the bandwidth of a `LoadBalancer` service, and which values fit Always Free?
 2. Which load balancer type supports UDP? Which terminates TLS?
@@ -1729,6 +1784,8 @@ oci ce node-pool delete --node-pool-id "$GPU_POOL" --force --wait-for-state SUCC
 </details>
 
 ## Clean up
+
+*Time: about 5 min*
 
 ```bash
 for F in gateway.yaml ingress.yaml; do       # skips labs you did not do
