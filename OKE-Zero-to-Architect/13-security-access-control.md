@@ -630,7 +630,48 @@ spec:
 - `allow-dns`: every pod may ask for names. **Forget this, and nothing works**, because even names of allowed targets are not found.
 - `web-to-mysql`, `mysql-from-web`: the same way needs two permits: out of `web`, and into `mysql`.
 
-You also need a rule that lets users reach `web` on port 80. Write it yourself as an exercise. Prove that enforcement works by trying to connect to MySQL from a pod **without** the label `app: web`. That connection must time out.
+**Test before, apply, test after.** You need the shop from Lab 8A:
+
+```bash
+kubectl -n shop run before --rm -i --restart=Never --labels=app=other --image=docker.io/library/busybox:1.37 -- nc -zv -w 5 mysql 3306
+kubectl apply -f netpol.yaml
+sleep 5
+kubectl -n shop run friend --rm -i --restart=Never --labels=app=web --image=docker.io/library/busybox:1.37 -- nc -zv -w 5 mysql 3306
+kubectl -n shop run stranger --rm -i --restart=Never --labels=app=other --image=docker.io/library/busybox:1.37 -- nc -zv -w 5 mysql 3306
+kubectl -n shop run dns --rm -i --restart=Never --labels=app=other --image=docker.io/library/busybox:1.37 -- nslookup mysql.shop.svc.cluster.local
+```
+
+**What each line does**
+
+- `kubectl -n shop run before ... nc -zv -w 5 mysql 3306`: a short-lived pod tries the port of MySQL. `nc -z` only knocks at the door and sends no data, and `-w 5` gives up after five seconds. The result is `open`: without policies, everybody gets in.
+- `kubectl apply -f netpol.yaml`, `sleep 5`: creates the four policies, and gives the network a moment to use them.
+- `kubectl -n shop run friend ... --labels=app=web`: has the right label. The result is `open`.
+- `kubectl -n shop run stranger ... --labels=app=other`: the wrong label. The result is `Connection timed out`. **If you see `open` here, nothing enforces your policies**, and the table above says what to install.
+- `kubectl -n shop run dns ... nslookup`: names still work, because of `allow-dns`.
+
+**Exercise:** the website itself is now closed too, also for the load balancer. Write a policy that lets users reach `web` on port 80.
+
+<details><summary>Solution</summary>
+
+```yaml
+# netpol-web.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: web-from-users, namespace: shop}
+spec:
+  podSelector:
+    matchLabels: {app: web}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{port: 80}]
+```
+
+**The important lines**
+
+- `podSelector ... app: web`: only the website is opened, and not the database.
+- `ingress: - ports`: there is no `from`, and this means "from everywhere". Only port 80 is open.
+
+</details>
 
 **Picture: before and after a network policy**
 

@@ -567,7 +567,17 @@ If uploads fail with a checksum error, look at the option `checksumAlgorithm` in
 
 ```bash
 velero backup create demo-1 --include-namespaces demo --default-volumes-to-fs-backup --wait
-velero backup describe demo-1 --details
+velero backup describe demo-1 --details       # STOP if "Phase" is not "Completed"
+kubectl -n velero get podvolumebackups        # one line for each volume that was saved
+```
+
+**What each line does**
+
+- `velero backup create demo-1 --include-namespaces demo ... --wait`: saves all objects and volume files of `demo`.
+- `velero backup describe demo-1 --details`: shows what is in it, and if there were errors. **Go on only if the phase is `Completed`.** If it is `Failed` or `FailedValidation`, there is no backup, and the next step would really destroy your application.
+- `kubectl -n velero get podvolumebackups`: the volumes whose *files* were saved. If your application has a volume and it is not in this list, its data is **not** in the backup. The list is empty for an application without volumes.
+
+```bash
 kubectl delete namespace demo                 # the "accident". Only in a lab!
 velero restore create --from-backup demo-1 --wait
 kubectl -n demo get all,pvc
@@ -575,8 +585,6 @@ kubectl -n demo get all,pvc
 
 **What each line does**
 
-- `velero backup create demo-1 --include-namespaces demo ... --wait`: saves all objects and volume files of `demo`.
-- `velero backup describe demo-1 --details`: shows what is in it, and if there were errors.
 - `kubectl delete namespace demo`: the accident.
 - `velero restore create --from-backup demo-1 --wait`: brings it back.
 - `kubectl -n demo get all,pvc`: the check.
@@ -611,6 +619,8 @@ flowchart LR
 2. The restore can go to the same cluster or to a different one. So it is also a tool for moving.
 3. For a real disaster, the bucket should be copied to another region as well.
 4. Both arrows must be tested. Most people test only the left one.
+
+**"Completed" does not prove that your data was saved.** We saw this in a test on a local *kind* cluster: backup and restore both said `Completed`, but the file in the volume was empty again. The disks of *kind* are of the type `hostPath`, and Velero leaves them out with only a warning in its log. To try the lab with a volume on *kind*, add the annotation `volumeType: local` to the PVC. Everywhere else the rule is the same: after a restore, **look into the application** and check that yesterday's data is there.
 
 **Good to know**
 

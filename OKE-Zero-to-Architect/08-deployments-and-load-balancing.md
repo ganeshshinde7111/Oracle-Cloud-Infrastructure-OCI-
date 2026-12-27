@@ -215,6 +215,16 @@ spec:
             tcpSocket: {port: 80}
 ```
 
+**The important lines**
+
+- `clusterIP: None`: a Service without its own address. The name `mysql` leads directly to the pod
+- `selector: {app: mysql}`: the Service finds its pod by this label. It must be the same as `labels` in the template
+- `kind: StatefulSet`: for programs with data. The pod always has the same name, `mysql-0`
+- `secretKeyRef: {name: mysql-auth, key: root}`: takes the password from the Secret that you made in step 1. The file itself contains no password
+- `WORDPRESS_DB_HOST, value: mysql`: tells the website where the database is: the name of the Service
+- `readinessProbe: tcpSocket`: the pod gets visitors only when its port answers
+- `volumes ... emptyDir: {}`: a folder that is deleted together with the pod. **The data is not safe yet.** Module 9 changes this
+
 ```bash
 kubectl apply -f shop.yaml
 kubectl -n shop get pods -w
@@ -1627,6 +1637,16 @@ spec:
     maxUnhealthyNodeThreshold: "10%"
     maximumParallelNodeRepairs: 1
 ```
+
+**The important lines**
+
+- `nodeSelector ... pool: gpu`: for which nodes the rule is
+- `dryRun: true`: only shows what OKE *would* do
+- `pauseBeforeRepair: true`: OKE stops before it does anything, so that you can look first
+- `evictionGracePeriodMinutes: 60`: how long the pods may take to leave the node
+- `forceActionAfterGracePeriod: false`: if pods are still there after this time, do not repair by force
+- `maxUnhealthyNodeThreshold: "10%"`: the limit for nodes that are sick at the same time. If many are sick at once, the cause is often somewhere else, and automatic repairs would make it worse
+- `maximumParallelNodeRepairs: 1`: one node after the other
 
 - Read the results with `kubectl get nodehealthreports -o yaml`. Never edit them.
 - Each node must match exactly one `NodeRepairConfig`.

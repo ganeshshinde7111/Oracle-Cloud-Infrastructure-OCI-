@@ -452,8 +452,8 @@ kubectl logs with-sidecar -c log-reader --tail=3
 **15.** The four mistakes:
 
 1. The selector `brokn` does not match the label `broken`. The API refuses the file.
-2. The image tag `1.29-alpin` does not exist: `ImagePullBackOff`.
-3. `cpu: "100"` means 100 CPUs: `Pending`. `100m` was meant.
+2. `cpu: "100"` means 100 CPUs: `Pending`. `100m` was meant.
+3. The image tag `1.29-alpin` does not exist: `ImagePullBackOff`. You see this only now, because a node downloads an image only after the pod has found a node.
 4. The probe asks port 8080, but nginx listens on 80: never `Ready`.
 
 You find them one after the other, because each one hides the next.
