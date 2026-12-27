@@ -4,6 +4,10 @@
 
 Previous: [Module 9: Storage](09-storage.md) · [Course home](README.md) · Next: [Module 11: Upgrades](11-upgrades.md)
 
+> **Before you start.** You need: the cluster from Lab 4B, and the application `demo` from Lab 8B for the autoscaling and quota labs.
+>
+> First load your settings with `source ~/oke-course/env.sh`. Quick check: `kubectl -n demo get deploy demo`. If something is missing, see [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break).
+
 ## Learning objectives
 
 After this module you can:
@@ -335,7 +339,7 @@ bash /var/run/oke-init.sh --kubelet-extra-args "--register-with-taints=dedicated
 /usr/libexec/oci-growfs -y
 INIT
 oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --force \
-  --node-metadata "{\"user_data\":\"$(base64 -w0 cloud-init.sh)\"}"
+  --node-metadata "{\"user_data\":\"$(base64 < cloud-init.sh | tr -d '\n')\"}"
 ```
 
 **What each line does**

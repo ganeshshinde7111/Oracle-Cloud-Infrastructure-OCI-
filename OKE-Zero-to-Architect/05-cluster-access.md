@@ -4,6 +4,10 @@
 
 Previous: [Module 4: OKE and managed nodes](04-oke-introduction-managed-nodes.md) · [Course home](README.md) · Next: [Module 6: Virtual nodes](06-virtual-nodes.md)
 
+> **Before you start.** You need: the cluster from Lab 4B, with running nodes.
+>
+> First load your settings with `source ~/oke-course/env.sh`. Quick check: `kubectl get nodes`. If something is missing, see [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break).
+
 ## Learning objectives
 
 After this module you can:

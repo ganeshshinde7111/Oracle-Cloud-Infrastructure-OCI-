@@ -4,6 +4,10 @@
 
 Previous: [Module 14: Security II](14-security-images-encryption.md) · [Course home](README.md) · Next: [Module 16: Architect design](16-architect-design.md)
 
+> **Before you start.** You need: Terraform for Lab 15A, a GitHub account for Lab 15B, and a cluster with the namespace `demo` (Lab 8B) for Lab 15C. Lab 15A builds a **second** platform, so you pay for both while they run.
+>
+> First load your settings with `source ~/oke-course/env.sh`. Quick check: `terraform version`. If something is missing, see [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break).
+
 ## Learning objectives
 
 After this module you can:

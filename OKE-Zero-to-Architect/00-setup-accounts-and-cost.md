@@ -170,7 +170,20 @@ oci iam region list --output table  # proves that authentication works
 - `cat ~/.oci/oci_api_key_public.pem`: shows the *public* key. Copy it to your profile in the Console. OCI then trusts requests that are signed with the private key.
 - `oci iam region list --output table`: a harmless request. If it works, address, key and rights are all correct.
 
-Install [kubectl](https://kubernetes.io/docs/tasks/tools/), [Helm](https://helm.sh/docs/intro/install/) and `jq`. Keep kubectl within one minor version of the cluster.
+Install [kubectl](https://kubernetes.io/docs/tasks/tools/), [Helm](https://helm.sh/docs/intro/install/) and `jq` (`sudo apt install jq` on Ubuntu and WSL, `brew install jq` on a Mac). Keep kubectl within one minor version of the cluster. Terraform is needed only from Module 15.
+
+**Check all tools at once:**
+
+```bash
+for T in git python3 curl openssl jq docker oci kubectl helm; do
+  command -v "$T" >/dev/null && echo "ok       $T" || echo "MISSING  $T"
+done
+```
+
+**What each line does**
+
+- `for T in ...; do ... done`: does the same for each name in the list.
+- `command -v "$T" >/dev/null && echo "ok" || echo "MISSING"`: asks the shell if it knows this program. If a line says `MISSING`, install it before you go on. If you use Podman, a missing `docker` is fine.
 
 ## 0.6 Lab 0C: Compartment, budget and the variables file
 
@@ -198,7 +211,7 @@ cat > env.sh <<ENV
 export TENANCY_ID="$TENANCY_ID"
 export COMPARTMENT_ID="$COMPARTMENT_ID"
 export REGION="CHANGE_ME"          # for example ap-mumbai-1
-export K8S_VERSION="v1.37.1"       # see Module 4 to list supported versions
+export K8S_VERSION="v1.36.6"       # one behind the newest, so that Module 11 has something to upgrade
 export OCIR_NS="$(oci os ns get --query data --raw-output)"
 ENV
 
@@ -236,6 +249,8 @@ ENV
 - `LAB_PROFILE ... if ... else ... fi`: chooses small free machines or normal paid ones for all later labs.
 - `oke_image() { ... }`: a function, which means a command of your own. It asks OCI for all node images and picks the newest one for a version and a processor.
 
+**Why not the newest Kubernetes version?** In December 2026 the newest one is `v1.37.1`. You start one minor version lower on purpose, because you practise the upgrade in Module 11. Versions change every few months. After your first `source`, look which ones exist with `oci ce cluster-options get --cluster-option-id all --query 'data."kubernetes-versions"'`. Choose the highest patch of the **second newest** minor version, and never one that ends in `.0`.
+
 `oke_image` needs `jq`. Images ending in `-878` are skipped because Oracle says not to use them for self-managed nodes. For a cheaper paid lab, set `NODE_COUNT=2`. If E5 is not offered in your region, use `VM.Standard.E4.Flex`.
 
 Edit `env.sh`, set your region, then load it. Do this at the start of every session:
@@ -250,8 +265,15 @@ source ~/oke-course/env.sh
 
 Create a budget with an email alert. Set the amount to what you are willing to spend in a month, in your account's currency. A budget **warns** you. It does not stop spending.
 
+**Run the next line alone**, type your answer and press Enter:
+
 ```bash
 read -rp "Alert email: " ALERT_EMAIL
+```
+
+Then go on:
+
+```bash
 BUDGET_ID=$(oci budgets budget budget create \
   --compartment-id "$TENANCY_ID" --amount 50 --reset-period MONTHLY \
   --target-type COMPARTMENT --targets "[\"$COMPARTMENT_ID\"]" \
@@ -318,6 +340,13 @@ tool      where: which     action   thing   how to show it
 | `# text` | A comment. The shell ignores it |
 | `<something>` | **You** replace this, with the `<` and `>`. For example `<node-name>` |
 
+**How to copy commands safely**
+
+1. **Do not paste a whole block at once.** Run one command, look at the result, and then take the next one. A command that ends with `\` continues in the next line, so copy these lines together. The same is true from `cat > file <<...` to its end word.
+2. **Some commands wait for you.** `read` asks a question, and `-w`, `port-forward` and `logs -f` run until you press Ctrl+C. If you paste more lines behind them, these lines can get lost, or are taken as your answer.
+3. **An empty variable is the most common mistake.** If a command complains about a missing ID, look at the variable, for example `echo "$CLUSTER_ID"`. If it is empty, load `env.sh` again.
+4. If the terminal shows only `>` and waits, a quote or an end word is missing. Press Ctrl+C and start this command again.
+
 **Four questions before each command:** What does it change? In which cluster and compartment? What do I expect to see? How do I undo it?
 
 ## 0.7 The clean-up routine
@@ -378,6 +407,53 @@ flowchart LR
 3. A controller *inside* the cluster does this deletion. If you delete the cluster first, nobody is left to remove load balancers and volumes, and you keep paying.
 
 To pause instead of deleting, scale the node pool to zero: `oci ce node-pool update --node-pool-id <id> --size 0 --force`. You still pay for an enhanced control plane, load balancers and volumes.
+
+## 0.8 Come back after a break
+
+You deleted the cluster to save money, and now you want to continue with Module 10? This is normal, and takes about half an hour. Your files in `~/oke-course` and the network in OCI are still there.
+
+| Step | What to do |
+|---|---|
+| 1 | `source ~/oke-course/env.sh` |
+| 2 | Only **steps 5, 6 and 7** of [Lab 4B](04-oke-introduction-managed-nodes.md): cluster, node pool, access. Do the steps 1 to 4 again only if you deleted the network too |
+| 3 | `source ~/oke-course/env.sh` again. The new OCIDs were added at the end of the file, and the last value wins |
+| 4 | Your application, if the next module needs it: [Lab 8B](08-deployments-and-load-balancing.md) (the application `demo`), and Lab 8A (`shop`) for the network policies of Module 13 |
+| 5 | Look at the box **Before you start** at the beginning of the module |
+
+**Two traps:**
+
+- The new cluster has a **new OCID**. IAM policies that contain the old one (labs 8G, 10F, 13E and 14B) no longer match. Delete them and create them again.
+- An old `kubectl` context may still point to the deleted cluster. `kubectl config current-context` shows which one you use.
+
+## 0.9 Finish for good
+
+When you no longer need the course, delete everything. First do the clean-up routine of 0.7. Then ask OCI what is left in your compartment:
+
+```bash
+source ~/oke-course/env.sh
+oci search resource structured-search \
+  --query-text "query all resources where compartmentId = '$COMPARTMENT_ID'" \
+  --query 'data.items[].{type:"resource-type",name:"display-name",state:"lifecycle-state"}' --output table
+```
+
+**What each line does**
+
+- `oci search resource structured-search`: searches through all services at once, in your region.
+- `--query-text "query all resources where compartmentId = ..."`: only things that are directly in your course compartment. Entries with the state `TERMINATED` or `DELETED` disappear by themselves later.
+
+Delete what you see, from top to bottom:
+
+| What | Where it came from | Note |
+|---|---|---|
+| Instances, databases, file systems and mount targets, volumes, **backups** | Modules 7, 8, 9, 16 | These cost money. Look also in the second region if you did Lab 16A |
+| Bastion, log groups, alarms, topics, capacity reservations | Modules 5, 10, 12 | |
+| Images in the registry, buckets | Modules 2, 13, 32 | A bucket must be empty before you can delete it |
+| Vault | Module 14 | OCI deletes a vault only after a waiting time of at least 7 days. Data that was encrypted with its keys is lost |
+| VCN | Lab 4B | The Console can delete the VCN together with its subnets and gateways |
+| Policies in this compartment, dynamic groups and the budget | Modules 0, 7, 8, 9, 14 | Dynamic groups and the budget are in the root compartment |
+| The compartment `oke-course` | Module 0 | Possible only when it is empty |
+
+At the end, delete your auth token, your Customer Secret Key and your API key in the Console, if you made them only for this course. Look at **Billing & Cost Management > Cost Analysis** after two days: the costs of the compartment must be zero.
 
 ## Key points to remember
 

@@ -120,13 +120,15 @@ New to commands? Read [How to read any command in this course](00-setup-accounts
 ## Before you start
 
 - You need a computer with internet access. Linux skills are taught in Foundation 1.
-- Commands are written for Bash. On Windows, use WSL or OCI Cloud Shell.
+- Commands are written for Bash. On Windows use WSL, and on a Mac type `bash` first. [Foundation 1](00-1-foundations-computers-linux-networks.md#prepare-your-computer) shows how.
+- Run commands one after the other, and do not paste a whole block. [This is why](00-setup-accounts-and-cost.md#how-to-read-any-command-in-this-course).
+- You had a break and deleted the cluster? [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break). You are done? [Finish for good](00-setup-accounts-and-cost.md#09-finish-for-good).
 - Values in `<angle brackets>` and names such as `REPLACE_WITH_...` are for you to fill in.
 - Blocks marked `# fragment` are parts of a larger manifest and cannot be applied alone.
 - Never commit auth tokens, passwords, private keys, kubeconfig files or Terraform state to Git.
 
 ## Accuracy
 
-The whole course was reviewed again at the end of December 2026. Facts were checked against Oracle's documentation in **December 2026**. Standard Kubernetes manifests were checked against the Kubernetes schemas (custom resources only for valid YAML), CLI command names and options against OCI CLI 3.99.1, and the Terraform code with `terraform validate`. The Helm chart and the Kyverno policy in Module 32 were tested with their command line tools. The labs of Modules 1, 3, 25 and 29 and the Helm and Kustomize labs of Module 32 were run with Docker and a *kind* cluster (Kubernetes 1.34), and so were most parts of Modules 8, 10, 13 and 17 that need no OCI service. One result could not be confirmed there: that the network policies really block traffic. The labs that use OCI were **not** run on a live tenancy, so expect small differences and please report them. Cloud services change often. When this course and [Oracle's documentation](https://docs.oracle.com/en-us/iaas/Content/ContEng/home.htm) disagree, follow Oracle.
+The whole course was reviewed again at the end of December 2026. Facts were checked against Oracle's documentation in **December 2026**. Standard Kubernetes manifests were checked against the Kubernetes schemas (custom resources only for valid YAML), CLI command names and options against OCI CLI 3.99.1, and the Terraform code with `terraform validate`. The labs of Modules 1, 3, 25 and 29 and the Helm and Kustomize labs of Module 32 were run with Docker and a *kind* cluster (Kubernetes 1.34), and so were most parts of Modules 8, 10, 13 and 17 that need no OCI service. The network policies were tested with Calico, and the Kyverno and Velero labs were run too, with Velero saving to a local S3 test server. The labs that use OCI were **not** run on a live tenancy, so expect small differences and please report them. Cloud services change often. When this course and [Oracle's documentation](https://docs.oracle.com/en-us/iaas/Content/ContEng/home.htm) disagree, follow Oracle.
 
 This is an independent community course. It is not affiliated with or endorsed by Oracle. Oracle, MyLearn and OCI are trademarks of Oracle.

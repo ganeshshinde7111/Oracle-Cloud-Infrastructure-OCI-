@@ -4,6 +4,10 @@
 
 Previous: [Module 8: Deployments and load balancing](08-deployments-and-load-balancing.md) · [Course home](README.md) · Next: [Module 10: Administration and scaling](10-administration-and-scaling.md)
 
+> **Before you start.** You need: the cluster from Lab 4B. The labs do not need the applications of Module 8.
+>
+> First load your settings with `source ~/oke-course/env.sh`. Quick check: `kubectl get nodes`. If something is missing, see [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break).
+
 ## Learning objectives
 
 After this module you can:
@@ -452,7 +456,7 @@ oci ce node-pool create -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name p
   --placement-configs "[{\"availabilityDomain\":\"$AD\",\"subnetId\":\"$WRK_SUBNET\"}]" \
   --cni-type OCI_VCN_IP_NATIVE --pod-subnet-ids "[\"$POD_SUBNET\"]" --max-pods-per-node 31 \
   --initial-node-labels '[{"key":"uhp","value":"supported"}]' \
-  --node-metadata "{\"user_data\":\"$(base64 -w0 uhp-init.sh)\"}" \
+  --node-metadata "{\"user_data\":\"$(base64 < uhp-init.sh | tr -d '\n')\"}" \
   --wait-for-state SUCCEEDED --wait-for-state FAILED
 ```
 

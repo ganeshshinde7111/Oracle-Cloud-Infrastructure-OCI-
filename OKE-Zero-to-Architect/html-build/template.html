@@ -94,7 +94,7 @@ summary{padding:12px 16px;font-weight:600;cursor:pointer}details>:not(summary){m
 .finish{margin-top:48px}.done,.tools button{min-height:48px;padding:0 22px;border:2px solid var(--blue);border-radius:6px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}.done[aria-pressed=true]{background:none;border-color:var(--ok);color:var(--ok)}
 .turn{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}.turn a{padding:14px 16px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-weight:600;line-height:1.35}.turn a:hover{background:var(--zone)}.turn small{display:block;color:var(--soft);font-size:14px;font-weight:400}
 #menu{display:none}
-@media(max-width:960px){.wrap{display:block}#menu{display:block}#side{display:none;position:fixed;z-index:4;inset:60px 0 0;height:auto;border:0}#side.open{display:block}}
+@media(max-width:960px){.wrap{display:block}#menu{display:block}#side{display:none;position:fixed;z-index:4;inset:60px 0 auto;align-self:auto;height:calc(100vh - 60px);height:calc(100dvh - 60px);padding-bottom:96px;border:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#side.open{display:block}}
 @media(max-width:600px){.top>a{display:none}.top output{display:none}table{font-size:14px}.line{display:block}.line h2{margin:12px 0}.stops a{flex-basis:33.33%}.turn{grid-template-columns:1fr}}
 @media print{.play,.top,#side,.copy,.finish,.turn,.tools{display:none!important}.wrap{display:block}body{font-size:11pt}pre{white-space:pre-wrap}}
 </style>
@@ -149,7 +149,17 @@ const show = first => {
   if (matchMedia('(min-width:961px)').matches) $('#side [aria-current]')?.scrollIntoView({ block: 'nearest' });
 };
 addEventListener('hashchange', () => show(false));
-menu.onclick = () => menuOpen(!side.classList.contains('open'));
+menu.onclick = () => {
+  menuOpen(!side.classList.contains('open'));
+  side.style.top = side.style.height = '';
+  if (side.classList.contains('open')) {      // below the bar, down to the edge of the screen, with the open module in sight
+    const bar = $('.top').getBoundingClientRect().bottom;
+    side.style.top = bar + 'px'; side.style.height = `calc(100dvh - ${bar}px)`;
+    $('[aria-current]', side)?.scrollIntoView({ block: 'center' });
+  }
+};
+// A click on the module that is already open goes back to its start
+side.addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.hash === location.hash) { e.preventDefault(); current = ''; show(false) } });
 
 // Finished modules
 const done = new Set(store.get('done', []));

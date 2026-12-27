@@ -4,6 +4,10 @@
 
 Previous: [Module 11: Upgrades](11-upgrades.md) · [Course home](README.md) · Next: [Module 13: Security and access control](13-security-access-control.md)
 
+> **Before you start.** You need: the cluster from Lab 4B, and the application `demo` from Lab 8B.
+>
+> First load your settings with `source ~/oke-course/env.sh`. Quick check: `kubectl -n demo get deploy demo`. If something is missing, see [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break).
+
 ## Learning objectives
 
 After this module you can:
@@ -161,8 +165,17 @@ metric name            interval  filter by dimension  statistic  trigger
 oci monitoring metric list -c "$COMPARTMENT_ID" --namespace oci_oke --query 'data[].name' | sort -u
 oci monitoring metric-data summarize-metrics-data -c "$COMPARTMENT_ID" --namespace oci_oke \
   --query-text 'UnschedulablePods[1m].max()'
+```
 
+**Run the next line alone**, type your answer and press Enter:
+
+```bash
 read -rp "Alert email: " ALERT_EMAIL
+```
+
+Then go on:
+
+```bash
 TOPIC=$(oci ons topic create -c "$COMPARTMENT_ID" --name oke-alerts --query 'data."topic-id"' --raw-output)
 oci ons subscription create -c "$COMPARTMENT_ID" --topic-id "$TOPIC" --protocol EMAIL --subscription-endpoint "$ALERT_EMAIL"
 oci monitoring alarm create -c "$COMPARTMENT_ID" --metric-compartment-id "$COMPARTMENT_ID" \

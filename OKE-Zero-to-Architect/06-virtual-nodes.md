@@ -4,6 +4,10 @@
 
 Previous: [Module 5: Cluster access](05-cluster-access.md) · [Course home](README.md) · Next: [Module 7: Self-managed nodes](07-self-managed-nodes.md)
 
+> **Before you start.** You need: the network from Lab 4B, and an *enhanced* cluster.
+>
+> First load your settings with `source ~/oke-course/env.sh`. Quick check: `echo "$CLUSTER_TYPE"`. If something is missing, see [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break).
+
 ## Learning objectives
 
 After this module you can:
