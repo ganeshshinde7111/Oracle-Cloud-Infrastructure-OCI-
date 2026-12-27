@@ -289,6 +289,14 @@ A real cluster needs several machines. For learning, *kind* ("Kubernetes in Dock
 
 ## 3.3 Lab 3A: Create a local cluster
 
+> **What we do:** You create a small Kubernetes cluster on your own computer.
+>
+> **Why:** It is free, quick and safe to break. All commands are the same as on OKE.
+>
+> **How:** `kind` starts three containers that behave like three machines.
+>
+> **You are done when:** `kubectl get nodes` shows three nodes with the status `Ready`.
+
 Install [kubectl](https://kubernetes.io/docs/tasks/tools/) and [kind](https://kind.sigs.k8s.io/), then:
 
 ```bash
@@ -306,9 +314,25 @@ kubectl get nodes -o wide
 kubectl get pods -A
 ```
 
+**What each line does**
+
+- `cat > kind.yaml <<'YAML'`: the wish: one machine for the control plane and two for your programs.
+- `kind create cluster --name oke-basics --config kind.yaml`: starts three containers and installs Kubernetes in them. It also writes the access data to `~/.kube/config`.
+- `kubectl cluster-info`: shows the address of the API server. If this works, `kubectl` and the cluster can talk.
+- `kubectl get nodes -o wide`: lists the machines. `-o wide` adds addresses and versions.
+- `kubectl get pods -A`: lists the pods of *all* namespaces. They are the parts of Kubernetes itself.
+
 **If the cluster does not start on an older Linux machine:** Kubernetes 1.35 and later need cgroups v2. Check with `stat -fc %T /sys/fs/cgroup`: `cgroup2fs` is version 2, `tmpfs` is version 1. On version 1, choose an older node image: `kind create cluster --name oke-basics --config kind.yaml --image kindest/node:v1.34.0`. Current Docker Desktop is not affected.
 
 ## 3.4 Lab 3B: kubectl essentials
+
+> **What we do:** You learn how to ask Kubernetes for help and how to see which cluster you are talking to.
+>
+> **Why:** Nobody knows all fields by heart. And a command in the wrong cluster can be a disaster.
+>
+> **How:** Only reading commands. Nothing is changed.
+>
+> **You are done when:** You can name the current context, and `k get nodes` works.
 
 ```bash
 kubectl api-resources | head -20         # every object type, short name, API group
@@ -316,6 +340,13 @@ kubectl explain deployment.spec.strategy # built-in documentation
 kubectl config get-contexts              # which cluster am I talking to?
 alias k=kubectl
 ```
+
+**What each line does**
+
+- `kubectl api-resources | head -20`: the first 20 kinds of objects that this cluster knows, with their short names (`po`, `svc`, `deploy`).
+- `kubectl explain deployment.spec.strategy`: the manual for one field. It works for every field, and you need no browser.
+- `kubectl config get-contexts`: the clusters in your file. The star marks the one that gets your commands.
+- `alias k=kubectl`: a short name, valid for this terminal.
 
 | Task | Command |
 |---|---|
@@ -370,6 +401,14 @@ Do not confuse it with the *Linux* namespaces of Module 1. It is the same word f
 
 ## 3.5 Lab 3C: Namespaces and Pods
 
+> **What we do:** You make a namespace and run one single pod, look at it from all sides, and delete it.
+>
+> **Why:** You see the smallest unit of Kubernetes, and why nobody uses it alone.
+>
+> **How:** `kubectl run` creates one pod without a file.
+>
+> **You are done when:** After the delete, `kubectl get pods` finds nothing. Nobody made a new one.
+
 ```bash
 kubectl create namespace basics
 kubectl config set-context --current --namespace=basics
@@ -382,6 +421,19 @@ kubectl exec nginx -- nginx -v
 kubectl delete pod nginx
 kubectl get pods      # nothing recreated it
 ```
+
+**What each line does**
+
+- `kubectl create namespace basics`: a separate folder in the cluster for this module.
+- `kubectl config set-context --current --namespace=basics`: makes it the default, so you need no `-n basics` in each command.
+- `kubectl run nginx --image=... --port=80`: creates one pod. The API server stores the wish, the scheduler picks a node, and the kubelet there starts it.
+- `kubectl wait --for=condition=Ready pod/nginx --timeout=90s`: waits until the pod is ready, 90 seconds at most.
+- `kubectl get pod nginx -o wide`: shows its address and node.
+- `kubectl describe pod nginx`: everything about the pod. The **Events** at the end tell the story: scheduled, pulled, started.
+- `kubectl logs nginx`: what the program printed.
+- `kubectl exec nginx -- nginx -v`: runs a command inside the container. Everything after `--` belongs to that command.
+- `kubectl delete pod nginx`: deletes it.
+- `kubectl get pods`: shows that nobody made a new one.
 
 A **Pod** is one or more containers that share a network address and can share volumes. Nothing replaces a bare Pod when it dies, so you rarely create Pods directly.
 
@@ -478,6 +530,14 @@ The last two **must** match, or Kubernetes refuses the file.
 
 ## 3.6 Lab 3D: Deployments, scaling, updates, rollback
 
+> **What we do:** You run three copies of a web server, delete them, scale, update, and repair a broken update.
+>
+> **Why:** This is the daily work with Kubernetes, and the most common subject in interviews.
+>
+> **How:** You write the wish in `web.yaml`. The Deployment makes it true and keeps it true.
+>
+> **You are done when:** After the `undo`, all pods are `Running` again.
+
 ```yaml
 # web.yaml
 apiVersion: apps/v1
@@ -541,6 +601,19 @@ kubectl get pods                      # new pod is ImagePullBackOff, old pods st
 kubectl rollout undo deploy/web
 kubectl rollout status deploy/web
 ```
+
+**What each line does**
+
+- `kubectl apply -f web.yaml`: sends the file to the cluster. `apply` creates the object, or changes it if it already exists.
+- `kubectl rollout status deploy/web`: waits and reports until all copies are ready.
+- `kubectl get deploy,rs,pods -l app=web`: three kinds at once, filtered by the label. You see the chain: Deployment → ReplicaSet → pods.
+- `kubectl delete pod -l app=web --wait=false && kubectl get pods -w`: deletes all copies and watches (`-w`) how new ones appear.
+- `kubectl scale deploy web --replicas=5`: changes only the number.
+- `kubectl set image deploy/web nginx=nginx:1.29-alpine`: changes the image of the container called `nginx`. This starts a rolling update.
+- `kubectl rollout history deploy/web`: the list of versions that you can go back to.
+- `kubectl set image deploy/web nginx=nginx:does-not-exist`: the accident: a version that nobody has published.
+- `kubectl get pods`: the new pod cannot start, but the old ones still work. So users notice nothing.
+- `kubectl rollout undo deploy/web`: goes back to the version before.
 
 `maxUnavailable: 0` is why the broken release caused no outage: old pods stay until new ones are ready.
 
@@ -650,6 +723,14 @@ A **Service** is like the main phone number of a company. You always call the sa
 
 ## 3.7 Lab 3E: Services and DNS
 
+> **What we do:** You give your pods one fixed name and address, and call them from another pod.
+>
+> **Why:** Pods come and go, and their addresses change. The name of a Service stays.
+>
+> **How:** `kubectl expose` creates the Service. A short-lived pod plays the client.
+>
+> **You are done when:** You see HTML from `http://web`, and `nslookup` shows the address of the Service.
+
 Pod IPs change. A **Service** gives a stable name and virtual IP to a set of pods selected by label.
 
 | Type | Reachable from | On OKE |
@@ -667,6 +748,14 @@ kubectl get endpointslices -l kubernetes.io/service-name=web
 kubectl run tmp --rm -it --restart=Never --image=busybox:1.37 -- sh -c \
   'wget -qO- http://web | head -4; nslookup web.basics.svc.cluster.local'
 ```
+
+**What each line does**
+
+- `kubectl expose deploy web --port=80 --target-port=80`: creates a Service with the name `web`. `--port` is the port of the Service, and `--target-port` is the port of the pods.
+- `kubectl get svc web`: shows its fixed address (`CLUSTER-IP`).
+- `kubectl get endpointslices -l kubernetes.io/service-name=web`: the pod addresses behind it. **An empty list is the most common Service fault:** the labels do not match.
+- `kubectl run tmp --rm -it --restart=Never --image=... -- sh -c '...'`: a pod that lives only for this command. `--rm` deletes it afterwards.
+- `wget -qO- http://web`, `nslookup web.basics.svc.cluster.local`: inside this pod: open the page by its short name, and ask DNS for the long name.
 
 Full service name: `<service>.<namespace>.svc.cluster.local`.
 
@@ -742,11 +831,25 @@ A pod can receive them in two ways:
 
 ## 3.8 Lab 3F: ConfigMaps and Secrets
 
+> **What we do:** You give a program a setting and a password from outside.
+>
+> **Why:** The same image must run in test and production. And a password never belongs in an image.
+>
+> **How:** The setting comes in as an environment variable, the password as a file.
+>
+> **You are done when:** The log shows `level=debug` and the password.
+
 ```bash
 kubectl create configmap app-config --from-literal=LOG_LEVEL=debug
 kubectl create secret generic app-secret --from-literal=DB_PASSWORD='S3cret!'
 kubectl get secret app-secret -o jsonpath='{.data.DB_PASSWORD}' | base64 -d; echo
 ```
+
+**What each line does**
+
+- `kubectl create configmap app-config --from-literal=LOG_LEVEL=debug`: stores one setting in the cluster.
+- `kubectl create secret generic app-secret --from-literal=...`: stores a password. `generic` means "any data".
+- `kubectl get secret app-secret -o jsonpath='{.data.DB_PASSWORD}' | base64 -d`: reads one field and decodes it. You see how easy it is, if you have the right to read.
 
 ```yaml
 # config-demo.yaml
@@ -773,11 +876,24 @@ spec:
         secretName: app-secret
 ```
 
+**The important lines**
+
+- `command: [...]`: prints the variable, then the content of the file, and then stays alive.
+- `envFrom ... configMapRef`: each key of the ConfigMap becomes an environment variable.
+- `volumeMounts ... mountPath: /etc/creds`: where the files appear in the container.
+- `volumes ... secret`: where they come from. Each key of the Secret becomes one file. The name `creds` connects both parts.
+
 ```bash
 kubectl apply -f config-demo.yaml
 kubectl wait --for=condition=Ready pod/config-demo --timeout=60s
 kubectl logs config-demo
 ```
+
+**What each line does**
+
+- `kubectl apply -f config-demo.yaml`: creates the pod.
+- `kubectl wait --for=condition=Ready ...`: waits until it runs. Before that there is no log.
+- `kubectl logs config-demo`: shows that both values have arrived.
 
 > Base64 is encoding, not encryption. Anyone who can read the Secret can read the password. Modules [13](13-security-access-control.md) and [14](14-security-images-encryption.md) cover OCI Vault and encryption at rest.
 
@@ -810,6 +926,14 @@ A Deployment suits programs that run forever and whose copies are all equal. Oth
 - A backup must run **every night**: *CronJob*. Its schedule has five fields: minute, hour, day of the month, month, day of the week. `0 2 * * *` means every day at 02:00, and `*/2 * * * *` means every two minutes.
 
 ## 3.9 Lab 3G: Other workload types
+
+> **What we do:** You run a task that ends, a task on a timetable, and one helper on each node.
+>
+> **Why:** Not every program is a web server that runs forever.
+>
+> **How:** One file with three objects, separated by `---`.
+>
+> **You are done when:** The job shows `3/3`, and there is one `node-agent` pod for each worker.
 
 | Type | Use |
 |---|---|
@@ -878,6 +1002,16 @@ spec:
                   fieldPath: spec.nodeName
 ```
 
+**The important lines**
+
+- `completions: 3`, `parallelism: 2`: the job must succeed three times, and two pods may work at once.
+- `backoffLimit: 2`: after two failures the job gives up.
+- `bc -l`: a small calculator. It calculates pi with 20 digits.
+- `schedule: "*/2 * * * *"`: every two minutes. The five fields are minute, hour, day, month, weekday.
+- `concurrencyPolicy: Forbid`: do not start a new run while the last one still works.
+- `kind: DaemonSet`: has no `replicas`, because the number of nodes decides.
+- `fieldRef ... spec.nodeName`: gives the pod a fact about itself, here the name of its node.
+
 ```bash
 kubectl apply -f batch.yaml
 kubectl get jobs,cronjobs,ds
@@ -885,6 +1019,14 @@ kubectl wait --for=condition=complete job/pi --timeout=120s
 kubectl logs -l job-name=pi
 kubectl get pods -o wide -l app=node-agent    # one per worker
 ```
+
+**What each line does**
+
+- `kubectl apply -f batch.yaml`: creates all three objects of the file.
+- `kubectl get jobs,cronjobs,ds`: `ds` is short for DaemonSet.
+- `kubectl wait --for=condition=complete job/pi --timeout=120s`: waits until the job has finished.
+- `kubectl logs -l job-name=pi`: the logs of all pods of the job. Kubernetes sets this label by itself.
+- `kubectl get pods -o wide -l app=node-agent`: look at the column `NODE`: each worker has exactly one.
 
 ### StatefulSet, in detail
 
@@ -930,11 +1072,25 @@ You can influence this:
 
 ## 3.10 Lab 3H: Labels and scheduling
 
+> **What we do:** You reserve a node and place one pod on it.
+>
+> **Why:** Real clusters have special nodes: GPU, fast disks, licences.
+>
+> **How:** The *label* says what the node is. The *taint* keeps others away. The pod needs both, a selector and a permit.
+>
+> **You are done when:** `get pod -o wide` shows your pod on the node that you labelled.
+
 ```bash
 NODE=$(kubectl get nodes -o name | grep worker | head -1 | cut -d/ -f2)    # the plain name, without "node/"
 kubectl label node "$NODE" disk=fast
 kubectl taint node "$NODE" team=data:NoSchedule
 ```
+
+**What each line does**
+
+- `NODE=$(kubectl get nodes -o name | grep worker | head -1 | cut -d/ -f2)`: takes the name of the first worker and stores it. Read it from left to right: list, filter, first line, part after the `/`.
+- `kubectl label node "$NODE" disk=fast`: puts a note on the node.
+- `kubectl taint node "$NODE" team=data:NoSchedule`: puts up a sign: no new pods without a permit.
 
 ```yaml
 # scheduled.yaml
@@ -956,10 +1112,21 @@ spec:
       command: ["sleep", "3600"]
 ```
 
+**The important lines**
+
+- `nodeSelector: {disk: fast}`: "I want a node with this label." It attracts the pod.
+- `tolerations ... key: team, value: data`: "I may ignore this sign." It must match the taint exactly.
+- `command: ["sleep", "3600"]`: keeps the container alive for an hour, so that you can look at it.
+
 ```bash
 kubectl apply -f scheduled.yaml && kubectl get pod scheduled -o wide
 kubectl taint node "$NODE" team=data:NoSchedule-
 ```
+
+**What each line does**
+
+- `kubectl apply -f scheduled.yaml && kubectl get pod scheduled -o wide`: creates the pod and shows on which node it is.
+- `kubectl taint node "$NODE" team=data:NoSchedule-`: the minus sign at the end *removes* the taint.
 
 | Tool | Effect |
 |---|---|
@@ -989,6 +1156,14 @@ flowchart LR
 
 ## 3.11 Lab 3I: Break and fix
 
+> **What we do:** You start three pods that are broken on purpose.
+>
+> **Why:** You learn more from faults than from things that work. These three are the most common ones.
+>
+> **How:** Look at the status, then `kubectl describe pod`, then `kubectl logs --previous`.
+>
+> **You are done when:** You can say the cause of each one before you open the hints.
+
 Work out each failure before opening the hints.
 
 ```bash
@@ -997,6 +1172,13 @@ kubectl run bad2 --image=busybox:1.37 -- sh -c 'exit 1'
 kubectl run bad3 --image=nginx:alpine --overrides='{"spec":{"containers":[{"name":"bad3","image":"nginx:alpine","resources":{"requests":{"cpu":"500"}}}]}}'
 sleep 30; kubectl get pods      # the errors need some seconds to appear
 ```
+
+**What each line does**
+
+- `kubectl run bad1 --image=nginx:nope`: a version that does not exist.
+- `kubectl run bad2 --image=... -- sh -c 'exit 1'`: a program that ends at once with an error.
+- `kubectl run bad3 ... --overrides='...'`: `--overrides` adds YAML fields to the simple command. Here the pod asks for 500 CPUs.
+- `sleep 30; kubectl get pods`: Kubernetes tries several times, so the final status needs some seconds.
 
 <details>
 <summary>Hints</summary>
@@ -1053,12 +1235,26 @@ helm rollback demo 1
 helm uninstall demo
 ```
 
+**What each line does**
+
+- `helm create mychart`: makes an example chart: templates and a file with values.
+- `helm template demo ./mychart | head -40`: shows the finished YAML and changes nothing. Always look first.
+- `helm install demo ./mychart --set replicaCount=2`: installs it under the name `demo`. `--set` changes one value.
+- `helm upgrade demo ./mychart --set replicaCount=3`: changes the installation. Helm stores it as version 2.
+- `helm history demo`, `helm rollback demo 1`: lists the versions and goes back to version 1.
+- `helm uninstall demo`: removes everything that the chart created.
+
 ## Clean up
 
 ```bash
 kubectl config set-context --current --namespace=default
 kind delete cluster --name oke-basics
 ```
+
+**What each line does**
+
+- `kubectl config set-context --current --namespace=default`: sets the default folder back.
+- `kind delete cluster --name oke-basics`: deletes the three containers, and with them the whole cluster.
 
 ## Key points to remember
 

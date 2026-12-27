@@ -198,6 +198,14 @@ There are always three separate ranges, and they must not overlap: **nodes**, **
 
 ### Lab F3-A: See the layers
 
+> **What we do:** You look at your own computer's addresses, routes and one encrypted connection.
+>
+> **Why:** A network fault always sits in one layer. You learn which command shows which layer.
+>
+> **How:** You go from the bottom to the top: address, route, name, connection, encryption, HTTP.
+>
+> **You are done when:** You can point to the line that shows the address, the certificate and the HTTP status.
+
 On Linux or WSL:
 
 ```bash
@@ -206,6 +214,14 @@ ip route                             # my route table. "default" is the way to t
 getent hosts docs.oracle.com         # layer 7: DNS answer
 curl -sv https://docs.oracle.com -o /dev/null 2>&1 | grep -E 'Connected|SSL connection|subject|issuer|< HTTP'
 ```
+
+**What each line does**
+
+- `ip addr`: shows your network cards and addresses (layers 2 and 3).
+- `ip route`: shows where packets go. The line `default` is used for everything that has no better line.
+- `getent hosts docs.oracle.com`: asks for the address of a name, as every program on this computer would do it.
+- `curl -sv ... -o /dev/null`: opens the page. `-s` hides the progress, `-v` shows each step, and `-o /dev/null` throws the page away.
+- `2>&1 | grep -E '...'`: the steps are printed on the error channel. `2>&1` joins it with the normal output, so that `grep` can keep the important lines.
 
 The last command shows, in order: the connection to an address and port (layer 4), the encryption (TLS), the certificate with its issuer, and the HTTP answer (layer 7).
 
@@ -376,12 +392,29 @@ If one certificate in the chain is missing, you see *unknown authority*. With **
 
 ### Lab F3-B: Make a certificate and look inside
 
+> **What we do:** You make your own TLS certificate and read what is written in it.
+>
+> **Why:** In Module 8 you put a certificate on a load balancer. *Expired* and *wrong name* are common faults, and you find them by reading the certificate.
+>
+> **How:** `openssl` makes a key and a certificate that signs itself.
+>
+> **You are done when:** You can read the name and the end date from the output.
+
 ```bash
 mkdir -p ~/practice/tls && cd ~/practice/tls
 openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
   -keyout shop.key -out shop.crt -subj "/CN=shop.local" -addext "subjectAltName=DNS:shop.local"
 openssl x509 -in shop.crt -noout -subject -issuer -dates
 ```
+
+**What each line does**
+
+- `mkdir -p ~/practice/tls && cd ~/practice/tls`: a folder for this lab.
+- `openssl req -x509 -newkey rsa:2048`: makes a new key and a certificate in one step. `-x509` means: sign it yourself, do not ask an authority.
+- `-nodes -days 30`: the key has no password, and the certificate ends after 30 days.
+- `-keyout shop.key -out shop.crt`: the private key (secret) and the certificate (public).
+- `-subj ... -addext "subjectAltName=..."`: the name for which the certificate is valid. Browsers read only the `subjectAltName`.
+- `openssl x509 -in shop.crt -noout -subject -issuer -dates`: reads the certificate: for whom, by whom, from when until when.
 
 Subject and issuer are the same: it signed itself. No browser will trust it, but it is good enough for labs.
 
@@ -459,6 +492,20 @@ git log --oneline
 git revert --no-edit HEAD     # go back, and keep the history
 cat app.yaml                  # replicas: 2
 ```
+
+**What each line does**
+
+- `git init -b main`: makes the folder a repository. The first branch is called `main`.
+- `git config user.name ...`: Git writes this name into each commit. Here it is valid only for this repository.
+- `echo "replicas: 2" > app.yaml`: the file that you want to follow over time.
+- `git add app.yaml && git commit -m "..."`: `add` chooses what goes into the next save point, and `commit` saves it with a message.
+- `git switch -c more-replicas`: makes a new branch and goes there. `main` stays as it is.
+- `git commit -am "Scale to five"`: `-a` takes all changed files that Git already knows, so no `add` is needed.
+- `git diff main`: shows the difference between `main` and your work. This is what a colleague sees in a pull request.
+- `git switch main && git merge more-replicas`: goes back to `main` and brings your change in.
+- `git log --oneline`: the history, one line for each commit.
+- `git revert --no-edit HEAD`: makes a *new* commit that undoes the last one. The history stays complete.
+- `cat app.yaml`: proves that the old value is back.
 
 You have just done what GitOps does with a cluster: change, review, merge, revert.
 

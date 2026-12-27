@@ -149,6 +149,14 @@ flowchart TB
 
 ## 2.3 Lab 2A: Create a repository
 
+> **What we do:** You create an empty, private place for your image in OCI.
+>
+> **Why:** A cluster cannot read images from your laptop. It needs a registry.
+>
+> **How:** One CLI command creates the repository, and one lists it.
+>
+> **You are done when:** The table shows `oke-demo` with `public` = `False`.
+
 ```bash
 source ~/oke-course/env.sh
 oci artifacts container repository create \
@@ -157,9 +165,23 @@ oci artifacts container repository list --compartment-id "$COMPARTMENT_ID" \
   --query 'data.items[].{name:"display-name",public:"is-public",images:"image-count"}' --output table
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`: loads your IDs.
+- `oci artifacts container repository create ... --is-public false`: creates the repository. `false` means that only people with rights can pull.
+- `oci artifacts container repository list --query '...'`: lists all repositories. The `--query` part keeps three columns, because the full answer is long.
+
 **Console:** Developer Services > Containers & Artifacts > Container Registry > Create repository.
 
 ## 2.4 Lab 2B: Sign in and push
+
+> **What we do:** You sign in to the registry and send your image to it.
+>
+> **Why:** From now on every node of your cluster can download it.
+>
+> **How:** An *auth token* replaces your password. The image name contains the address of the registry, so Docker knows where to send it.
+>
+> **You are done when:** The push ends without an error, and the versions 1.0 and 2.0 are visible in the Console.
 
 1. Console: Profile > User settings > Tokens and keys > Auth tokens > Generate token. Copy it now, because it is shown only once.
 2. Sign in. The username depends on your identity domain:
@@ -181,12 +203,25 @@ docker buildx create --use --name multi 2>/dev/null || true
 docker buildx build --platform linux/amd64,linux/arm64 -t "$IMAGE:1.0" --push ~/oke-course/app
 ```
 
+**What each line does**
+
+- `export OCIR_HOST=...`, `export IMAGE=...`: builds the address: region, then your namespace, then the name of the image.
+- `{ echo ...; echo ...; } >> ~/oke-course/env.sh`: saves both for later sessions.
+- `docker login "$OCIR_HOST" -u ...`: signs in. The password is the auth token, not your Console password.
+- `docker buildx create ... 2>/dev/null || true`: makes the builder if it is missing. `|| true` means "an error is fine here".
+- `docker buildx build ... -t "$IMAGE:1.0" --push`: builds for both processors and sends the result to OCIR at once.
+
 With a single-architecture image, use the classic steps:
 
 ```bash
 docker tag oke-demo:1.0 "$IMAGE:1.0-single"
 docker push "$IMAGE:1.0-single"
 ```
+
+**What each line does**
+
+- `docker tag oke-demo:1.0 "$IMAGE:1.0-single"`: gives your local image a second name that contains the address of the registry. Nothing is copied.
+- `docker push "$IMAGE:1.0-single"`: sends it. Layers that already exist in the registry are skipped.
 
 Create version 2.0 now. The rolling update lab needs it.
 
@@ -196,7 +231,21 @@ mkdir -p ~/oke-course/app-v2 && cp ~/oke-course/app/Dockerfile ~/oke-course/app-
 docker buildx build --platform linux/amd64,linux/arm64 -t "$IMAGE:2.0" --push ~/oke-course/app-v2
 ```
 
+**What each line does**
+
+- `sed 's/.../.../' app.py > /tmp/app.py`: replaces `1.0` by `2.0` in the program text and writes a new file.
+- `mkdir -p ... && cp ... && mv ...`: a second folder with the same Dockerfile and the changed program.
+- `docker buildx build ... -t "$IMAGE:2.0" --push`: builds and sends version 2.0.
+
 ## 2.5 Lab 2C: Pull and inspect
+
+> **What we do:** You download the image like a node would, and try again after signing out.
+>
+> **Why:** You prove that the push worked and that strangers get nothing.
+>
+> **How:** Delete the local copy, pull, run, sign out, pull again.
+>
+> **You are done when:** The first pull works, and the last one fails. This failure is correct.
 
 ```bash
 docker rmi "$IMAGE:1.0" 2>/dev/null
@@ -208,7 +257,25 @@ docker logout "$OCIR_HOST"
 docker pull "$IMAGE:1.0" || echo "expected: the repository is private"
 ```
 
+**What each line does**
+
+- `docker rmi "$IMAGE:1.0"`: deletes the local copy. Without this, the next line would download nothing.
+- `docker pull "$IMAGE:1.0"`: downloads from OCIR, as a node does it.
+- `docker run --rm -d -p 8080:8080 --name pulled ... && curl localhost:8080`: starts the downloaded image and tests it.
+- `docker rm -f pulled`: stops it again.
+- `docker buildx imagetools inspect "$IMAGE:1.0"`: reads the list of platforms in the registry, without a download.
+- `docker logout "$OCIR_HOST"`: forgets the password.
+- `docker pull "$IMAGE:1.0" || echo "expected..."`: must fail now. If it works, your repository is public.
+
 ## 2.6 Lab 2D: Manage images
+
+> **What we do:** You list images, delete one and bring it back.
+>
+> **Why:** A registry grows with each build and costs money. You also want to know that a mistake can be undone.
+>
+> **How:** You find the OCID of the image, then use it in the next commands.
+>
+> **You are done when:** The deleted image is back in the list.
 
 ```bash
 oci artifacts container image list --compartment-id "$COMPARTMENT_ID" --repository-name oke-demo \
@@ -218,6 +285,12 @@ IMAGE_ID=<image-ocid>
 oci artifacts container image delete  --image-id "$IMAGE_ID" --force
 oci artifacts container image restore --image-id "$IMAGE_ID"      # an undo window applies
 ```
+
+**What each line does**
+
+- `oci artifacts container image list ...`: lists the images with version, digest and OCID. You need the OCID below.
+- `IMAGE_ID=<image-ocid>`: put the OCID of one image here.
+- `oci artifacts container image delete`, `oci artifacts container image restore`: deletes the image and brings it back.
 
 **Retention policy:** you can automatically delete images that have not been pulled, or not been tagged, for a number of days, and exempt chosen versions. Without a policy, a CI pipeline fills the registry and the bill grows.
 
@@ -240,6 +313,14 @@ Set the global policy under **Container Registry > Actions > Edit global policy*
 
 ## 2.7 Lab 2E: Helm charts in OCIR
 
+> **What we do:** You store a Helm chart in the same registry.
+>
+> **Why:** Image and installation instructions then have one place and one set of rights.
+>
+> **How:** Pack the chart to one file, sign in, push, and read it back.
+>
+> **You are done when:** `helm show chart` prints the name and version of your chart.
+
 OCIR also stores Helm charts, so code, images and charts can share one permission model.
 
 ```bash
@@ -252,15 +333,39 @@ helm push shop-chart-0.1.0.tgz "oci://$OCIR_HOST/$OCIR_NS/charts"
 helm show chart "oci://$OCIR_HOST/$OCIR_NS/charts/shop-chart" --version 0.1.0
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh; cd ~/oke-course`: loads the settings and goes to the lab folder.
+- `helm create shop-chart`: makes a complete example chart in a new folder.
+- `helm package shop-chart`: packs the folder into one file. The version comes from `Chart.yaml`.
+- `oci artifacts container repository create ... charts/shop-chart`: makes the private place for it.
+- `helm registry login ...`: Helm has its own sign-in, with the same auth token.
+- `helm push shop-chart-0.1.0.tgz "oci://..."`: sends the file. `oci://` here means the registry *standard* "Open Container Initiative", not Oracle Cloud.
+- `helm show chart "oci://..." --version 0.1.0`: reads it back from the registry, as proof.
+
 Helm adds the chart name to the path, so the repository is `charts/shop-chart`.
 
 ## 2.8 Lab 2F: Copy an external image to OCIR
+
+> **What we do:** You copy a public image to your own registry.
+>
+> **Why:** Public registries limit downloads, can be offline, and can change an image.
+>
+> **How:** `imagetools create` copies from registry to registry, not through your disk.
+>
+> **You are done when:** `inspect` shows the copy with several platforms.
 
 ```bash
 oci artifacts container repository create -c "$COMPARTMENT_ID" --display-name mirror/nginx --is-public false
 docker buildx imagetools create -t "$OCIR_HOST/$OCIR_NS/mirror/nginx:1.29-alpine" docker.io/library/nginx:1.29-alpine
 docker buildx imagetools inspect "$OCIR_HOST/$OCIR_NS/mirror/nginx:1.29-alpine"
 ```
+
+**What each line does**
+
+- `oci artifacts container repository create ... mirror/nginx`: the private place for the copy.
+- `docker buildx imagetools create -t <target> <source>`: copies the image with all its platforms.
+- `docker buildx imagetools inspect ...`: checks the copy.
 
 `imagetools create` copies all architectures without pulling them to your disk. `docker pull`, `tag` and `push` would copy only one.
 

@@ -108,9 +108,25 @@ kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations
 kubectl get pdb -A
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`: loads your settings.
+- `oci ce cluster get ... "available-kubernetes-upgrades"`: your version, and those you can go to next.
+- `kubectl get --raw /metrics | grep apiserver_requested_deprecated_apis`: has any program used an API that will be removed? The API server counts it. **No line is good news**.
+- `kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations`: programs that are asked before each change. If one of them is down, it can block the upgrade.
+- `kubectl get pdb -A`: look at `ALLOWED DISRUPTIONS`. A `0` will stop the drain of a node.
+
 Also try [pluto](https://github.com/FairwindsOps/pluto) or [kubent](https://github.com/doitintl/kube-no-trouble) on your manifests.
 
 ## 11.3 Lab 11A: Upgrade the control plane
+
+> **What we do:** You give the control plane a new Kubernetes version.
+>
+> **Why:** Old versions get no more security fixes, and OKE supports each one only for a limited time.
+>
+> **How:** One command. Oracle replaces its own machines one after the other.
+>
+> **You are done when:** `kubectl version` shows the new server version, and your application never stopped.
 
 To practise, create a cluster one version behind the newest, using `K8S_VERSION` in Lab 4B.
 
@@ -121,6 +137,13 @@ oci ce cluster update --cluster-id "$CLUSTER_ID" --kubernetes-version "$NEW" \
 kubectl version
 kubectl get nodes      # workers still run the old version, and applications keep running
 ```
+
+**What each line does**
+
+- `export NEW=<...>`: one version from the list above. You can only go up, and one minor version at a time.
+- `oci ce cluster update ... --kubernetes-version "$NEW"`: starts the upgrade of the control plane. **There is no way back**.
+- `kubectl version`: the server has the new version.
+- `kubectl get nodes`: the workers still have the old one. This is allowed, and the next labs change it.
 
 Watch your application during this step with a loop such as `while sleep 1; do curl -so /dev/null -w '%{http_code}\n' http://<lb-ip>; done`.
 
@@ -137,9 +160,21 @@ Watch your application during this step with a loop such as `while sleep 1; do c
 
 ## 11.5 Lab 11B: Out of place (any cluster, recommended to learn first)
 
+> **What we do:** You build new nodes next to the old ones, and move the work over.
+>
+> **Why:** It is the safest way: until the end you can go back.
+>
+> **How:** New pool, close the old nodes, move the pods, check, delete the old pool.
+>
+> **You are done when:** All pods run on nodes with the new version.
+
 ```bash
 IMG=$(oke_image "$NEW")
 ```
+
+**What each line does**
+
+- `IMG=$(oke_image "$NEW")`: finds the node image for the new version.
 
 1. Create `pool-new` with the Lab 4B node pool command, using `--kubernetes-version "$NEW"` and the new image. On the free profile, first scale the old pool to 1 and create the new one with size 1.
 2. Move the workloads:
@@ -152,6 +187,13 @@ for n in $OLD_NODES; do kubectl drain "$n" --ignore-daemonsets --delete-emptydir
 kubectl get pods -A -o wide
 ```
 
+**What each line does**
+
+- `OLD_NODES=$(kubectl get nodes ... | jq -r --arg v "$NEW" ...)`: a list of all nodes that do *not* have the new version.
+- `for n in $OLD_NODES; do kubectl cordon "$n"; done`: closes **all** old nodes first. Otherwise pods would move from one old node to the next old one.
+- `for n in $OLD_NODES; do kubectl drain "$n" ...; done`: empties them one after the other.
+- `kubectl get pods -A -o wide`: check: the pods are on the new nodes.
+
 If drain reports pods "that declare no controller", see [Module 10](10-administration-and-scaling.md): delete those standalone lab pods first.
 
 3. Check the application, then delete the old pool: `oci ce node-pool delete --node-pool-id <old-pool-ocid> --force`.
@@ -159,6 +201,14 @@ If drain reports pods "that declare no controller", see [Module 10](10-administr
 **Rollback:** until step 3, uncordon the old nodes and drain the new ones.
 
 ## 11.6 Lab 11C: Node cycling (enhanced)
+
+> **What we do:** You let OKE replace the nodes by itself.
+>
+> **Why:** With 50 nodes nobody wants to do it by hand.
+>
+> **How:** You set the goal and how many nodes may be replaced at once.
+>
+> **You are done when:** `kubectl get nodes` shows only the new version.
 
 First set the target, then cycle. `NODE_POOL_ID` must be the pool you want to change:
 
@@ -171,6 +221,13 @@ oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --force \
   --wait-for-state SUCCEEDED --wait-for-state FAILED
 kubectl get nodes -w
 ```
+
+**What each line does**
+
+- `IMG=$(oke_image "$NEW")`: the image for the new version.
+- `oci ce node-pool update ... --kubernetes-version ... --node-source-details ...`: the goal: new version and new image.
+- `--node-pool-cycling-details '{...}'`: the way: replace instances, one extra node, and never one missing.
+- `kubectl get nodes -w`: watch it. New nodes come, old ones go.
 
 | Setting | Meaning |
 |---|---|
@@ -231,7 +288,20 @@ oci ce cluster replace-boot-volume-cluster-node --cluster-id "$CLUSTER_ID" --nod
 oci ce cluster reboot-cluster-node --cluster-id "$CLUSTER_ID" --node-id <instance-ocid>
 ```
 
+**What each line does**
+
+- `oci ce cluster replace-boot-volume-cluster-node ...`: the same machine gets a fresh system disk.
+- `oci ce cluster reboot-cluster-node ...`: only a restart. OKE empties the node first.
+
 ## 11.7 Lab 11D: In place, manual (basic cluster)
+
+> **What we do:** You replace the nodes one by one in the same pool.
+>
+> **Why:** A basic cluster has no automatic way. And you see what the automatic way does inside.
+>
+> **How:** Change the pool first, then empty and delete each old node. The pool makes a new one.
+>
+> **You are done when:** The same as above, and never more than one node was missing.
 
 ```bash
 IMG=$(oke_image "$NEW")
@@ -242,6 +312,13 @@ kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
 oci ce node-pool delete-node --node-pool-id "$NODE_POOL_ID" --node-id <instance-ocid> --is-decrement-size false --force
 kubectl get nodes -w     # wait for the replacement to be Ready before the next one
 ```
+
+**What each line does**
+
+- `IMG=$(oke_image "$NEW")`, `oci ce node-pool update ...`: tells the pool the new version. Existing nodes stay as they are.
+- `kubectl drain <node> ...`: empties one old node.
+- `oci ce node-pool delete-node ... --is-decrement-size false`: deletes it. `false` keeps the size, so the pool makes a new node with the **new** version.
+- `kubectl get nodes -w`: wait for `Ready` before you take the next one.
 
 ### After the upgrade: update your settings
 
@@ -254,6 +331,12 @@ NODE_POOL_ID=$(oci ce node-pool list -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER
 echo "export NODE_POOL_ID=\"$NODE_POOL_ID\"" >> ~/oke-course/env.sh
 source ~/oke-course/env.sh && echo "$K8S_VERSION $NODE_POOL_ID"
 ```
+
+**What each line does**
+
+- `echo "export K8S_VERSION=..." >> ~/oke-course/env.sh`: adds the new version at the end of the file.
+- `NODE_POOL_ID=$(oci ce node-pool list ... --name pool-new ...)`, `echo ... >> env.sh`: finds and saves the new pool.
+- `source ~/oke-course/env.sh && echo ...`: loads the file and shows both values, as a check.
 
 ## 11.8 Patching node images
 
@@ -272,6 +355,11 @@ oci ce cluster start-credential-rotation --cluster-id "$CLUSTER_ID" --auto-compl
 # During the 5 days: replace or cycle ALL nodes, and regenerate every kubeconfig and CI token
 oci ce cluster complete-credential-rotation --cluster-id "$CLUSTER_ID"
 ```
+
+**What each line does**
+
+- `oci ce cluster start-credential-rotation ... P5D`: creates new certificates. For 5 days (`P5D`) old and new ones work.
+- `oci ce cluster complete-credential-rotation ...`: ends it early. The old ones are then invalid at once, so do it only when all nodes and access files are new.
 
 | Point | Detail |
 |---|---|

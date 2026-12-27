@@ -330,6 +330,14 @@ You will learn all of this slowly. This is only the map.
 
 ## F2.9 Lab F2-A: Look around, then build one server
 
+> **What we do:** You click through the Console, then build one network and one server, and open a web page on it.
+>
+> **Why:** Do it once by hand, and you know what OKE later builds for you automatically.
+>
+> **How:** The wizard makes the network, you make the server, and then you find out why the page does not open.
+>
+> **You are done when:** The text *Hello from OCI* appears in your browser.
+
 **Part 1: Tour of the Console** (needs an account, see [Module 0](00-setup-accounts-and-cost.md))
 
 1. Sign in at [cloud.oracle.com](https://cloud.oracle.com/). Find your **region** at the top right.
@@ -348,12 +356,22 @@ You will learn all of this slowly. This is only the map.
 ssh -i ~/.ssh/practice_key opc@<public-ip>
 ```
 
+**What each line does**
+
+- `ssh -i ~/.ssh/practice_key opc@<public-ip>`: opens a terminal on the server. `-i` names your private key, `opc` is the user on Oracle Linux, and after the `@` comes the address.
+
 5. On the server, start a web server:
 
 ```bash
 mkdir -p ~/site && cd ~/site && echo "Hello from OCI" > index.html
 python3 -m http.server 8080
 ```
+
+**What each line does**
+
+- `mkdir -p ~/site && cd ~/site`: a folder only for the web page, so the server does not show your other files.
+- `echo "Hello from OCI" > index.html`: a web server sends the file `index.html` when somebody asks for `/`.
+- `python3 -m http.server 8080`: starts the server on port 8080 and stays open. Leave this window alone.
 
 6. Open `http://<public-ip>:8080` in your browser. **It does not work: timeout.** You know why: a firewall. There are two.
 

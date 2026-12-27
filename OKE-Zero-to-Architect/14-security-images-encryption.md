@@ -85,6 +85,14 @@ So rotating the MEK does not mean encrypting terabytes again. And if the MEK is 
 
 ## 14.2 Lab 14A: Vault and keys
 
+> **What we do:** You create a safe for keys, one key to encrypt and one to sign.
+>
+> **Why:** All later labs of this module use them.
+>
+> **How:** The key never leaves the Vault. Other services ask the Vault to work with it.
+>
+> **You are done when:** `env.sh` has four new lines, and the keys are *Enabled* in the Console.
+
 ```bash
 source ~/oke-course/env.sh; cd ~/oke-course
 VAULT_ID=$(oci kms management vault create -c "$COMPARTMENT_ID" --display-name oke-vault --vault-type DEFAULT \
@@ -100,6 +108,15 @@ SIGN_KEY_ID=$(oci kms management key create -c "$COMPARTMENT_ID" --display-name 
   echo "export KEY_ID=\"$KEY_ID\""; echo "export SIGN_KEY_ID=\"$SIGN_KEY_ID\""; } >> env.sh
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh; cd ~/oke-course`: loads your settings.
+- `VAULT_ID=$(oci kms management vault create ...)`: creates the safe. `DEFAULT` is the shared kind, and much cheaper than a private one.
+- `KMS_URL=$(oci kms management vault get ...)`: each vault has its own address. All key commands need it.
+- `KEY_ID=$(oci kms management key create ... "AES" ...)`: the key to encrypt. The same key locks and unlocks.
+- `SIGN_KEY_ID=$(... "RSA" ...)`: the key to sign. RSA has two halves: one signs, the other checks.
+- `{ echo ...; } >> env.sh`: saves all four values.
+
 `length` is in bytes: 32 means AES-256, and 256 means RSA-2048.
 
 > **Never delete a key that is in use.** Deleting the key that encrypts a cluster's etcd destroys the cluster's data, and nobody can recover it. Vault deletion has a waiting period, so set an alarm on such requests.
@@ -107,6 +124,14 @@ SIGN_KEY_ID=$(oci kms management key create -c "$COMPARTMENT_ID" --display-name 
 **Rotation.** `oci kms management key-version create --key-id "$KEY_ID" --endpoint "$KMS_URL"` adds a new version. New data uses it, and old versions stay available to decrypt existing data. Services do not re-encrypt old data by themselves.
 
 ## 14.3 Lab 14B: Vault secrets in pods (enhanced cluster)
+
+> **What we do:** A pod reads a password from the Vault.
+>
+> **Why:** In a Kubernetes Secret, everybody with read rights sees it. In the Vault you have rotation and a record of each use.
+>
+> **How:** A driver brings the secret into the pod as a file.
+>
+> **You are done when:** The log shows a number, the length of the password.
 
 The Secrets Store CSI driver mounts Vault secrets as files. With workload identity there is no stored credential.
 
@@ -119,6 +144,13 @@ unset SECRET_VALUE
 helm repo add oci-provider https://oracle.github.io/oci-secrets-store-csi-driver-provider/charts && helm repo update
 helm install oci-provider oci-provider/oci-secrets-store-csi-driver-provider -n kube-system
 ```
+
+**What each line does**
+
+- `SECRET_VALUE=$(openssl rand -base64 24 | base64 -w0)`: a random password. The second `base64` is the form that OCI wants. `-w0` means "all in one line".
+- `oci vault secret create-base64 ...`: puts it into the Vault, encrypted with your key.
+- `unset SECRET_VALUE`: removes it from your terminal.
+- `helm repo add ...`, `helm install oci-provider ... -n kube-system`: installs the driver and the OCI part on all nodes.
 
 Policy for the **application's** service account:
 
@@ -169,6 +201,14 @@ kubectl -n demo wait --for=condition=Ready pod/vault-app --timeout=120s
 kubectl -n demo logs vault-app        # prints the length, not the secret
 ```
 
+**What each line does**
+
+- `kind: ServiceAccount`: the identity that the policy above allows.
+- `kind: SecretProviderClass`: which vault, which secret, and how to sign in (`workload`).
+- `kind: Pod ... csi ... secretProviderClass: demo-vault`: mounts the secret as a file at `/mnt/secrets`.
+- `wc -c`: counts the characters. So you prove that it is there, and do not print a password into a log.
+- `kubectl apply -f vault-app.yaml`, `kubectl ... wait ...`, `kubectl ... logs vault-app`: creates it, waits, and shows the number.
+
 **How the pieces fit:** the *Secrets Store CSI driver* is a Kubernetes project that mounts secrets as files. The *OCI provider* is the part that calls Vault. The pod's **service account** decides which secrets it may read, so two applications on one node cannot read each other's secrets.
 
 **Rotate:** create a new version of the secret in Vault. A new pod reads the new version. With rotation enabled in the driver, running pods also get the new file, but the application must read the file again.
@@ -203,6 +243,14 @@ sequenceDiagram
 
 ## 14.4 Lab 14C: Secure and scan images
 
+> **What we do:** You search your image for known security holes.
+>
+> **Why:** Your own code is only a small part of an image. Most holes are in the packages below it.
+>
+> **How:** *Trivy* on your computer, and the OCI scanner in the registry.
+>
+> **You are done when:** You have a list of findings and know which ones have a fix.
+
 **Build securely:** small base image, pinned by digest, non-root user, no secrets in layers, and regular rebuilds ([Module 1](01-containerization.md)).
 
 **Scan in your pipeline** with an open-source tool, which can stop the build:
@@ -211,6 +259,11 @@ sequenceDiagram
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock docker.io/aquasec/trivy:latest \
   image --severity HIGH,CRITICAL --ignore-unfixed oke-demo:1.0
 ```
+
+**What each line does**
+
+- `docker run --rm -v /var/run/docker.sock:... aquasec/trivy:latest image ...`: runs the scanner as a container. The mounted file lets it see your local images.
+- `--severity HIGH,CRITICAL --ignore-unfixed`: only serious holes, and only those that you can repair today.
 
 ### The layers of image security
 
@@ -239,6 +292,11 @@ oci vulnerability-scanning container scan target create -c "$COMPARTMENT_ID" --d
   --target-registry "{\"type\":\"OCIR\",\"compartmentId\":\"$COMPARTMENT_ID\",\"url\":\"https://$OCIR_HOST\",\"repositories\":[\"oke-demo\"]}"
 ```
 
+**What each line does**
+
+- `RECIPE=$(... scan recipe create ...)`: the recipe says *how* to scan.
+- `... scan target create ...`: the target says *what* to scan: the repository `oke-demo`.
+
 If the registry `url` form is not accepted in your region, use the Console: the repository's page has **Add scanner**.
 
 **Read the result.** Each finding has a risk level (critical, high, medium, low, minor) and a CVE number. A finding says that a vulnerable package is *present*, not that your application can be attacked through it. Fix critical and high findings that have a newer package first. The usual fix is a rebuild on a new base image.
@@ -264,6 +322,14 @@ flowchart LR
 
 ## 14.5 Lab 14D: Sign, verify and enforce
 
+> **What we do:** You sign your image, and the cluster then starts only signed images.
+>
+> **Why:** A scan says "no known hole". A signature says "this really comes from us".
+>
+> **How:** The Vault signs the digest. The cluster checks it.
+>
+> **You are done when:** The Deployment `signed` runs, and `unsigned` is refused.
+
 Signing proves an image came from your pipeline and has not changed.
 
 ```bash
@@ -279,6 +345,13 @@ oci artifacts container image-signature sign-upload -c "$COMPARTMENT_ID" --image
 oci artifacts container image-signature get-verify -c "$COMPARTMENT_ID" --compartment-id-in-subtree false \
   --repo-name oke-demo --image-digest "$DIGEST" --trusted-keys "$SIGN_KEY_ID"
 ```
+
+**What each line does**
+
+- `IMAGE_ID=$(...)`, `DIGEST=$(...)`: finds the image, and its digest, which is the fingerprint of the content.
+- `KEY_VERSION=$(...)`: a key can have several versions. A signature names one exactly.
+- `... image-signature sign-upload ...`: signs in the Vault and stores the signature in the registry.
+- `... image-signature get-verify ...`: checks it. This is what the cluster will do.
 
 **What signing does.** Vault signs the image's **digest** with the private key. OCIR stores the signature. The cluster checks it with the same key before it starts a container. If one byte of the image changes, the digest changes and the check fails.
 
@@ -296,6 +369,11 @@ oci ce cluster update --cluster-id "$CLUSTER_ID" \
   --image-policy-config "{\"isPolicyEnabled\":true,\"keyDetails\":[{\"kmsKeyId\":\"$SIGN_KEY_ID\"}]}"
 ```
 
+**What each line does**
+
+- `--image-policy-config '{"isPolicyEnabled":true,"keyDetails":[...]}'`: from now on, the cluster accepts only images with a signature of this key.
+- `oci ce cluster update`: changes the running cluster. The check happens when a new pod is created.
+
 Then test:
 
 ```bash
@@ -303,6 +381,12 @@ kubectl -n demo create deployment signed   --image="$IMAGE@$DIGEST"      # allow
 kubectl -n demo create deployment unsigned --image="$IMAGE:2.0"          # blocked
 kubectl -n demo describe rs -l app=unsigned | tail -5
 ```
+
+**What each line does**
+
+- `kubectl ... create deployment signed --image="$IMAGE@$DIGEST"`: `@` names the image by its fingerprint. It is signed, so it starts.
+- `kubectl ... create deployment unsigned --image="$IMAGE:2.0"`: nobody has signed version 2.0.
+- `kubectl ... describe rs -l app=unsigned | tail -5`: the Deployment exists, but has no pods. The reason is in the events of its ReplicaSet.
 
 Rules to remember:
 
@@ -313,6 +397,14 @@ Rules to remember:
 - Turn enforcement off after the lab with `{"isPolicyEnabled":false}`, or later modules will not be able to deploy unsigned images.
 
 ## 14.6 Lab 14E: Your own key for Kubernetes secrets
+
+> **What we do:** You use your own key for all Secrets in the cluster.
+>
+> **Why:** Some rules demand that *you* control the key, and not the provider.
+>
+> **How:** It is an option at creation, so it needs a new cluster.
+>
+> **You are done when:** The query shows the OCID of your key.
 
 This can be set **only when you create the cluster**. Policy first:
 
@@ -334,11 +426,23 @@ Then add `--kms-key-id "$KEY_ID"` to the `oci ce cluster create` command in Lab 
 oci ce cluster get --cluster-id "$CLUSTER_ID" --query 'data."kms-key-id"'     # shows your key's OCID
 ```
 
+**What each line does**
+
+- `oci ce cluster get ... "kms-key-id"`: which key the cluster uses. An empty answer means: the key of Oracle.
+
 In **Observability & Management > Logging > Audit**, search for your key's name. Each use of the key by the cluster is an event.
 
 > Scheduling the key for deletion makes secrets unreadable **at once**, not only after the waiting period. Cancel the deletion immediately if it was a mistake.
 
 ## 14.7 Lab 14F: Block volume encryption
+
+> **What we do:** You encrypt disks with your own key.
+>
+> **Why:** The same reason, now for volumes.
+>
+> **How:** A StorageClass with the key, and a policy that allows its use.
+>
+> **You are done when:** The volume in the Console shows your key.
 
 **At rest with your key:**
 
@@ -355,6 +459,11 @@ volumeBindingMode: WaitForFirstConsumer
 allowVolumeExpansion: true
 reclaimPolicy: Delete
 ```
+
+**The important lines**
+
+- `kms-key-id: "REPLACE_WITH_KEY_OCID"`: put in the value of `echo $KEY_ID`.
+- `attachment-type: "paravirtualized"`: the kind of connection that can also encrypt on the way.
 
 The Block Volume service and the cluster must be allowed to use the key:
 
@@ -377,6 +486,10 @@ Allow group oke-admins to read keys in compartment oke-course
 oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --kms-key-id "$KEY_ID" --force
 ```
 
+**What each line does**
+
+- `oci ce node-pool update ... --kms-key-id "$KEY_ID"`: system disks of **new** nodes use your key.
+
 Then replace the nodes by cycling ([Module 11](11-upgrades.md)). The principal type here is `nodepool`. For volumes from a claim it is `cluster`.
 
 **In transit:** set *Use in-transit encryption* on the node pool (`--is-pv-encryption-in-transit-enabled true`) and use `attachment-type: paravirtualized`. With `iscsi` the attachment fails when in-transit encryption is on.
@@ -384,6 +497,14 @@ Then replace the nodes by cycling ([Module 11](11-upgrades.md)). The principal t
 On bare metal nodes, in-transit encryption between the instance and its volumes is automatic for supported shapes, so there is no option to set.
 
 ## 14.8 Lab 14G: File Storage encryption
+
+> **What we do:** You encrypt a shared file system twice: on the disk and on the network.
+>
+> **Why:** NFS sends data in clear text by default.
+>
+> **How:** The class gets a key and `encryptInTransit`. The nodes get an extra package.
+>
+> **You are done when:** The Console shows your key, and the node has a connection on port 2051.
 
 | Goal | Setting in the storage class |
 |---|---|
@@ -417,6 +538,11 @@ JSON
 oci iam policy create -c "$COMPARTMENT_ID" --name oke-fss-key --description "FSS encryption" --statements file://fss-key.json
 ```
 
+**What each line does**
+
+- `oci iam dynamic-group create ... "resource.type = 'filesystem'"`: this time the members are file systems, and not machines.
+- `cat > fss-key.json <<JSON`, `oci iam policy create ...`: two rights: the file system may use the key, and the cluster may pass it on.
+
 ### Part 2: In transit
 
 A small program on the node opens a TLS tunnel to the mount target on port 2051. The certificate is always managed by Oracle, whatever key you use at rest. It works on nodes with **Oracle Linux 7 or 8**. For Kubernetes 1.35 and later, this means Oracle Linux 8.
@@ -435,6 +561,11 @@ INIT
 oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --force \
   --node-metadata "{\"user_data\":\"$(base64 -w0 fss-init.sh)\"}"
 ```
+
+**What each line does**
+
+- `cat > fss-init.sh <<'INIT'`: the normal OKE start, and then two lines that install the encryption package.
+- `oci ce node-pool update ... --node-metadata ...`: stores the script in the pool. Only new nodes run it.
 
 Existing nodes do not run it. Replace them ([Module 11](11-upgrades.md)) before you continue.
 
@@ -482,6 +613,13 @@ kubectl -n secure-fss wait --for=condition=Ready pod/secure --timeout=10m
 kubectl -n secure-fss get pvc,pod
 kubectl -n secure-fss logs secure
 ```
+
+**What each line does**
+
+- `AD_SHORT=$(...)`, `kubectl create namespace secure-fss`: the domain of the nodes, and a place for the test.
+- `cat > fss-secure.yaml <<YAML`: class, claim and pod. `kmsKeyOcid` encrypts on the disk, and `encryptInTransit` on the network.
+- `kubectl apply -f fss-secure.yaml`, `kubectl ... wait ... --timeout=10m`: creates it and waits. The file system needs some minutes.
+- `kubectl -n secure-fss get pvc,pod`, `kubectl -n secure-fss logs secure`: status, and the line that shows how `/data` is connected.
 
 1. **At rest:** in the Console, open the file system `csi-fss-...` and check that **Encryption key** shows `oke-aes`.
 2. **In transit:** on the node, `sudo ss -tn | grep 2051` shows the encrypted connection.

@@ -71,6 +71,15 @@ kubectl run net --rm -it --restart=Never --image=docker.io/nicolaka/netshoot -- 
 kubectl debug <pod> -it --image=docker.io/library/busybox:1.37 --target=<container>
 ```
 
+**What each line does**
+
+- `kubectl get pods -A -o wide | grep -v Running`: everything that is not `Running`. `-v` turns the filter around. `Completed` is fine.
+- `kubectl get events -A --sort-by=.lastTimestamp | tail -30`: the newest messages. Often the reason is written there.
+- `kubectl describe pod <pod>; kubectl logs <pod> --previous`: the events of one pod, and what it said before it crashed.
+- `kubectl get endpointslices -l kubernetes.io/service-name=<service>`: does the Service know any pods?
+- `kubectl run net --rm -it ... nicolaka/netshoot -- bash`: a pod full of network tools. Test from inside the cluster.
+- `kubectl debug <pod> -it --image=... --target=<container>`: adds a helper container to a running pod. Useful if its image has no shell.
+
 ## 17.3 Pod problems
 
 | State | Usual causes |
@@ -85,6 +94,8 @@ kubectl debug <pod> -it --image=docker.io/library/busybox:1.37 --target=<contain
 | Exit 1 or another small number | The program itself ended with an error. Read `kubectl logs --previous` |
 | `CreateContainerConfigError` | Missing key in a Secret or ConfigMap, or `runAsNonRoot` with a root image |
 | `Evicted` | Node ran out of memory or disk |
+
+**A trap that is hard to find:** for each Service in the namespace, Kubernetes gives every new pod variables such as `WEB_PORT=tcp://10.96.1.135:80`. If your program is called `web` and reads its own setting `WEB_PORT`, it gets this text in place of a number and crashes. The log then shows something like `invalid literal for int()`. Repair it with `enableServiceLinks: false` in the pod `spec`, or give the Service another name.
 
 ## 17.4 OKE problems
 
@@ -110,15 +121,36 @@ oci ce work-request-log-entry list -c "$COMPARTMENT_ID" --work-request-id <id>
 oci limits value list -c "$TENANCY_ID" --service-name container-engine --all --output table
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`: loads your settings.
+- `` oci ce work-request list ... --query 'data[?status==`FAILED`]...' ``: only actions that failed.
+- `oci ce work-request-error list ...`: the short reason.
+- `oci ce work-request-log-entry list ...`: the whole story, step by step.
+- `oci limits value list ...`: is a limit of your account the reason?
+
 **Network Path Analyzer** (Networking > Network Command Center) checks routes and rules between two points without sending traffic. **VCN flow logs** show accepted and rejected packets.
 
 ## 17.5 Break/fix labs
+
+> **What we do:** You create broken programs on purpose and repair them, one after the other.
+>
+> **Why:** In an outage you need a habit, and not luck. You can train this habit only on real faults.
+>
+> **How:** For each scenario: save the file, run `kubectl apply -f <file>`, wait half a minute, look with the commands from 17.2, and say the cause aloud. Only then open the answer.
+>
+> **You are done when:** You found the cause of at least seven of the ten without help.
 
 Each scenario is broken on purpose. Apply it, find the cause with commands, fix it, and only then open the answer.
 
 ```bash
 kubectl create namespace broken && kubectl config set-context --current --namespace=broken
 ```
+
+**What each line does**
+
+- `kubectl create namespace broken`: a place for broken things.
+- `kubectl config set-context --current --namespace=broken`: makes it the default. Do not forget to change it back at the end.
 
 ### Scenario 1
 
@@ -139,7 +171,13 @@ spec:
 
 <details><summary>Answer</summary>
 
-`ImagePullBackOff`. The tag does not exist. Fix: `kubectl set image deploy/s1 web=docker.io/library/nginx:alpine`.
+**Find it:** `kubectl get pods` shows `ErrImagePull` and then `ImagePullBackOff`. The events in `kubectl describe pod -l app=s1` name the image that was not found.
+
+**Why:** the tag `1.99-none` does not exist. *BackOff* means that Kubernetes waits longer and longer between its tries.
+
+**Fix:** `kubectl set image deploy/s1 web=docker.io/library/nginx:alpine`
+
+**Lesson:** read the name of the image letter by letter. If the name is right, the login is the next suspect (Lab 8B).
 
 </details>
 
@@ -168,7 +206,17 @@ spec:
 
 <details><summary>Answer</summary>
 
-There are **two** faults. The selector does not match, so there are no endpoints. When you fix that, `targetPort` 8080 is also wrong, because nginx listens on 80.
+There are **two** faults, and the first one hides the second.
+
+**Find the first:** the pod is `Running`, but `kubectl get endpointslices -l kubernetes.io/service-name=s2` shows no address. The Service looks for the label `app: s2-web`, and the pod has `app: s2`.
+
+**Fix:** `kubectl patch svc s2 -p '{"spec":{"selector":{"app":"s2"}}}'`
+
+**Find the second:** now there is an address, but the connection is still refused. The Service sends to port 8080, and nginx listens on 80.
+
+**Fix:** `kubectl patch svc s2 --type=json -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":80}]'`
+
+**Lesson:** when a Service does not answer, check in this order: pod ready, endpoints, port.
 
 </details>
 
@@ -189,7 +237,13 @@ spec:
 
 <details><summary>Answer</summary>
 
-`OOMKilled`, exit code 137, seen in `kubectl describe pod s3`. Raise the limit above 200 MiB, or make the program use less memory.
+**Find it:** `kubectl describe pod s3` shows `Last State: Terminated`, `Reason: OOMKilled`, `Exit Code: 137`. `kubectl get pods` alone shows only `CrashLoopBackOff`.
+
+**Why:** the program wants 200 MiB, but may use only 64 MiB. The Linux kernel ends it.
+
+**Fix:** write a limit above 200 MiB, for example `300Mi`, into the file. Then `kubectl delete pod s3` and apply again, because you cannot simply change the memory of this running pod with `kubectl apply`.
+
+**Lesson:** `CrashLoopBackOff` is not a reason, only a state. The reason is under `Last State`.
 
 </details>
 
@@ -210,7 +264,17 @@ spec:
 
 <details><summary>Answer</summary>
 
-`Pending`. Two reasons in the events: no node has the label `disk=nvme`, and no node has 64 free CPUs. Remove the selector and lower the request.
+There are **two** faults again.
+
+**Find the first:** the pod is `Pending`. The events in `kubectl describe pod s4` say `didn't match Pod's node affinity/selector`: no node has the label `disk=nvme`.
+
+**Fix:** remove `nodeSelector` from the file, `kubectl delete pod s4`, and apply again.
+
+**Find the second:** still `Pending`, but the message is a new one: `Insufficient cpu`. No node has 64 free CPUs. You did not see this before, because each node is reported only with the first reason that excludes it.
+
+**Fix:** lower the request, for example to `100m`, and create the pod again.
+
+**Lesson:** after each repair, read the events again. Do not trust the old message.
 
 </details>
 
@@ -237,7 +301,13 @@ spec:
 
 <details><summary>Answer</summary>
 
-The pod restarts again and again, but the application is fine. The liveness probe calls a path that returns 404. Use `/`. Lesson: a wrong liveness probe causes outages.
+**Find it:** the pod restarts again and again. `kubectl describe pod -l app=s5` shows `Liveness probe failed: HTTP probe failed with statuscode: 404`, and then `will be restarted`.
+
+**Why:** the application is healthy. The probe asks for the page `/healthy`, which does not exist. After two failures, Kubernetes "helps" and restarts a good program.
+
+**Fix:** change the path to `/` in the file and apply it.
+
+**Lesson:** a wrong liveness probe *causes* outages. Use it only for faults that a restart really repairs.
 
 </details>
 
@@ -258,7 +328,17 @@ spec:
 
 <details><summary>Answer</summary>
 
-`CreateContainerConfigError`. Two reasons: the image runs as root, and ConfigMap `s6-config` does not exist. Use `docker.io/nginxinc/nginx-unprivileged:alpine` and create the ConfigMap.
+There are **two** faults, and you see one after the other.
+
+**Find the first:** the status is `CreateContainerConfigError`, and the events say `configmap "s6-config" not found`.
+
+**Fix:** `kubectl create configmap s6-config --from-literal=A=1`
+
+**Find the second:** the status stays the same, but the message is now `container has runAsNonRoot and image will run as root`.
+
+**Fix:** use the image `docker.io/nginxinc/nginx-unprivileged:alpine`. Then delete the pod and apply again.
+
+**Lesson:** the kubelet knows the image and the node, but it could not start the container. So there is no log to read, only events.
 
 </details>
 
@@ -310,7 +390,13 @@ Now drain the node that runs it.
 
 <details><summary>Answer</summary>
 
-The drain repeats `Cannot evict pod as it would violate the pod's disruption budget`. One replica with `minAvailable: 1` allows no disruption. Use two replicas. Remember to uncordon the node.
+**Find it:** find the node with `kubectl get pod -l app=s9 -o wide`, and drain it with `kubectl drain <node> --ignore-daemonsets --delete-emptydir-data`. If other scenario pods are still on this node, delete them first. The drain repeats `Cannot evict pod as it would violate the pod's disruption budget` and does not end. Stop it with Ctrl+C.
+
+**Why:** there is one pod, and the budget says that one must always run. So no pod may ever leave. `kubectl get pdb s9` shows `ALLOWED DISRUPTIONS` = `0`.
+
+**Fix:** `kubectl scale deploy s9 --replicas=2`. Then drain again, and `kubectl uncordon <node>` at the end.
+
+**Lesson:** this is the most common reason for an upgrade that hangs. Check it *before* each upgrade (Module 11).
 
 </details>
 
@@ -327,6 +413,11 @@ Pods cannot reach some on-premises addresses. Traffic to those addresses is hand
 ```bash
 kubectl config set-context --current --namespace=default && kubectl delete namespace broken
 ```
+
+**What each line does**
+
+- `kubectl config set-context --current --namespace=default`: back to the normal namespace.
+- `kubectl delete namespace broken`: removes all scenarios at once.
 
 ## 17.6 Post-incident template
 

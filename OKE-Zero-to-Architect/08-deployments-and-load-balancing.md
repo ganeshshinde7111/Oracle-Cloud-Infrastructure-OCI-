@@ -19,6 +19,10 @@ Start every session with:
 source ~/oke-course/env.sh && kubectl get nodes
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh && kubectl get nodes`: loads your settings and checks that you still reach the cluster. If this fails, do not continue. Go to Module 5.
+
 > **Use full image names.** From Kubernetes 1.34, OKE nodes reject short names such as `nginx`. Write `docker.io/library/nginx:alpine`.
 
 ## Start from zero
@@ -113,6 +117,14 @@ A private image needs a login. In Kubernetes this login is stored in a Secret, a
 
 ## 8.1 Lab 8A: Multi-tier application
 
+> **What we do:** You run a real application with two parts: the website WordPress and its database MySQL.
+>
+> **Why:** Almost every business application has this form. You see how the parts find each other and where passwords live.
+>
+> **How:** One file describes both parts and a Service for each. The website finds the database by the name `mysql`.
+>
+> **You are done when:** The setup page of WordPress opens at `http://localhost:8080`.
+
 WordPress (web tier) and MySQL (data tier), connected by service name. Storage is temporary here. Module 9 makes it persistent.
 
 ```bash
@@ -120,6 +132,12 @@ kubectl create namespace shop
 kubectl -n shop create secret generic mysql-auth \
   --from-literal=root="$(openssl rand -base64 18)" --from-literal=app="$(openssl rand -base64 18)"
 ```
+
+**What each line does**
+
+- `kubectl create namespace shop`: a separate place for this application.
+- `kubectl -n shop create secret generic mysql-auth ...`: stores two passwords, one for the administrator and one for the application.
+- `openssl rand -base64 18`: makes a random password. You never see or type it, so it cannot end up in a file.
 
 ```yaml
 # shop.yaml
@@ -197,11 +215,27 @@ spec:
             tcpSocket: {port: 80}
 ```
 
+**The important lines**
+
+- `clusterIP: None`: a Service without its own address. The name `mysql` leads directly to the pod
+- `selector: {app: mysql}`: the Service finds its pod by this label. It must be the same as `labels` in the template
+- `kind: StatefulSet`: for programs with data. The pod always has the same name, `mysql-0`
+- `secretKeyRef: {name: mysql-auth, key: root}`: takes the password from the Secret that you made in step 1. The file itself contains no password
+- `WORDPRESS_DB_HOST, value: mysql`: tells the website where the database is: the name of the Service
+- `readinessProbe: tcpSocket`: the pod gets visitors only when its port answers
+- `volumes ... emptyDir: {}`: a folder that is deleted together with the pod. **The data is not safe yet.** Module 9 changes this
+
 ```bash
 kubectl apply -f shop.yaml
 kubectl -n shop get pods -w
 kubectl -n shop port-forward svc/web 8080:80      # open http://localhost:8080
 ```
+
+**What each line does**
+
+- `kubectl apply -f shop.yaml`: creates both Services, the database and the website.
+- `kubectl -n shop get pods -w`: wait until both are `1/1`. Then press Ctrl+C.
+- `kubectl -n shop port-forward svc/web 8080:80`: a tunnel from your computer to the Service. It is good for tests, and it ends with Ctrl+C.
 
 **Think:** the web tier finds the database only by the name `mysql`. Delete the MySQL pod and see what is lost. That is why Module 9 matters.
 
@@ -218,6 +252,14 @@ A normal three-tier design on OKE is: load balancer in a public subnet, applicat
 
 ## 8.2 Lab 8B: Pull a private image from OCIR
 
+> **What we do:** You run your own image from the private registry, update it, and go back.
+>
+> **Why:** A private image is the normal case in every company, and `ImagePullBackOff` is the most common first error.
+>
+> **How:** You store the login as a Secret, and the pod names it.
+>
+> **You are done when:** The rollout ends for version 2.0, and the undo works.
+
 Kubernetes needs a registry secret, in the **same namespace** as the pod.
 
 ```bash
@@ -228,6 +270,13 @@ kubectl -n demo create secret docker-registry ocirsecret \
   --docker-server="$OCIR_HOST" --docker-username="$OCIR_NS/$OCIR_USER" --docker-password="$OCIR_TOKEN"
 unset OCIR_TOKEN
 ```
+
+**What each line does**
+
+- `kubectl create namespace demo`: the place for your own application.
+- `read -rp ... OCIR_USER`, `read -rsp ... OCIR_TOKEN`: asks for the login. `-s` hides what you type.
+- `kubectl -n demo create secret docker-registry ocirsecret ...`: a special kind of Secret for registry logins.
+- `unset OCIR_TOKEN`: removes the token from the memory of the terminal.
 
 ```yaml
 # demo.yaml: replace IMAGE_PLACEHOLDER using the command below
@@ -270,6 +319,15 @@ spec:
   ports: [{port: 80, targetPort: 8080}]
 ```
 
+**The important lines**
+
+- `imagePullSecrets: [{name: ocirsecret}]`: which login the node uses to download the image.
+- `runAsNonRoot: true`: Kubernetes refuses to start the image as root.
+- `allowPrivilegeEscalation: false`, `drop: [ALL]`: the program cannot get more rights later.
+- `readinessProbe`: "may it get visitors?" If not, the Service leaves this pod out.
+- `livenessProbe`: "is it still alive?" If not, the container is started again.
+- `IMAGE_PLACEHOLDER:1.0`: a dummy. The next command puts in your real address.
+
 ```bash
 sed "s#IMAGE_PLACEHOLDER#$IMAGE#" demo.yaml | kubectl apply -f -
 kubectl -n demo rollout status deploy/demo
@@ -277,6 +335,13 @@ kubectl -n demo rollout status deploy/demo
 kubectl -n demo set image deploy/demo demo="$IMAGE:2.0" && kubectl -n demo rollout status deploy/demo
 kubectl -n demo rollout undo deploy/demo
 ```
+
+**What each line does**
+
+- `sed "s#IMAGE_PLACEHOLDER#$IMAGE#" demo.yaml | kubectl apply -f -`: replaces the dummy and sends the result to the cluster. `-f -` means "read from the pipe". The file itself stays unchanged.
+- `kubectl -n demo rollout status deploy/demo`: waits until both pods are ready.
+- `kubectl -n demo set image deploy/demo demo="$IMAGE:2.0" && ...`: the update. `demo=` is the name of the *container*.
+- `kubectl -n demo rollout undo deploy/demo`: back to version 1.0.
 
 To avoid repeating `imagePullSecrets`, attach the secret to the service account: `kubectl -n demo patch sa default -p '{"imagePullSecrets":[{"name":"ocirsecret"}]}'`.
 
@@ -319,6 +384,14 @@ sequenceDiagram
 
 ## 8.3 Lab 8C: Placement with labels
 
+> **What we do:** You decide on which nodes pods may run.
+>
+> **Why:** One node or one data centre can fail. Good placement keeps the application alive.
+>
+> **How:** OKE labels each node with its place. Your pod uses these labels.
+>
+> **You are done when:** You can say for each node in which domain it is.
+
 OKE adds these labels to nodes:
 
 | Label | Value | Use |
@@ -330,6 +403,10 @@ OKE adds these labels to nodes:
 ```bash
 kubectl get nodes -L topology.kubernetes.io/zone,oci.oraclecloud.com/fault-domain
 ```
+
+**What each line does**
+
+- `kubectl get nodes -L <label>,<label>`: shows two labels as extra columns: the availability domain (`zone`) and the fault domain.
 
 > **The zone label has special cases.** Normally the value is the region and domain, such as `AP-MUMBAI-1-AD-1`. The older regions Phoenix and Ashburn use `PHX-AD-1` and `US-ASHBURN-AD-1`. Copy the value from your own nodes and do not guess it.
 
@@ -359,6 +436,11 @@ spec:
     - {name: web, image: "docker.io/library/nginx:alpine"}
 ```
 
+**The important lines**
+
+- `nodeSelector ... fault-domain: FAULT-DOMAIN-1`: this pod runs only on nodes in this fault domain. If there is none, it stays `Pending`.
+- `name: pinned`: this is a single pod, so nothing makes it again. Delete it before you drain a node.
+
 **Use case 2, spread for availability** (add to a pod template):
 
 ```yaml
@@ -371,12 +453,23 @@ topologySpreadConstraints:
       matchLabels: {app: demo}
 ```
 
+**The important lines**
+
+- `topologyKey ... fault-domain`: count the pods in each fault domain.
+- `maxSkew: 1`: the numbers may differ by one at most.
+- `whenUnsatisfiable: ScheduleAnyway`: if it is not possible, start the pod anyway. `DoNotSchedule` would be strict.
+
 **Use case 3, keep a node out of load balancers**, for example before maintenance:
 
 ```bash
 kubectl label node <node> node.kubernetes.io/exclude-from-external-load-balancers=true
 kubectl label node <node> node.kubernetes.io/exclude-from-external-load-balancers-   # undo
 ```
+
+**What each line does**
+
+- `kubectl label node <node> node.kubernetes.io/exclude-from-external-load-balancers=true`: the load balancer no longer sends traffic to this node. Its pods still run.
+- `node.kubernetes.io/exclude-from-external-load-balancers-`: the minus sign at the end removes the label.
 
 ## 8.4 Choosing how to expose an application
 
@@ -418,6 +511,14 @@ A single LB per service gets expensive. Ingress or Gateway API lets many applica
 
 ## 8.5 Lab 8D: Service of type LoadBalancer
 
+> **What we do:** You give your application a public address.
+>
+> **Why:** Until now, only people inside the cluster could use it.
+>
+> **How:** A Service of type `LoadBalancer` makes OKE order an OCI load balancer for you.
+>
+> **You are done when:** `curl` to the public address shows answers from two different pods.
+
 The two shape annotations set the bandwidth range. `10` and `10` is the smallest and cheapest, and fits Always Free. For a real application use a low minimum and a higher maximum, for example `"10"` and `"400"`: you always pay for the minimum, and for extra bandwidth only when it is used.
 
 ```yaml
@@ -438,12 +539,26 @@ spec:
   ports: [{name: http, port: 80, targetPort: 8080}]
 ```
 
+**The important lines**
+
+- `type: LoadBalancer`: this line orders the load balancer, and starts the cost.
+- `oci.oraclecloud.com/load-balancer-type: "lb"`: the kind that understands HTTP. `nlb` would be the network kind.
+- `shape-flex-min`, `shape-flex-max`: the bandwidth in Mbps.
+- `port: 80, targetPort: 8080`: visitors use port 80, and the program in the pod listens on 8080.
+
 ```bash
 kubectl apply -f demo-lb.yaml
 kubectl -n demo get svc demo-lb -w                     # wait for EXTERNAL-IP
 LB_IP=$(kubectl -n demo get svc demo-lb -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
 for i in 1 2 3 4; do curl -s "http://$LB_IP"; done     # two different host names
 ```
+
+**What each line does**
+
+- `kubectl apply -f demo-lb.yaml`: sends the wish. The controller now calls the OCI API.
+- `kubectl -n demo get svc demo-lb -w`: `EXTERNAL-IP` shows `<pending>` at first. Ctrl+C when an address appears.
+- `LB_IP=$(kubectl ... -o jsonpath='...')`: stores the address.
+- `for i in 1 2 3 4; do curl ...; done`: calls the page four times. Different names show that the load is shared.
 
 Open the load balancer in the Console and find its listener, backend set and health check. The backends are **nodes at a NodePort**.
 
@@ -573,11 +688,23 @@ spec:
   ports: [{name: http, port: 80, targetPort: 8080}]
 ```
 
+**The important lines**
+
+- `health-check: '{...}'`: the load balancer asks each **pod** directly at `/healthz`.
+- `allocateLoadBalancerNodePorts: false`: no port is opened on the nodes, because the traffic goes straight to the pods.
+- `security-rule-management-mode: "None"`: OKE does not change firewall rules here. Those from Lab 4B already allow the traffic.
+
 ```bash
 kubectl apply -f demo-pods-lb.yaml
 kubectl -n demo get pods -o wide       # compare these addresses with the backends in the Console
 kubectl -n demo delete svc demo-pods-lb
 ```
+
+**What each line does**
+
+- `kubectl apply -f demo-pods-lb.yaml`: creates the second load balancer.
+- `kubectl -n demo get pods -o wide`: the addresses in the column `IP` must be the same as the backends in the Console.
+- `kubectl -n demo delete svc demo-pods-lb`: deletes the Service and with it the paid load balancer.
 
 | Rule | Detail |
 |---|---|
@@ -587,6 +714,14 @@ kubectl -n demo delete svc demo-pods-lb
 | Benefit | One hop less, even balancing, and exact health checks |
 
 ## 8.6 Lab 8E: TLS at the load balancer
+
+> **What we do:** You switch on HTTPS.
+>
+> **Why:** Without it, everybody on the way can read passwords.
+>
+> **How:** You put the certificate in a Secret, and tell the load balancer to use it on port 443.
+>
+> **You are done when:** `curl -k https://...` gives the same answer as HTTP.
 
 ```bash
 openssl req -x509 -nodes -days 30 -newkey rsa:2048 -keyout tls.key -out tls.crt \
@@ -599,6 +734,14 @@ kubectl -n demo patch svc demo-lb --type=json \
   -p '[{"op":"add","path":"/spec/ports/-","value":{"name":"https","port":443,"targetPort":8080}}]'
 curl -k "https://$LB_IP"
 ```
+
+**What each line does**
+
+- `openssl req -x509 ... -addext "subjectAltName=..."`: a test certificate for `demo.example.com`, as in Lab F3-B.
+- `kubectl -n demo create secret tls demo-tls --cert=... --key=...`: stores both files as a Secret of the kind `tls`.
+- `kubectl -n demo annotate svc demo-lb ...`: two notes for the controller: which port uses TLS, and which Secret has the certificate.
+- `kubectl -n demo patch svc demo-lb --type=json -p '[{"op":"add",...}]'`: adds port 443 to the list of ports. The `/-` at the end of the path means "at the end of the list".
+- `curl -k "https://$LB_IP"`: tests it. `-k` accepts the certificate that nobody has checked. Never use this in production.
 
 From Kubernetes 1.37 the TLS secret must be in the same namespace as the service. `-k` is needed because the certificate is self-signed.
 
@@ -644,6 +787,14 @@ flowchart TB
 
 ## 8.7 Lab 8F: Network load balancer
 
+> **What we do:** You publish the same application with the other kind of load balancer.
+>
+> **Why:** It is faster and shows the real address of the client, but it knows nothing of HTTP. You should be able to choose.
+>
+> **How:** The same Service type, with a different annotation.
+>
+> **You are done when:** Both services have an address, and you can name two differences.
+
 You can keep `demo-lb` and compare both. On the free profile, delete it first.
 
 ```yaml
@@ -663,6 +814,12 @@ spec:
   ports: [{port: 80, targetPort: 8080}]
 ```
 
+**The important lines**
+
+- `load-balancer-type: "nlb"`: orders the network load balancer.
+- `security-list-management-mode: "All"`: OKE opens the needed firewall ports itself.
+- `externalTrafficPolicy: Local`: the traffic goes only to pods on the same node. So the program sees the real address of the client.
+
 For NLBs the security list mode is `None` by default, so rules are your job unless you set it. With `externalTrafficPolicy: Local` the client IP is preserved, so node rules must allow the **client's** address range on the NodePort range, not only the load balancer subnet.
 
 **Internal NLB:** `oci-network-load-balancer.oraclecloud.com/internal: "true"` with `oci-network-load-balancer.oraclecloud.com/subnet: "<private-subnet-ocid>"`. The clients' source address is preserved by default when `externalTrafficPolicy` is `Local`.
@@ -670,6 +827,14 @@ For NLBs the security list mode is `None` by default, so rules are your job unle
 **Compare in the lab:** open both services in a browser, scale `demo` to 1 replica, and look at the backend health in the Console. With `Local`, only the node that runs the pod is healthy. That is correct, not an error.
 
 ## 8.8 Lab 8G: OCI Native Ingress Controller
+
+> **What we do:** You use *one* load balancer for many applications and host names.
+>
+> **Why:** One load balancer for each service gets expensive.
+>
+> **How:** A controller reads `Ingress` objects and sets up the load balancer from them.
+>
+> **You are done when:** `curl` with the host name `demo.example.com` reaches the application.
 
 The native ingress controller turns `Ingress` objects into an OCI Load Balancer, with listeners, routing policies and certificates. No proxy pods run in your cluster, and with VCN-native networking traffic goes directly to pod IPs.
 
@@ -712,6 +877,11 @@ oci iam policy create -c "$COMPARTMENT_ID" --name oke-native-ingress --descripti
   --statements file://nic-policy.json
 ```
 
+**What each line does**
+
+- `cat > nic-policy.py <<'PY'`, `python3 nic-policy.py > nic-policy.json`: a small program writes the 16 policy lines for you, so there are no typing errors. Each one has the same end: "only this service account in this cluster".
+- `oci iam policy create ... --statements file://nic-policy.json`: creates the policy. `file://` means "read it from this file".
+
 **2. cert-manager and the add-on:**
 
 ```bash
@@ -729,6 +899,13 @@ oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name NativeIngre
   --from-json file://nic-addon.json --wait-for-state SUCCEEDED --wait-for-state FAILED
 kubectl -n native-ingress-controller-system get pods
 ```
+
+**What each line does**
+
+- `oci ce cluster install-addon ... CertManager`: installs the tool that makes certificates inside the cluster. The controller needs it for its own encrypted connection.
+- `cat > nic-addon.json <<JSON`: the settings: compartment, subnet of the load balancer, and sign-in with workload identity.
+- `oci ce cluster install-addon ... NativeIngressController --from-json ...`: installs the controller with these settings.
+- `kubectl -n native-ingress-controller-system get pods`: it must be `Running`.
 
 Install cert-manager only **once** in a cluster: as an add-on, as here, or from its own manifest. On a basic cluster there are no managed add-ons. Install cert-manager from its [manifest](https://cert-manager.io/docs/installation/kubectl/), then install the same controller from its [Helm chart](https://github.com/oracle/oci-native-ingress-controller) and use instance principals.
 
@@ -783,6 +960,16 @@ ING_IP=$(kubectl -n demo get ingress demo -o jsonpath='{.status.loadBalancer.ing
 curl -H "Host: demo.example.com" "http://$ING_IP"
 ```
 
+**What each line does**
+
+- `cat > ingress.yaml <<YAML`: writes three objects into one file and fills in your OCIDs.
+- `kind: IngressClassParameters`: describes the load balancer: subnet, name, bandwidth.
+- `kind: IngressClass`: connects a class name to a controller. A cluster can have several.
+- `kind: Ingress`: the rule: "requests for `demo.example.com` go to the Service `demo`".
+- `kubectl apply -f ingress.yaml`, `kubectl -n demo get ingress -w`: creates all three and waits for the address. Ctrl+C when it appears.
+- `ING_IP=$(...)`: stores the address.
+- `curl -H "Host: demo.example.com" "http://$ING_IP"`: you do not own this domain, so you call the address and *say* the host name in the header.
+
 **4. HTTPS.** Add this to the Ingress spec. The controller imports the secret into the OCI Certificates service.
 
 ```yaml
@@ -833,6 +1020,10 @@ rules:
 kubectl label namespace demo podreadiness.ingress.oraclecloud.com/pod-readiness-gate-inject=enabled
 ```
 
+**What each line does**
+
+- `kubectl label namespace demo podreadiness...`: from now on, each **new** pod in `demo` waits until the load balancer accepts it. Then an update never sends visitors to a pod that is not known yet.
+
 **Limits to know:** an OCI Load Balancer supports 16 backend sets, and each service and port pair uses one. Large platforms need several IngressClasses.
 
 **Troubleshooting:** `kubectl -n native-ingress-controller-system logs deploy/oci-native-ingress-controller`. Most failures are policy errors (404 `NotAuthorizedOrNotFound`).
@@ -869,6 +1060,14 @@ flowchart LR
 
 ## 8.9 Lab 8H: Gateway API with Envoy Gateway
 
+> **What we do:** You do the same with the newer standard, and send 10% of the visitors to a new version.
+>
+> **Why:** Gateway API follows Ingress, and a *canary release* finds errors before all users see them.
+>
+> **How:** Envoy Gateway is the program, `Gateway` is the entrance, and `HTTPRoute` is the signpost with weights.
+>
+> **You are done when:** Of 20 requests, about two reach version 2.0.
+
 Gateway API is the successor to Ingress. It separates roles: the platform team owns the `Gateway`, application teams own `HTTPRoute` objects. It also supports traffic splitting without vendor annotations.
 
 ```bash
@@ -881,6 +1080,13 @@ kubectl -n demo get deploy demo -o yaml | sed -e 's/name: demo$/name: demo-v2/' 
   -e 's#:1.0$#:2.0#' -e '/resourceVersion\|uid\|creationTimestamp/d' | kubectl apply -f -
 kubectl -n demo expose deploy demo-v2 --port=80 --target-port=8080
 ```
+
+**What each line does**
+
+- `helm install eg oci://docker.io/envoyproxy/gateway-helm --version v1.6.3`: installs Envoy Gateway in its own namespace. `--create-namespace` makes it if it is missing.
+- `kubectl ... wait deploy/envoy-gateway --for=condition=Available`: waits until the controller runs.
+- `kubectl get deploy demo -o yaml | sed ... | kubectl apply -f -`: reads your Deployment, changes the name to `demo-v2` and the image to 2.0, removes the fields that the server fills in, and creates it as a second one.
+- `kubectl -n demo expose deploy demo-v2 ...`: gives the second version its own Service.
 
 The Helm chart installs the Gateway API resource definitions. Check the version matrices of [Envoy Gateway](https://gateway.envoyproxy.io/news/releases/matrix/) and the [OKE guide](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengworkingwithenvoygatewayforgatewayapi.htm) before you choose a version for your cluster.
 
@@ -932,12 +1138,25 @@ spec:
         - {name: demo-v2, port: 80, weight: 10}
 ```
 
+**The important lines**
+
+- `kind: EnvoyProxy`: how the proxy is published: with a small OCI load balancer.
+- `kind: GatewayClass`: which program is responsible.
+- `kind: Gateway`: the entrance: HTTP on port 80.
+- `kind: HTTPRoute`: the signpost: for this host, 90 parts to `demo` and 10 parts to `demo-v2`.
+
 ```bash
 kubectl apply -f gateway.yaml
 kubectl -n demo wait gateway/public --for=condition=Programmed --timeout=5m    # Envoy needs a load balancer first
 GW_IP=$(kubectl -n demo get gateway public -o jsonpath='{.status.addresses[0].value}')
 for i in $(seq 20); do curl -s -H "Host: demo.example.com" "http://$GW_IP"; done | grep -o 'version .*' | sort | uniq -c
 ```
+
+**What each line does**
+
+- `kubectl apply -f gateway.yaml`, `kubectl ... wait gateway/public --for=condition=Programmed`: creates everything and waits until the entrance really works.
+- `GW_IP=$(...)`: stores its address.
+- `for i in $(seq 20); do curl ...; done | grep -o ... | sort | uniq -c`: 20 calls. `uniq -c` counts how often each version answered.
 
 About 10% of requests should reach version 2.0. Change the weights to complete a **canary release**. The Istio add-on also supports Gateway API, and adds service mesh features.
 
@@ -958,6 +1177,14 @@ kubectl -n demo get pods      # 2/2: application and proxy
 kubectl get gatewayclass      # "istio" can now be used in a Gateway
 ```
 
+**What each line does**
+
+- `kubectl apply -f https://.../standard-install.yaml`: teaches the cluster the Gateway API objects. Envoy Gateway may have done this already.
+- `cat > istio.json <<'JSON'`, `oci ce cluster install-addon ... Istio`: the settings, and then the installation as an add-on.
+- `kubectl -n istio-system get pods`: checks that the control part of Istio runs.
+- `kubectl label namespace demo istio-injection=enabled && ... rollout restart deploy`: each new pod gets a proxy. The restart is needed, because existing pods do not change.
+- `kubectl -n demo get pods`, `kubectl get gatewayclass`: `2/2` means your program *and* the proxy. The second command shows the classes that you can use.
+
 | | Envoy Gateway | Istio add-on |
 |---|---|---|
 | Traffic into the cluster | Yes | Yes |
@@ -968,6 +1195,14 @@ kubectl get gatewayclass      # "istio" can now be used in a Gateway
 Do not install the add-on next to your own Istio. Remove it with `oci ce cluster disable-addon --cluster-id "$CLUSTER_ID" --addon-name Istio --is-remove-existing-add-on true`, and remove the namespace label.
 
 ## 8.10 Lab 8I: OCI Service Operator and MySQL DB System (paid)
+
+> **What we do:** You create a managed MySQL database with `kubectl`, and move the shop to it.
+>
+> **Why:** A database in a pod means that backups and updates are your job.
+>
+> **How:** An *operator* watches your `DbSystem` object and calls the OCI API.
+>
+> **You are done when:** WordPress runs with the address of the managed database.
 
 ### What the operator does
 
@@ -1010,6 +1245,14 @@ DB_SUBNET=$(oci network subnet create -c "$COMPARTMENT_ID" --vcn-id "$VCN_ID" --
 echo "export DB_SUBNET=$DB_SUBNET" >> env.sh
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh; cd ~/oke-course`: loads your settings.
+- `cat > db-in.json <<'JSON'`: two firewall rules: only addresses of the pod subnet may reach the database ports.
+- `DB_SL=$(oci network security-list create ...)`: makes the firewall list.
+- `DB_SUBNET=$(oci network subnet create ...)`: makes the private subnet that uses it.
+- `echo "export DB_SUBNET=..." >> env.sh`: saves the OCID.
+
 The pod subnet from Lab 4B allows only certain outgoing ports, so add MySQL to the rules that it already has:
 
 ```bash
@@ -1019,6 +1262,12 @@ oci network security-list get --security-list-id "$SL_POD" | jq '.data["egress-s
     "tcp-options": {"destination-port-range": {min: 3306, max: 3306}}}]' > pod-out.json
 oci network security-list update --security-list-id "$SL_POD" --egress-security-rules file://pod-out.json --force
 ```
+
+**What each line does**
+
+- `SL_POD=$(oci network security-list list ...)`: finds the list of the pod subnet.
+- `oci network security-list get ... | jq '...' > pod-out.json`: reads the existing rules, removes empty fields and adds one for port 3306.
+- `oci network security-list update ... --force`: writes the whole list back.
 
 An update replaces the whole list, which is why the command reads the old rules first. With flannel, use the worker subnet instead of the pod subnet in both steps.
 
@@ -1035,6 +1284,11 @@ oci iam policy create -c "$COMPARTMENT_ID" --name oke-osok-mysql --description "
   --statements file://osok-policy.json
 ```
 
+**What each line does**
+
+- `oci iam dynamic-group create ...`: makes your nodes a group that can have rights.
+- `cat > osok-policy.json <<'JSON'`, `oci iam policy create ...`: the group may manage MySQL databases and use the subnet.
+
 If you set defined tags on the database, also allow `use tag-namespaces in tenancy` in a policy of the root compartment. **Security note:** every pod on these nodes gets these rights. In a shared cluster, run the operator on its own node pool and match only that pool.
 
 **3. Install OLM and the MySQL bundle.** Install the [Operator SDK](https://sdk.operatorframework.io/docs/installation/) first:
@@ -1047,6 +1301,14 @@ operator-sdk run bundle ghcr.io/oracle/oci-service-operator-mysql-bundle:v2.1.0-
 kubectl -n oci-service-operator-mysql-system get csv,pods
 kubectl get crd | grep mysql.oracle.com
 ```
+
+**What each line does**
+
+- `operator-sdk olm install`: installs the *Operator Lifecycle Manager*, a program that installs and updates operators.
+- `kubectl create namespace ...`: the place for the operator.
+- `operator-sdk run bundle ... --timeout 5m`: installs the MySQL operator from an image.
+- `kubectl ... get csv,pods`: `csv` is the installation record here. It must say `Succeeded`.
+- `kubectl get crd | grep mysql.oracle.com`: shows that the cluster now knows the new kind `DbSystem`.
 
 Check the [release page](https://github.com/oracle/oci-service-operator) for the newest version. Upgrade later with `operator-sdk run bundle-upgrade <new-bundle-image>`.
 
@@ -1074,6 +1336,13 @@ YAML
 kubectl apply -f mysql-dbsystem.yaml
 kubectl -n shop get dbsystem shop-db -w        # wait until it is active, then Ctrl+C
 ```
+
+**What each line does**
+
+- `oci mysql shape list ...`: the sizes that you can choose.
+- `kubectl ... create secret generic admin-secret ...`: user and password of the administrator. `-Aa1` at the end satisfies the password rules of MySQL.
+- `cat > mysql-dbsystem.yaml <<YAML`, `kubectl apply -f ...`: describes the database and sends the wish. The database costs money from now on.
+- `kubectl -n shop get dbsystem shop-db -w`: creating a real database takes many minutes.
 
 | Field | Meaning |
 |---|---|
@@ -1103,6 +1372,16 @@ kubectl -n shop patch deploy web --type=strategic -p '{"spec":{"template":{"spec
 kubectl -n shop rollout status deploy/web
 ```
 
+**What each line does**
+
+- `kubectl ... get secret shop-db -o json | jq -r '...'`: shows all connection data that the operator has written, decoded.
+- `DB_IP=$(...)`, `ADMIN_PW=$(...)`, `APP_PW=$(...)`: reads address and passwords into variables, so that you type none of them.
+- `kubectl -n shop run mysql-client --rm -i ... <<SQL`: a short-lived pod with the MySQL program. It gets three SQL lines: make a database, make a user, give rights.
+- `kubectl ... create secret generic mysql-auth-managed ...`: stores the new password for WordPress.
+- `kubectl ... set env deploy/web WORDPRESS_DB_HOST="$DB_IP"`: points the website to the new database.
+- `kubectl ... patch deploy web --type=strategic -p '...'`: takes the password from the new Secret. `strategic` finds the right entry by its name and leaves the others alone.
+- `kubectl -n shop rollout status deploy/web`: waits until the website runs with the new settings.
+
 WordPress now uses the managed database. The Deployment is called `web`, and the container inside it is called `wordpress`. It starts empty, because no data was copied. In production use the `InternalFQDN` value, not the IP address.
 
 | Problem | Check |
@@ -1121,6 +1400,13 @@ operator-sdk cleanup oci-service-operator-mysql -n oci-service-operator-mysql-sy
 oci iam policy list -c "$COMPARTMENT_ID" --name oke-osok-mysql --query 'data[0].id' --raw-output | \
   xargs -I{} oci iam policy delete --policy-id {} --force
 ```
+
+**What each line does**
+
+- `kubectl -n shop delete dbsystem shop-db`: deletes the object, and the operator deletes the real database.
+- `kubectl apply -f shop.yaml`: sets the website back to its own MySQL pod.
+- `operator-sdk cleanup ...`: removes the operator.
+- `oci iam policy list ... | xargs -I{} oci iam policy delete --policy-id {} --force`: finds the policy and deletes it. `xargs` puts the OCID in place of `{}`.
 
 ### Database options for OKE applications
 
@@ -1159,6 +1445,13 @@ oci ce node-pool create -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name p
 kubectl get nodes -L kubernetes.io/arch,node.kubernetes.io/instance-type
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`, `AD=$(...)`: settings and the first availability domain.
+- `oci ce node-pool create ... --name pool-arm`: a second pool, as in Lab 4B step 6.
+- `--node-shape VM.Standard.A1.Flex`, `$(oke_image "$K8S_VERSION" arm64)`: an Arm machine needs an Arm image. These two always belong together.
+- `kubectl get nodes -L kubernetes.io/arch,...`: shows the processor of each node.
+
 | Image contains | Scheduling |
 |---|---|
 | Both architectures | No rule needed. Kubernetes may place it anywhere |
@@ -1170,6 +1463,14 @@ The scheduler does **not** check the architecture of an image. Without a rule, a
 **Safe migration to Arm:** build multi-architecture images, taint the Arm pool, let one service tolerate the taint, compare latency and cost, then move the next one.
 
 ## 8.12 Lab 8J: GPU workloads (paid)
+
+> **What we do:** You add a machine with a graphics card and run a test on it.
+>
+> **Why:** AI programs need GPUs, and a pod does not get one by itself.
+>
+> **How:** A GPU node pool, a plugin that reports the cards, and a pod that asks for one.
+>
+> **You are done when:** The log shows the table of `nvidia-smi` with your card.
 
 ### How a pod gets a GPU
 
@@ -1238,6 +1539,13 @@ oci ce node-pool create -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name p
 kubectl get nodes -l pool=gpu -o custom-columns='NODE:.metadata.name,GPUS:.status.allocatable.nvidia\.com/gpu,TAINTS:.spec.taints[*].key'
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`, `oci limits value list ... contains(name,'gpu') ...`: which GPU machines your account may use. An empty table means: ask for a higher limit first.
+- `export GPU_SHAPE=...`, `AD=$(...)`: the machine you choose, and where.
+- `oci ce node-pool create ... "$(oke_image "$K8S_VERSION" gpu)" --node-boot-volume-size-in-gbs 200`: the GPU image already has the driver. AI images are large, so the disk is bigger.
+- `kubectl get nodes -l pool=gpu -o custom-columns='...'`: a table of your own: name, number of free cards, and taints.
+
 If `GPUS` is empty, install the plugin on an enhanced cluster:
 
 ```bash
@@ -1246,6 +1554,11 @@ oci ce addon-option list --kubernetes-version "$K8S_VERSION" --addon-name Nvidia
 oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name NvidiaGpuPlugin \
   --wait-for-state SUCCEEDED --wait-for-state FAILED
 ```
+
+**What each line does**
+
+- `oci ce addon-option list ... --addon-name NvidiaGpuPlugin`: the versions that you can install.
+- `oci ce cluster install-addon ... NvidiaGpuPlugin`: installs the plugin. It tells Kubernetes how many cards a node has.
 
 ### Run a test
 
@@ -1266,11 +1579,23 @@ spec:
         limits: {nvidia.com/gpu: 1}
 ```
 
+**The important lines**
+
+- `limits: {nvidia.com/gpu: 1}`: this line gives the pod one card. Without it, the pod sees no GPU.
+- `tolerations ... nvidia.com/gpu`: the permit for GPU nodes that keep others away.
+- `command: ["nvidia-smi"]`: the test program of NVIDIA. It lists the cards and ends.
+
 ```bash
 kubectl apply -f gpu-test.yaml && kubectl wait pod/gpu-test --for=jsonpath='{.status.phase}'=Succeeded --timeout=180s
 kubectl logs gpu-test          # shows the card, driver and CUDA version
 kubectl describe node -l pool=gpu | grep -A8 'Allocated resources'
 ```
+
+**What each line does**
+
+- `kubectl apply -f gpu-test.yaml && kubectl wait ... Succeeded`: starts the test and waits for its end.
+- `kubectl logs gpu-test`: the result.
+- `kubectl describe node -l pool=gpu | grep -A8 'Allocated resources'`: how much of the node is given away. `-A8` shows eight more lines.
 
 ### Run GPUs well
 
@@ -1313,6 +1638,16 @@ spec:
     maximumParallelNodeRepairs: 1
 ```
 
+**The important lines**
+
+- `nodeSelector ... pool: gpu`: for which nodes the rule is
+- `dryRun: true`: only shows what OKE *would* do
+- `pauseBeforeRepair: true`: OKE stops before it does anything, so that you can look first
+- `evictionGracePeriodMinutes: 60`: how long the pods may take to leave the node
+- `forceActionAfterGracePeriod: false`: if pods are still there after this time, do not repair by force
+- `maxUnhealthyNodeThreshold: "10%"`: the limit for nodes that are sick at the same time. If many are sick at once, the cause is often somewhere else, and automatic repairs would make it worse
+- `maximumParallelNodeRepairs: 1`: one node after the other
+
 - Read the results with `kubectl get nodehealthreports -o yaml`. Never edit them.
 - Each node must match exactly one `NodeRepairConfig`.
 - **Completed** means that the workflow ended. It does **not** prove that the fault is gone. Test the node before you use it.
@@ -1325,6 +1660,12 @@ kubectl delete pod gpu-test
 GPU_POOL=$(oci ce node-pool list -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name pool-gpu --query 'data[0].id' --raw-output)
 oci ce node-pool delete --node-pool-id "$GPU_POOL" --force --wait-for-state SUCCEEDED
 ```
+
+**What each line does**
+
+- `kubectl delete pod gpu-test`: removes the test.
+- `GPU_POOL=$(oci ce node-pool list ...)`: finds the pool by its name.
+- `oci ce node-pool delete ...`: deletes the pool and its machine. GPU machines are expensive, so do not wait until tomorrow.
 
 ## Common problems
 
@@ -1383,6 +1724,11 @@ done
 kubectl -n demo delete svc demo-lb demo-nlb --ignore-not-found
 # Delete the Arm and GPU node pools if you created them
 ```
+
+**What each line does**
+
+- `for F in ...; do if [ -f "$F" ]; then kubectl delete -f "$F" ...; fi; done`: deletes gateway and ingress, if you made them.
+- `kubectl -n demo delete svc demo-lb demo-nlb --ignore-not-found`: deletes the Services and with them the paid load balancers.
 
 Keep the namespaces `demo` and `shop`. Modules 9 and 13 continue with them. They use no load balancer now, so they cost nothing extra on your nodes.
 

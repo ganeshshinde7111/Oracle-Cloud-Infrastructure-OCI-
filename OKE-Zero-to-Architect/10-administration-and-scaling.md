@@ -17,6 +17,10 @@ After this module you can:
 source ~/oke-course/env.sh && kubectl config current-context
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh && kubectl config current-context`: loads the settings and shows which cluster you will change. Read it before each lab of this module.
+
 ## Start from zero
 
 **Before this module:** node pool ([Module 4](04-oke-introduction-managed-nodes.md)), requests and limits ([Module 3](03-kubernetes-basics.md)).
@@ -72,6 +76,12 @@ oci ce cluster update-endpoint-config --cluster-id "$CLUSTER_ID" --is-public-ip-
 oci ce cluster list -c "$COMPARTMENT_ID" --lifecycle-state ACTIVE --query 'data[].{name:name,type:type,version:"kubernetes-version"}' --output table
 ```
 
+**What each line does**
+
+- `oci ce cluster update ... --name ...`: changes the name. Applications do not notice it.
+- `oci ce cluster update-endpoint-config ... false`: removes the public address. **Do this only when you have the private way from Lab 5C**.
+- `oci ce cluster list ... --output table`: name, type and version of all your clusters.
+
 **Tags** help you find owners and cost. You can set tags on the cluster, on node pools and nodes, and *initial tags* for the load balancers and volumes that the cluster creates. Changing the initial tags does not change resources that already exist.
 
 **Delete a cluster in the right order.** First delete `LoadBalancer` services, Ingress objects and volume claims **with kubectl**. Then delete node pools and the cluster. If you delete the cluster first, load balancers, volumes and file systems remain, and nobody removes them for you.
@@ -80,6 +90,14 @@ oci ce cluster list -c "$COMPARTMENT_ID" --lifecycle-state ACTIVE --query 'data[
 
 ## 10.2 Lab 10A: Node pools and nodes
 
+> **What we do:** You add a node, remove it again, and take one node out of service in the right way.
+>
+> **Why:** Machines are repaired and replaced all the time. If you do it wrong, users notice it.
+>
+> **How:** First close the node, then move the pods, and only then delete it through the pool.
+>
+> **You are done when:** The pool has the old size again, and the applications never stopped.
+
 ```bash
 oci ce node-pool get --node-pool-id "$NODE_POOL_ID" \
   --query 'data.{name:name,version:"kubernetes-version",shape:"node-shape",size:"node-config-details".size}'
@@ -87,6 +105,13 @@ oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --size $((NODE_COUNT + 1)
 kubectl get nodes
 oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --size "$NODE_COUNT" --force --wait-for-state SUCCEEDED --wait-for-state FAILED
 ```
+
+**What each line does**
+
+- `oci ce node-pool get ... --query 'data.{...}'`: shows the four most important settings of the pool.
+- `oci ce node-pool update ... --size $((NODE_COUNT + 1))`: one more node. `$(( ))` calculates.
+- `kubectl get nodes`: the new node is in the list.
+- `oci ce node-pool update ... --size "$NODE_COUNT"`: back to the old size. OKE chooses the node, moves its pods and deletes it.
 
 Never delete a pool node with `oci compute instance terminate`. The node pool will replace it. Use:
 
@@ -97,11 +122,22 @@ kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data
 oci ce node-pool delete-node --node-pool-id "$NODE_POOL_ID" --node-id <instance-ocid> --is-decrement-size true --force
 ```
 
+**What each line does**
+
+- `NODE=<node-name>`: put in a name from `kubectl get nodes`.
+- `kubectl cordon "$NODE"`: no new pods on this node.
+- `kubectl drain "$NODE" ...`: moves the pods to other nodes, and respects each PodDisruptionBudget.
+- `oci ce node-pool delete-node ... --is-decrement-size true`: deletes this machine and makes the pool one smaller. With `false` you would get a new one.
+
 **If drain says `cannot delete Pods that declare no controller`:** a standalone pod is on the node, for example `pinned` or `vault-app` from an earlier lab. Nothing would recreate it, so `kubectl` refuses. List all such pods, then delete the ones you do not need:
 
 ```bash
 kubectl get pods -A -o json | jq -r '.items[] | select(.metadata.ownerReferences==null) | "\(.metadata.namespace)/\(.metadata.name)"'
 ```
+
+**What each line does**
+
+- `kubectl get pods -A -o json | jq -r 'select(.metadata.ownerReferences==null) ...'`: lists the pods that have no owner. An owner is, for example, a ReplicaSet that would make a new one.
 
 The option `--force` deletes them for you, but they do not come back.
 
@@ -123,6 +159,12 @@ oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --force \
   --node-eviction-node-pool-settings '{"evictionGraceDuration":"PT20M","isForceDeleteAfterGraceDuration":false}'
 oci ce node-pool get --node-pool-id "$NODE_POOL_ID" --query 'data.nodes[].{name:name,state:"lifecycle-state",error:"node-error"}'
 ```
+
+**What each line does**
+
+- `--node-eviction-node-pool-settings '{...}'`: how long a node may take to empty itself. `PT20M` is a standard way to write 20 minutes.
+- `isForceDeleteAfterGraceDuration: false`: if time is over and pods still run, do *not* delete the node.
+- `oci ce node-pool update`, `oci ce node-pool get ... "node-error"`: sets it, and then shows status and error of each node.
 
 The last command shows the reason for *Needs attention*.
 
@@ -161,6 +203,11 @@ spec:
     matchLabels: {app: demo}
 ```
 
+**The important lines**
+
+- `minAvailable: 1`: planned work may never leave fewer than one pod. It does not help against a crash.
+- `selector`: for which pods the rule is.
+
 Apply it with `kubectl apply -f pdb.yaml`.
 
 With one replica and `minAvailable: 1`, a drain can never finish. Run at least two replicas.
@@ -188,6 +235,14 @@ Make a new pool when nodes must differ: shape, CPU architecture, capacity type, 
 
 ### Lab 10B: Preemptible pool (paid)
 
+> **What we do:** You create a pool with cheap machines that OCI may take back at any time.
+>
+> **Why:** It saves much money for work that can start again.
+>
+> **How:** A normal pool with one extra setting in the placement.
+>
+> **You are done when:** The new node carries the label `oke-is-preemptible=true`.
+
 ```bash
 AD=$(oci iam availability-domain list -c "$TENANCY_ID" --query 'data[0].name' --raw-output)
 X86=$(oke_image "$K8S_VERSION" amd64)
@@ -197,6 +252,12 @@ oci ce node-pool create --cluster-id "$CLUSTER_ID" -c "$COMPARTMENT_ID" --name p
   --placement-configs "[{\"availabilityDomain\":\"$AD\",\"subnetId\":\"$WRK_SUBNET\",\"preemptibleNodeConfig\":{\"preemptionAction\":{\"type\":\"TERMINATE\",\"isPreserveBootVolume\":false}}}]" \
   --wait-for-state SUCCEEDED --wait-for-state FAILED
 ```
+
+**What each line does**
+
+- `AD=$(...)`, `X86=$(oke_image "$K8S_VERSION" amd64)`: place and image.
+- `oci ce node-pool create ... --name pool-spot`: a normal pool with one node.
+- `preemptibleNodeConfig ... TERMINATE`: this makes it cheap: OCI may take the machine back at any time. Its disk is deleted too.
 
 OKE adds the label `oci.oraclecloud.com/oke-is-preemptible=true` and a taint with the same key. A workload must opt in:
 
@@ -241,11 +302,26 @@ oci ce node-pool create --cluster-id "$CLUSTER_ID" -c "$COMPARTMENT_ID" --name p
 oci compute capacity-reservation get --capacity-reservation-id "$RES" --query 'data."used-instance-count"'     # 1
 ```
 
+**What each line does**
+
+- `AD=$(...)`: the place of the reservation.
+- `oci compute capacity-reservation create ... "reservedCount":1`: reserves one machine of this size. You pay from now on.
+- `oci ce node-pool create ... "capacityReservationId" ...`: a pool that takes its machine from the reservation.
+- `oci compute capacity-reservation get ... "used-instance-count"`: `1` proves that the pool really uses it.
+
 Delete the pool first, then `oci compute capacity-reservation delete --capacity-reservation-id "$RES" --force`.
 
 You pay for reserved capacity even when it is unused.
 
 ## 10.4 Lab 10C: Custom cloud-init
+
+> **What we do:** You run your own script when a node starts.
+>
+> **Why:** Some companies need an extra package or setting on each node.
+>
+> **How:** The script goes to the machine as *user data*. It must also call the OKE start script.
+>
+> **You are done when:** A **new** node of the pool shows the taint `dedicated=batch`.
 
 Your script **must** run the OKE bootstrap, or the node never joins.
 
@@ -261,6 +337,14 @@ INIT
 oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --force \
   --node-metadata "{\"user_data\":\"$(base64 -w0 cloud-init.sh)\"}"
 ```
+
+**What each line does**
+
+- `curl ... oke_init_script | base64 --decode > ...`, `bash /var/run/oke-init.sh`: fetches the OKE start script from the machine's own data and runs it. **Without it, the node never joins**.
+- `--kubelet-extra-args "--register-with-taints=..."`: the node has the taint from its first second.
+- `/usr/libexec/oci-growfs -y`: makes the file system as big as the disk.
+- `cat > cloud-init.sh <<'INIT'`: saves these lines as a file.
+- `oci ce node-pool update ... --node-metadata ...`: stores the script in the pool. Only new nodes run it.
 
 > **Warning:** new nodes in this pool now have a taint. Use this on a separate pool, or restore the metadata after the lab.
 
@@ -325,6 +409,14 @@ See how the two levels work together.
 
 ## 10.6 Lab 10D: Metrics Server and HPA
 
+> **What we do:** You let Kubernetes choose the number of pods by itself.
+>
+> **Why:** At night you need two copies, and at noon eight. Nobody wants to do this by hand.
+>
+> **How:** The Metrics Server measures. The autoscaler compares with your goal and changes the number.
+>
+> **You are done when:** Under load, `REPLICAS` goes up, and later down again.
+
 On a basic cluster:
 
 ```bash
@@ -332,6 +424,12 @@ kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/late
 kubectl -n kube-system rollout status deploy/metrics-server
 kubectl top nodes; kubectl top pods -A
 ```
+
+**What each line does**
+
+- `kubectl apply -f https://.../components.yaml`: installs the Metrics Server. It collects CPU and memory from all nodes.
+- `kubectl -n kube-system rollout status deploy/metrics-server`: waits until it runs.
+- `kubectl top nodes; kubectl top pods -A`: shows the current use. It needs a minute after the installation.
 
 On an enhanced cluster, use the `KubernetesMetricsServer` add-on instead (section 10.10). It needs cert-manager.
 
@@ -353,6 +451,12 @@ spec:
     scaleDown: {stabilizationWindowSeconds: 120}
 ```
 
+**The important lines**
+
+- `minReplicas: 2`, `maxReplicas: 8`: the borders.
+- `averageUtilization: 50`: the goal: half of the requested CPU.
+- `stabilizationWindowSeconds: 120`: wait two minutes before removing pods, so that the number does not jump up and down.
+
 ```bash
 kubectl apply -f hpa.yaml
 kubectl -n demo run load --image=docker.io/library/busybox:1.37 --restart=Never -- \
@@ -360,6 +464,13 @@ kubectl -n demo run load --image=docker.io/library/busybox:1.37 --restart=Never 
 kubectl -n demo get hpa demo -w
 kubectl -n demo delete pod load
 ```
+
+**What each line does**
+
+- `kubectl apply -f hpa.yaml`: creates the autoscaler.
+- `kubectl -n demo run load ... 'for i in 1 2 3 4 5 6; do (while true; ...) & done; wait'`: a pod with six callers at the same time.
+- `kubectl -n demo get hpa demo -w`: watch for some minutes. `TARGETS` shows measured value and goal.
+- `kubectl -n demo delete pod load`: ends the load. After two to three minutes the number goes down.
 
 The target is a percentage of the **request**, not of the node. For queue length or custom metrics, look at [KEDA](https://keda.sh/).
 
@@ -404,10 +515,23 @@ flowchart LR
 
 ## 10.7 Lab 10E: Vertical Pod Autoscaler
 
+> **What we do:** You ask Kubernetes how much CPU and memory a program really needs.
+>
+> **Why:** Most requests are guesses. Too much costs money, and too little makes programs slow.
+>
+> **How:** The autoscaler only watches and gives advice (`Off`).
+>
+> **You are done when:** `describe vpa` shows a recommendation.
+
 ```bash
 git clone --depth 1 https://github.com/kubernetes/autoscaler.git
 (cd autoscaler/vertical-pod-autoscaler && ./hack/vpa-up.sh)
 ```
+
+**What each line does**
+
+- `git clone --depth 1 https://...`: downloads the project. `--depth 1` leaves out the old history.
+- `(cd ... && ./hack/vpa-up.sh)`: runs the installer. The brackets keep the `cd` inside, so you stay in your folder.
 
 ```yaml
 # vpa.yaml
@@ -419,10 +543,20 @@ spec:
   updatePolicy: {updateMode: "Off"}
 ```
 
+**The important lines**
+
+- `targetRef`: which Deployment is watched.
+- `updateMode: "Off"`: only advice. Nothing is changed.
+
 ```bash
 kubectl apply -f vpa.yaml
 kubectl -n demo describe vpa demo        # read the recommendations after a few minutes
 ```
+
+**What each line does**
+
+- `kubectl apply -f vpa.yaml`: starts the watching.
+- `kubectl -n demo describe vpa demo`: look for `Target`: this is the advice for the request. `Lower Bound` and `Upper Bound` are the range.
 
 `"Off"` only recommends. This is the safest and most common use: read the advice, then set requests yourself. The Oracle page shows an old branch (0.8). Use a release that matches your Kubernetes version.
 
@@ -437,6 +571,14 @@ kubectl -n demo describe vpa demo        # read the recommendations after a few 
 The recommendation has four values: *lower bound*, *target*, *upper bound* and *uncapped target*. Use **target** for your manifest. VPA does not support virtual nodes. Do not combine VPA and HPA on CPU or memory for one workload.
 
 ## 10.8 Lab 10F: Cluster Autoscaler add-on (enhanced cluster)
+
+> **What we do:** You let the cluster order and return machines by itself.
+>
+> **Why:** More pods do not help when all nodes are full.
+>
+> **How:** The add-on sees pods that wait and makes the pool bigger.
+>
+> **You are done when:** A new node appears for the waiting pods, and goes away after you delete them.
 
 Keep one pool that the autoscaler does **not** manage, for critical pods.
 
@@ -481,6 +623,11 @@ oci iam policy create -c "$COMPARTMENT_ID" --name oke-cluster-autoscaler --descr
   --statements file://ca-policy.json
 ```
 
+**What each line does**
+
+- `python3 - > ca-policy.json <<PY`: a small program writes the policy lines. Each is valid only for the service account of the autoscaler in this cluster.
+- `oci iam policy create ... file://ca-policy.json`: creates the policy.
+
 **2. Add-on.** The value is `min:max:node-pool-ocid`.
 
 ```bash
@@ -495,6 +642,12 @@ oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name ClusterAuto
 kubectl -n kube-system get pods | grep autoscaler
 ```
 
+**What each line does**
+
+- `cat > ca.json <<JSON`: the settings. `nodes` says: between `NODE_COUNT` and two more, in this pool.
+- `oci ce cluster install-addon ... ClusterAutoscaler --from-json ...`: installs the add-on.
+- `kubectl -n kube-system get pods | grep autoscaler`: it must be `Running`.
+
 **3. Test** (the extra nodes are billed while they run):
 
 ```bash
@@ -503,6 +656,13 @@ kubectl set resources deployment big --requests=cpu=1
 kubectl get pods -w            # some are Pending, then a node is added
 kubectl delete deployment big  # nodes are removed after a quiet period
 ```
+
+**What each line does**
+
+- `kubectl create deployment big --image=.../pause:3.10 --replicas=12`: twelve pods that do nothing.
+- `kubectl set resources deployment big --requests=cpu=1`: each one reserves a whole CPU, so the nodes are full. The autoscaler counts reservations, and not real use.
+- `kubectl get pods -w`: some pods are `Pending`. After some minutes a new node takes them.
+- `kubectl delete deployment big`: the nodes are empty again. The autoscaler returns them later.
 
 Common reasons for no scale-up: pods without requests, the maximum is reached, a service limit, or a node selector that no managed pool satisfies. Do not change the pool size by hand while the autoscaler manages it.
 
@@ -528,6 +688,14 @@ flowchart TD
 
 ## 10.9 Lab 10G: Karpenter Provider for OCI (paid, advanced)
 
+> **What we do:** You try the newer way: nodes without node pools.
+>
+> **Why:** Karpenter picks the right machine for the waiting pods, and not only one more of the same.
+>
+> **How:** Rights, a Helm chart, and two objects that say which machines are allowed.
+>
+> **You are done when:** A waiting pod leads to a new instance that belongs to no pool.
+
 Karpenter creates the nodes your pods need without node pools. The OCI provider (KPO) became generally available in 2026.
 
 1. Grant the Karpenter service account these permissions with the workload policy pattern above: `manage instance-family`, `manage volumes`, `manage volume-attachments`, `manage virtual-network-family`, `inspect compartments`.
@@ -543,6 +711,13 @@ helm install karpenter karpenter-provider-oci/karpenter --namespace karpenter --
   --set settings.clusterCompartmentId="$COMPARTMENT_ID" --set settings.vcnCompartmentId="$COMPARTMENT_ID" \
   --set settings.apiserverEndpoint="$API_IP" --set settings.ociVcnIpNative=true
 ```
+
+**What each line does**
+
+- `helm repo add ... && helm repo update`: tells Helm where the chart is.
+- `helm search repo ... --versions`: lists the versions. Choose one for the next command.
+- `API_IP=$(...)`: the private address of the API server. New nodes must find it.
+- `helm install karpenter ... --set ...`: installs it. The settings say in which compartment and network it may create machines.
 
 ```yaml
 # karpenter.yaml
@@ -582,6 +757,14 @@ spec:
         ipCount: 16
 ```
 
+**The important lines**
+
+- `kind: NodePool ... requirements`: which machines are allowed. Karpenter chooses from this list.
+- `expireAfter: 720h`: each node is replaced after 30 days, so it never gets old.
+- `consolidationPolicy: WhenEmpty`: removes nodes without pods after 10 minutes.
+- `limits: {cpu: 16, memory: 64Gi}`: the most it may create in total. This protects your budget.
+- `kind: OCINodeClass`: the OCI part: sizes, image and subnets.
+
 `secondaryVnicConfigs` describes the pod network of VCN-native clusters. `ipCount` is the number of pod addresses on that VNIC. Leave the whole block out for flannel, and set `settings.ociVcnIpNative=false`. The image filter always selects a current OKE image. For production, use a fixed `imageId`, so a new image does not replace all nodes by surprise. See the [OCINodeClass guide](https://github.com/oracle/karpenter-provider-oci/blob/main/docs/guide/ocinodeclass.md). Always set `limits`, because without them a bug in a deployment can create an unlimited bill.
 
 | | Cluster Autoscaler | Karpenter |
@@ -610,6 +793,13 @@ oci ce cluster install-addon --cluster-id "$CLUSTER_ID" --addon-name CertManager
 oci ce cluster disable-addon --cluster-id "$CLUSTER_ID" --addon-name ClusterAutoscaler --is-remove-existing-add-on true --force
 ```
 
+**What each line does**
+
+- `oci ce addon-option list ...`: which add-ons exist for your version.
+- `oci ce cluster list-addons ...`: which ones are installed, with status and version.
+- `oci ce cluster install-addon ... CertManager`: installs one.
+- `oci ce cluster disable-addon ... --is-remove-existing-add-on true`: switches one off **and** removes its programs.
+
 | Method | Good | Bad |
 |---|---|---|
 | **Automatic updates** | Always supported, no work | A change can come at any time |
@@ -624,6 +814,14 @@ oci ce cluster disable-addon --cluster-id "$CLUSTER_ID" --addon-name ClusterAuto
 Pinning gives control, but the version falls out of support. Put a calendar reminder on every pinned add-on. Check add-on names with the first command, since the CLI is case-sensitive.
 
 ## 10.11 Lab 10H: DNS
+
+> **What we do:** You send questions for a company domain to the company's own DNS server.
+>
+> **Why:** Programs in the cluster often need names that only the company network knows.
+>
+> **How:** You add a small file to the settings of CoreDNS and restart it.
+>
+> **You are done when:** `nslookup` of a cluster name still works after the change.
 
 ### How names are resolved
 
@@ -649,11 +847,22 @@ data:
     }
 ```
 
+**The important lines**
+
+- `name: coredns-custom, namespace: kube-system`: CoreDNS reads exactly this name.
+- `corp.example.com { forward . 10.1.0.53 }`: "send all questions about this domain to that server." All others go the normal way.
+
 ```bash
 kubectl apply -f coredns-custom.yaml
 kubectl delete pod -n kube-system -l k8s-app=kube-dns
 kubectl run dns --rm -it --restart=Never --image=docker.io/library/busybox:1.37 -- nslookup kubernetes.default.svc.cluster.local
 ```
+
+**What each line does**
+
+- `kubectl apply -f coredns-custom.yaml`: stores the setting.
+- `kubectl delete pod -n kube-system -l k8s-app=kube-dns`: starts CoreDNS again, so that it reads the setting. New pods come by themselves.
+- `kubectl run dns --rm -it ... nslookup kubernetes.default...`: checks that normal names still work.
 
 Do not edit the main `coredns` ConfigMap. OKE overwrites it. Keys must end in `.server`.
 
@@ -681,6 +890,14 @@ flowchart LR
 
 ## 10.12 Namespaces, quotas and defaults
 
+> **What we do:** You limit what one team can use in the cluster.
+>
+> **Why:** One wrong number, such as 100 replicas, could take the space of all others or create ten paid load balancers.
+>
+> **How:** A *quota* limits the whole namespace. A *limit range* gives default values to each container.
+>
+> **You are done when:** `describe quota` shows used and allowed values.
+
 Shared clusters need limits, or one team can use everything.
 
 ```yaml
@@ -701,10 +918,20 @@ spec:
       default: {memory: 256Mi}
 ```
 
+**The important lines**
+
+- `kind: ResourceQuota`: the limit for the **whole** namespace, for example at most one load balancer.
+- `kind: LimitRange`: default values for each container that sets none itself.
+
 ```bash
 kubectl apply -f quota.yaml
 kubectl -n demo describe quota team
 ```
+
+**What each line does**
+
+- `kubectl apply -f quota.yaml`: switches both on. Running pods are not touched.
+- `kubectl -n demo describe quota team`: `Used` and `Hard` side by side.
 
 `services.loadbalancers` is a simple and effective cost control.
 
@@ -777,6 +1004,14 @@ oci compute capacity-reservation list -c "$COMPARTMENT_ID" --query 'data[].{name
 # Only if you did Lab 10F: the upgrade labs change the pool, so remove the autoscaler first
 oci ce cluster disable-addon --cluster-id "$CLUSTER_ID" --addon-name ClusterAutoscaler --is-remove-existing-add-on true --force
 ```
+
+**What each line does**
+
+- `source ~/oke-course/env.sh && cd ~/oke-course`: loads your settings.
+- `for F in ...; do if [ -f "$F" ]; ... done`: deletes the objects of each file that exists.
+- `for P in pool-spot pool-reserved; do ... done`: looks for each extra pool and deletes it, if it is there.
+- `oci compute capacity-reservation list ...`: shows a reservation that would still cost money.
+- `oci ce cluster disable-addon ... ClusterAutoscaler ...`: removes the autoscaler, so that it does not work against the upgrade labs.
 
 - **Reservation:** you pay for it also when nothing uses it. If the list shows one, delete it with the command from Lab 10B.
 - **Karpenter:** first run `kubectl delete -f karpenter.yaml` and wait until its instances have gone in the Console. Only then run `helm uninstall karpenter -n karpenter`. In the other order, the instances stay and cost money.

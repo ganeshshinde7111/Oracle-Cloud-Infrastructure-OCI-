@@ -107,6 +107,10 @@ A team had a PDB with `minAvailable: 1` and only one replica. The eviction was n
 kubectl get pdb -A -o json | jq -r '.items[] | select(.status.disruptionsAllowed==0) | "\(.metadata.namespace)/\(.metadata.name)"'
 ```
 
+**What each line does**
+
+- `kubectl get pdb -A -o json | jq -r '.items[] | select(.status.disruptionsAllowed==0) ...'`: lists every budget that allows no disruption at this moment. Each of them would stop a drain.
+
 </details>
 
 ### Story 4: The secret webhook
@@ -197,6 +201,12 @@ kubectl get nodes -o wide
 kubectl describe node <node> | sed -n '/Conditions/,/Addresses/p'
 kubectl get pods -A -o wide --field-selector spec.nodeName=<node>
 ```
+
+**What each line does**
+
+- `kubectl get nodes -o wide`: which nodes, which version, which address.
+- `kubectl describe node <node> | sed -n '/Conditions/,/Addresses/p'`: only the part with the conditions: memory, disk, network, ready.
+- `kubectl get pods -A -o wide --field-selector spec.nodeName=<node>`: which applications are affected.
 
 1. One node or several? Several in one AD: think of the network or a regional problem, and look at the [OCI status page](https://ocistatus.oraclecloud.com/).
 2. Is the instance running in the Console? Stopped or maintenance: go to 4.

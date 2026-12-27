@@ -115,6 +115,14 @@ Allow dynamic-group oke-self-managed to {CLUSTER_JOIN} in compartment oke-course
 
 ## 7.3 Lab 7A: Join a node
 
+> **What we do:** You start a normal Compute instance and let it join the cluster as a node.
+>
+> **Why:** Some machines, such as RDMA clusters, cannot be made with a node pool.
+>
+> **How:** Three things are needed: the right to join, a start script with the address of the cluster, and an OKE image.
+>
+> **You are done when:** The new node appears as `Ready` in `kubectl get nodes`.
+
 ### Step 1: Dynamic group and policy
 
 ```bash
@@ -124,6 +132,12 @@ oci iam dynamic-group create -c "$TENANCY_ID" --name oke-self-managed --descript
 oci iam policy create -c "$COMPARTMENT_ID" --name oke-self-managed-join --description "Allow nodes to join OKE" \
   --statements '["Allow dynamic-group oke-self-managed to {CLUSTER_JOIN} in compartment oke-course"]'
 ```
+
+**What each line does**
+
+- `source ~/oke-course/env.sh; cd ~/oke-course`: loads your settings.
+- `oci iam dynamic-group create ... --matching-rule`: a group of *machines*, not of people. Every instance in your compartment becomes a member.
+- `oci iam policy create ... {CLUSTER_JOIN}`: gives this group one single right: to join a cluster as a node.
 
 ### Step 2: Cloud-init script
 
@@ -143,6 +157,14 @@ bash /etc/oke/oke-install.sh \\
 INIT
 ```
 
+**What each line does**
+
+- `KC=$(oci ce cluster create-kubeconfig ... --file -)`: makes a kubeconfig, but `--file -` prints it instead of saving it.
+- `ENDPOINT=$(echo "$KC" | grep -oE ... | head -1)`: cuts the private address out of it. `grep -o` prints only the part that matches.
+- `CA=$(echo "$KC" | grep -oE 'LS0t.*')`: cuts out the certificate. `LS0t` is how every certificate begins in base64.
+- `echo "$ENDPOINT"; echo "${CA:0:20}..."`: a check: both must have a value. Only the first 20 letters of the certificate are shown.
+- `cat > self-managed-init.sh <<INIT`: a script that runs at the first start of the machine. It calls the OKE installer with address and certificate. `\\` becomes one `\` in the file.
+
 ### Step 3: Launch the instance
 
 ```bash
@@ -158,6 +180,15 @@ oci compute instance launch -c "$COMPARTMENT_ID" --availability-domain "$AD" \
   --wait-for-state RUNNING
 ```
 
+**What each line does**
+
+- `IMG=$(oke_image "$K8S_VERSION")`, `AD=$(...)`: the right node image and the first availability domain.
+- `oci compute instance launch`: starts a normal virtual machine.
+- `--subnet-id "$WRK_SUBNET" --assign-public-ip false`: in the worker subnet, without a public address.
+- `--user-data-file self-managed-init.sh`: gives the machine your start script.
+- `--metadata "{...}"`: settings for VCN-native pod networking: switch it on, 31 pods, and the pod subnet.
+- `--ssh-authorized-keys-file`: your key, so that you can read the log if it does not join.
+
 If the cluster uses flannel, leave out `--metadata`.
 
 ### Step 4: Verify
@@ -166,6 +197,11 @@ If the cluster uses flannel, leave out `--metadata`.
 kubectl get nodes -w
 kubectl get nodes -l oci.oraclecloud.com/node.info.byon=true
 ```
+
+**What each line does**
+
+- `kubectl get nodes -w`: wait some minutes until the new name appears. Ctrl+C to stop.
+- `kubectl get nodes -l oci.oraclecloud.com/node.info.byon=true`: shows only self-managed nodes. *BYON* means "bring your own node".
 
 ## 7.4 Upgrade and remove
 
@@ -178,6 +214,14 @@ kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data
 kubectl delete node "$NODE"
 oci compute instance terminate --instance-id <instance-ocid> --force
 ```
+
+**What each line does**
+
+- `NODE=$(kubectl get nodes -l ... -o jsonpath='...')`: the name of the self-managed node.
+- `kubectl cordon "$NODE"`: closes it for new pods. Running pods stay.
+- `kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data`: moves the pods away. DaemonSet pods are left alone, and temporary data may be lost.
+- `kubectl delete node "$NODE"`: removes its name from the cluster. The machine still runs and costs money.
+- `oci compute instance terminate ...`: deletes the machine.
 
 ## 7.5 RDMA cluster networks (reading)
 

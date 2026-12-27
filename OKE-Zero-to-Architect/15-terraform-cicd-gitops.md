@@ -66,6 +66,14 @@ Do not manage applications from Terraform. A cluster rebuild and an application 
 
 ## 15.2 Lab 15A: OKE with Terraform
 
+> **What we do:** You build the whole platform of Lab 4B again, this time from a file.
+>
+> **Why:** A file can be checked, repeated and undone. Nobody remembers 60 clicks.
+>
+> **How:** You write what you want. Terraform compares it with OCI and makes the difference.
+>
+> **You are done when:** `terraform plan` a second time says *No changes*.
+
 This configuration uses network security groups, which are better than security lists for production.
 
 Create a folder `~/oke-course/tf` with this file:
@@ -382,6 +390,18 @@ output "kubeconfig_command" {
 }
 ```
 
+**The important lines**
+
+- `terraform { ... }`, `provider "oci" { ... }`: which Terraform and which plug-in are needed, and in which region to work.
+- `variable "..." { ... }`: the questions. The same file works for everybody, with other answers.
+- `locals { ... }`: names for values that are used several times, such as the address ranges.
+- `data "..." "..." { ... }`: *reads* something that already exists. It creates nothing.
+- `resource "..." "..." { ... }`: *creates* something. The first word is the kind, and the second is your name for it.
+- `for_each`: makes one copy for each entry of a list. So one block makes four subnets, and one block makes all firewall rules.
+- `oci_core_vcn.this.id`: uses the result of another block. So Terraform knows the right order by itself.
+- `lifecycle { ignore_changes = [...] }`: do not replace the nodes only because Oracle published a newer image.
+- `output "..." { ... }`: what is printed at the end.
+
 ```bash
 source ~/oke-course/env.sh && cd ~/oke-course/tf
 export TF_VAR_region="$REGION" TF_VAR_tenancy_id="$TENANCY_ID" TF_VAR_compartment_id="$COMPARTMENT_ID"
@@ -397,6 +417,17 @@ eval "$(terraform output -raw kubeconfig_command)" && kubectl get nodes
 terraform destroy         # after the lab. Delete LoadBalancer services and PVCs first
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh && cd ~/oke-course/tf`: loads your settings and goes to the folder with `main.tf`.
+- `export TF_VAR_...=...`: answers the questions. Terraform takes each environment variable that begins with `TF_VAR_`.
+- `terraform init`: downloads the OCI plug-in. Needed once for each folder.
+- `terraform fmt -check && terraform validate`: is the format right, and does the file make sense? Nothing is created.
+- `terraform plan -out tf.plan`: the preview. `+` is new, `~` is changed, `-` is deleted. **Always read the last line**.
+- `terraform apply tf.plan`: does exactly what the preview said.
+- `eval "$(terraform output -raw kubeconfig_command)" && kubectl get nodes`: runs the command that Terraform printed, and tests the access.
+- `terraform destroy`: deletes everything from this file.
+
 Delete your Lab 4B cluster first if your account allows only one cluster of that type. Pay-as-you-go accounts start with one basic and one enhanced cluster per region.
 
 `LoadBalancer` services on this cluster need the load balancer NSG, because the security list is empty:
@@ -408,6 +439,11 @@ metadata:
     oci.oraclecloud.com/oci-network-security-groups: "<lb_nsg_id output>"
     oci.oraclecloud.com/security-rule-management-mode: "None"
 ```
+
+**The important lines**
+
+- `oci-network-security-groups: "<lb_nsg_id output>"`: puts the load balancer in the right firewall group. You get the value with `terraform output lb_nsg_id`.
+- `security-rule-management-mode: "None"`: OKE changes no rules, because Terraform manages them. Two managers for one thing always end in a fight.
 
 **Picture: how Terraform decides**
 
@@ -438,6 +474,14 @@ The Terraform state holds sensitive data. For a team, store it remotely in a pri
 For production, evaluate [`oracle-terraform-modules/oke/oci`](https://github.com/oracle-terraform-modules/terraform-oci-oke). It covers bastion, operator host, all node types, add-ons and autoscaling. Build it by hand once, as above, so you understand what the module does.
 
 ## 15.3 Lab 15B: Pipeline with GitHub Actions
+
+> **What we do:** Each change in the code builds, checks and publishes a new image.
+>
+> **Why:** People forget steps. A pipeline does not.
+>
+> **How:** A file in your repository tells GitHub what to run after each push.
+>
+> **You are done when:** A push starts the run, and the new image appears in OCIR.
 
 Store these as GitHub **secrets**: `OCIR_USERNAME` (`<namespace>/<user>`) and `OCIR_TOKEN`. Use a dedicated OCI user whose group may only `use repos` in one compartment. Store `OCIR_HOST` and `OCIR_IMAGE` as repository variables.
 
@@ -480,11 +524,27 @@ jobs:
           git commit -am "deploy: $TAG" && git push
 ```
 
+**The important lines**
+
+- `on: push ... paths: ["app/**"]`: starts only when something in `app/` changed on `main`.
+- `TAG: ${{ github.sha }}`: the version is the ID of the commit. So you can find the code for each image.
+- `Build for scanning`, `Scan and stop on serious findings`: builds locally and checks. `--exit-code 1` makes the run fail, so a bad image is never published.
+- `docker/login-action`, `Push for x86 and Arm`: signs in with the stored secrets and publishes.
+- `Update the GitOps manifest`: writes the new version into the file in Git. Argo CD does the rest.
+
 The pipeline never touches the cluster. It only changes Git. In production, pin actions to a commit hash.
 
 **OCI DevOps** is Oracle's alternative, with build pipelines, deployment pipelines to OKE, approvals, and canary and blue/green strategies. Because it runs inside OCI it can deploy to private clusters with IAM and no stored keys. The flow is the same: build stage → deliver to OCIR → OKE deployment stage.
 
 ## 15.4 Lab 15C: GitOps with Argo CD
+
+> **What we do:** The cluster takes its state from Git by itself.
+>
+> **Why:** You always know what runs and who changed it, and the pipeline needs no access to the cluster.
+>
+> **How:** Argo CD compares Git and cluster again and again.
+>
+> **You are done when:** You change the number of replicas in Git, and the cluster follows.
 
 ```bash
 kubectl create namespace argocd
@@ -493,6 +553,14 @@ kubectl -n argocd wait deploy --all --for=condition=Available --timeout=300s
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
 kubectl -n argocd port-forward svc/argocd-server 8443:443
 ```
+
+**What each line does**
+
+- `kubectl create namespace argocd`: the place for Argo CD.
+- `kubectl apply -n argocd --server-side -f https://...`: installs it. `--server-side` is needed, because some of its definitions are too long for the normal way.
+- `kubectl -n argocd wait deploy --all ...`: waits for all its parts.
+- `kubectl -n argocd get secret argocd-initial-admin-secret ...`: the first password of the user `admin`. Change it afterwards.
+- `kubectl -n argocd port-forward svc/argocd-server 8443:443`: opens the web page at `https://localhost:8443`.
 
 Repository layout with Kustomize:
 
@@ -519,6 +587,13 @@ spec:
     automated: {prune: true, selfHeal: true}
     syncOptions: [CreateNamespace=true]
 ```
+
+**The important lines**
+
+- `source: repoURL ... path`: where the truth is: which repository, which branch, which folder.
+- `destination`: where it should go: this cluster, namespace `demo`.
+- `prune: true`: what you delete in Git is deleted in the cluster too.
+- `selfHeal: true`: changes by hand in the cluster are put back.
 
 **Experiments:**
 

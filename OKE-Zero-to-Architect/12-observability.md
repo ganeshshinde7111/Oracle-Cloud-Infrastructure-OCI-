@@ -98,6 +98,14 @@ Allow group oke-operators to read audit-events in compartment oke-course
 
 ## 12.2 Lab 12A: Kubernetes first
 
+> **What we do:** You read what the cluster tells about itself.
+>
+> **Why:** You need no extra tool for most faults. Look here first.
+>
+> **How:** Events, node conditions, use of CPU and memory, logs.
+>
+> **You are done when:** You can say if all nodes are healthy and which pod uses the most memory.
+
 ```bash
 source ~/oke-course/env.sh
 kubectl get events -A --sort-by=.lastTimestamp | tail -20
@@ -107,9 +115,26 @@ kubectl logs -n demo deploy/demo --all-containers --since=1h
 kubectl logs -n demo <pod> --previous        # after a crash
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`: loads your settings.
+- `kubectl get events -A --sort-by=.lastTimestamp | tail -20`: the 20 newest messages of the whole cluster.
+- `kubectl get nodes -o custom-columns='...'`: a table of your own. `READY` must be `True`, and the two pressure columns `False`.
+- `kubectl top nodes; kubectl top pods -A --sort-by=memory | head`: who uses how much now, the biggest first.
+- `kubectl logs -n demo deploy/demo --all-containers --since=1h`: the last hour, from every container of a pod.
+- `kubectl logs -n demo <pod> --previous`: the log of the container **before** the restart. This is where the reason for a crash is.
+
 Events are kept only for a short time. Export them if you need history.
 
 ## 12.3 Lab 12B: OCI metrics and alarms
+
+> **What we do:** You make OCI send you an email when pods find no place.
+>
+> **Why:** You want to know it before your users call.
+>
+> **How:** A metric is a number over time, an alarm is a rule on it, and a *topic* sends the message.
+>
+> **You are done when:** You have confirmed the email address, and the test with `huge` sends you an alarm.
 
 | Metric in `oci_oke` | Shows |
 |---|---|
@@ -147,6 +172,15 @@ oci monitoring alarm create -c "$COMPARTMENT_ID" --metric-compartment-id "$COMPA
   --body "Pods cannot be scheduled. Check capacity, requests and node selectors."
 ```
 
+**What each line does**
+
+- `oci monitoring metric list ... --namespace oci_oke ... | sort -u`: which numbers OKE sends to OCI. `sort -u` shows each name once.
+- `oci monitoring metric-data summarize-metrics-data ...`: reads one of them. `[1m].max()` means: the highest value of each minute.
+- `read -rp "Alert email: " ALERT_EMAIL`: asks for your address.
+- `TOPIC=$(oci ons topic create ...)`: a mailing list for alarms.
+- `oci ons subscription create ... --protocol EMAIL`: puts your address on this list.
+- `oci monitoring alarm create ... --pending-duration PT10M`: the rule: if pods find no place for 10 minutes, tell the topic. The waiting time avoids alarms for short moments.
+
 Confirm the subscription in your mailbox. Test it: `kubectl create deployment huge --image=registry.k8s.io/pause:3.10 && kubectl set resources deployment huge --requests=cpu=50`. Then delete `huge`.
 
 ### Worker node and add-on health
@@ -168,6 +202,13 @@ kubectl describe node "$(kubectl get nodes -o name | head -1 | cut -d/ -f2)" | s
 # Turn it off for one node
 kubectl label node <node-name> --overwrite oci.oraclecloud.com/oke-observability-agent-enabled=false
 ```
+
+**What each line does**
+
+- `oci ce cluster list-addons ...`: what is installed already.
+- `oci ce cluster install-addon ... NodeProblemDetector`, `oci ce cluster install-addon ... ObservabilityAgent`: installs the two helpers, if they are missing.
+- `kubectl describe node "$(...)" | sed -n '/Conditions/,/Addresses/p'`: takes the first node and prints only the part between two words.
+- `kubectl label node <node-name> --overwrite ...`: switches the agent off for one node. `--overwrite` allows changing a label that already exists.
 
 The API endpoint subnet needs an egress rule for **TCP 9995** to *All Services in Oracle Services Network*. The list `sl-api` from Lab 4B already allows it, because it opens all TCP ports to those services. The agent also publishes its metrics on port 9995 of each node, at `https://<node-ip>:9995/metrics`, protected by the kubelet certificate.
 
@@ -198,6 +239,14 @@ flowchart LR
 
 ## 12.4 Lab 12C: Control plane logs and audit
 
+> **What we do:** You switch on the logs of the control plane, and find out who deleted something.
+>
+> **Why:** Oracle runs this part, so you cannot see it with `kubectl`. After an incident, somebody will ask "who was it?"
+>
+> **How:** Service logs are switched on in the Console. Audit always runs.
+>
+> **You are done when:** You find your own delete request with name and time.
+
 **Service logs.** Console: Observability & Management > Logging > Logs > Enable service log. Service *Container Engine for Kubernetes*, your cluster, category *All*. This gives you the `kube-apiserver`, `kube-scheduler`, `kube-controller-manager` and `cloud-controller-manager` logs. Open the **cloud-controller-manager** log when a load balancer or volume does not appear.
 
 | Control plane log | Look here when |
@@ -216,7 +265,21 @@ oci audit event list -c "$COMPARTMENT_ID" --start-time "$(date -u -d '1 hour ago
   --query 'data[].{t:"event-time",name:data."event-name",who:data.identity."principal-name"}' --output table
 ```
 
+**What each line does**
+
+- `oci audit event list --start-time ... --end-time ...`: all requests of the last hour.
+- `date -u -d '1 hour ago' +%FT%TZ`: makes the time in the form that OCI wants. On a Mac: `date -u -v-1H +%FT%TZ`.
+- `--query 'data[].{t:...,name:...,who:...}'`: keeps three columns: when, what, who.
+
 ## 12.5 Lab 12D: Application logs in OCI Logging
+
+> **What we do:** You send the output of all containers to one searchable place.
+>
+> **Why:** When a pod is deleted, its log is deleted too.
+>
+> **How:** An agent on each node reads the log files and sends them to OCI Logging.
+>
+> **You are done when:** You can search for a line of a pod that no longer exists.
 
 Containers write to stdout. The Oracle Cloud Agent on managed nodes can send these files to OCI Logging.
 
@@ -257,6 +320,14 @@ For larger platforms, run Fluent Bit or the OpenTelemetry Collector as a DaemonS
 
 ## 12.6 Lab 12E: Prometheus and Grafana
 
+> **What we do:** You install the most used monitoring tools for Kubernetes and look at graphs.
+>
+> **Why:** You meet Prometheus and Grafana in almost every job.
+>
+> **How:** One Helm chart installs everything. Prometheus collects, Grafana draws.
+>
+> **You are done when:** You are signed in to Grafana and see the CPU use of your nodes.
+
 This stack needs about 2 GB of memory. It runs easily on the `standard` profile. On the free profile, remove other lab workloads first.
 
 ```bash
@@ -268,6 +339,15 @@ kubectl -n monitoring get pods -w
 kubectl -n monitoring get secret mon-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
 kubectl -n monitoring port-forward svc/mon-grafana 3000:80      # user admin
 ```
+
+**What each line does**
+
+- `helm repo add ... && helm repo update`: tells Helm where the chart is.
+- `helm install mon ... --set kubeEtcd.enabled=false ...`: installs Prometheus and Grafana, without the parts that Oracle runs.
+- `--set prometheus.prometheusSpec.retention=2d`: keeps the data for two days, to save space.
+- `kubectl -n monitoring get pods -w`: wait until all are ready. Ctrl+C.
+- `kubectl -n monitoring get secret mon-grafana ... | base64 -d`: reads the password for Grafana.
+- `kubectl -n monitoring port-forward svc/mon-grafana 3000:80`: opens Grafana at `http://localhost:3000`.
 
 The three disabled targets run in Oracle's part of the cluster and cannot be scraped. Leaving them on causes false alerts.
 
@@ -329,6 +409,12 @@ spec:
             summary: "{{ $labels.namespace }}/{{ $labels.pod }} restarts often"
 ```
 
+**The important lines**
+
+- `labels: {release: mon}`: Prometheus reads only rules with this label. Without it, nothing happens and there is no error.
+- `expr: increase(...[30m]) > 3`: the condition: more than three restarts in 30 minutes.
+- `for: 5m`: it must be true for five minutes before the alarm starts.
+
 ## 12.7 Node Doctor
 
 On a managed node (by SSH, or with the Run Command feature):
@@ -337,6 +423,11 @@ On a managed node (by SSH, or with the Run Command feature):
 sudo /usr/local/bin/node-doctor.sh --check       # finds common problems
 sudo /usr/local/bin/node-doctor.sh --generate    # support bundle for Oracle
 ```
+
+**What each line does**
+
+- `sudo /usr/local/bin/node-doctor.sh --check`: tests the node and prints what is wrong.
+- `sudo /usr/local/bin/node-doctor.sh --generate`: packs logs and settings into one file for the support.
 
 Node Doctor checks kubelet, container runtime, CNI, disk, DNS and the connection to the API endpoint and OCI services. Attach the generated bundle to a support request.
 
@@ -385,6 +476,12 @@ oci monitoring alarm delete --alarm-id "$ALARM" --force
 TOPIC=$(oci ons topic list -c "$COMPARTMENT_ID" --name oke-alerts --query 'data[0]."topic-id"' --raw-output)
 oci ons topic delete --topic-id "$TOPIC" --force
 ```
+
+**What each line does**
+
+- `helm uninstall mon ... && kubectl delete namespace monitoring`: removes the tools and their namespace.
+- `ALARM=$(...)`, `oci monitoring alarm delete ...`: finds the alarm by its name and deletes it.
+- `TOPIC=$(...)`, `oci ons topic delete ...`: the same for the mailing list.
 
 ## References
 

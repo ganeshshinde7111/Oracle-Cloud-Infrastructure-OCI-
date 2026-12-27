@@ -263,6 +263,10 @@ OKE supports three minor versions for new clusters, and keeps a fourth for at le
 oci ce cluster-options get --cluster-option-id all --query 'data."kubernetes-versions"'
 ```
 
+**What each line does**
+
+- `oci ce cluster-options get --cluster-option-id all`: `ce` stands for Container Engine. The command asks which settings are possible, and `--query` keeps only the Kubernetes versions.
+
 Always check the [release calendar](https://docs.oracle.com/en-us/iaas/Content/ContEng/Concepts/contengaboutk8sversions.htm). Notable recent changes:
 
 - **1.34:** CRI-O requires **fully qualified image names**. `nginx` fails, `docker.io/library/nginx:alpine` works. All OKE labs here use full names.
@@ -524,6 +528,14 @@ The labs use **stateful** rules: the reply to an allowed connection is allowed a
 
 ## 4.8 Lab 4A: Quick Create in the Console
 
+> **What we do:** You create a cluster with the wizard of the Console.
+>
+> **Why:** You see the result first. In Lab 4B you build the same by hand and understand each part.
+>
+> **How:** The wizard asks a few questions and creates network, cluster and nodes.
+>
+> **You are done when:** The cluster is *Active*, and you have deleted it again, because it costs money.
+
 1. Developer Services > Containers & Artifacts > Kubernetes Clusters (OKE) > **Create cluster** > **Quick create**.
 2. Name `oke-quick`, compartment `oke-course`, the latest non-preview version.
 3. API endpoint: **Public** for this lab. Node type: **Managed**. Workers: **Private**.
@@ -564,6 +576,14 @@ Quick Create builds a VCN, subnets, gateways and rules for you. Open each one an
 
 ## 4.9 Lab 4B: Custom cluster with your own network (CLI)
 
+> **What we do:** You build network, firewall rules, cluster and nodes yourself, step by step.
+>
+> **Why:** In real projects the wizard is not enough. Most OKE faults are network faults, and you can only find them if you know each rule.
+>
+> **How:** Seven steps. Each one saves an OCID, and the next one uses it.
+>
+> **You are done when:** `kubectl get nodes` shows your nodes as `Ready`, and the pods have addresses from `10.0.32.0/19`.
+
 This lab builds everything explicitly. It is the best way to understand OKE networking. The Console equivalent is **Custom create**.
 
 ### The same in the Console: Custom Create, page by page
@@ -598,6 +618,16 @@ SGW_ID=$(oci network service-gateway create -c "$COMPARTMENT_ID" --vcn-id "$VCN_
   --display-name oke-sgw --wait-for-state AVAILABLE --query data.id --raw-output)
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh; cd ~/oke-course`: loads your settings.
+- `MY_IP="$(curl -s https://ifconfig.me)/32"`: asks a web service for your public address. `/32` means "only this one address". Later, only you may reach the API.
+- `oci network vcn create ...`: your private network with 65,536 addresses. `--wait-for-state AVAILABLE` waits, and `--query data.id --raw-output` gives only the OCID, which goes into `VCN_ID`.
+- `oci network internet-gateway create ...`: the door to the internet, in both directions. Only public subnets use it.
+- `oci network nat-gateway create ...`: a door that opens only from inside. Private nodes can download, but nobody can call them.
+- `oci network service list ...`: finds the entry for "all Oracle services in this region" and its address name.
+- `oci network service-gateway create ...`: a private way to Oracle services such as OCIR, without the internet.
+
 If you run this in Cloud Shell, `MY_IP` is Cloud Shell's address and can change between sessions. Update the rule if you lose access.
 
 ### Step 2: Route tables
@@ -611,6 +641,11 @@ RT_PRIV=$(oci network route-table create -c "$COMPARTMENT_ID" --vcn-id "$VCN_ID"
                   {\"destination\":\"$OSN_CIDR\",\"destinationType\":\"SERVICE_CIDR_BLOCK\",\"networkEntityId\":\"$SGW_ID\"}]" \
   --wait-for-state AVAILABLE --query data.id --raw-output)
 ```
+
+**What each line does**
+
+- `oci network route-table create ... rt-public`: one rule: everything unknown (`0.0.0.0/0`) goes to the internet gateway.
+- `oci network route-table create ... rt-private`: two rules: unknown addresses go to the NAT gateway, and Oracle services go to the service gateway. The more exact rule wins.
 
 ### Step 3: Security lists
 
@@ -665,6 +700,19 @@ SL_LB=$(seclist sl-lb \
 SL_BAS=$(seclist sl-bastion "[]" "$(join "$(rule out $API tcp 6443)" "$(rule out $WRK tcp 22)")")
 ```
 
+**What each line does**
+
+- `API=...; WRK=...; LBS=...; BAS=...; POD=...; ANY=...`: short names for the address ranges of the five subnets. `ANY` is everybody.
+- `rule() { ... }`: a helper that prints **one** firewall rule as JSON. `rule in $WRK tcp 6443` reads as: "allow TCP from the workers to port 6443".
+- `join() { ... }`: puts several rules into one list with commas and `[ ]`.
+- `seclist() { ... }`: creates a security list from a name, the rules for incoming and the rules for outgoing traffic.
+- `SL_API=$(seclist sl-api ...)`: the control plane. Workers and pods may call 6443 (Kubernetes API) and 12250 (node check-in). The control plane may call the kubelet on 10250.
+- `SL_WRK=$(seclist sl-workers ...)`: the workers. The load balancer may reach the node ports 30000 to 32767 and the health check 10256. The bastion may use SSH.
+- `SL_POD=$(seclist sl-pods ...)`: the pods. They may talk to each other, to the API, to Oracle services and to web pages with HTTPS.
+- `SL_LB=$(seclist sl-lb ...)`: the load balancer. This is the only list that lets *everybody* in, and only on 80 and 443.
+- `SL_BAS=$(seclist sl-bastion ...)`: the bastion. Nothing comes in here, and out it may only reach the API and SSH on the workers.
+- `rule in ... icmp`: small network messages of the kind "this packet is too big". Without them, large transfers can hang.
+
 The pod list also allows traffic from the load balancer subnet, and the load balancer list allows traffic to pods. The OCI native ingress controller needs this because it sends traffic straight to pod IPs.
 
 ### Step 4: Subnets
@@ -691,6 +739,13 @@ export POD_SUBNET="$POD_SUBNET"
 ENV
 ```
 
+**What each line does**
+
+- `subnet() { ... }`: a helper with six inputs, so that you do not write the long command five times.
+- `API_SUBNET=...`, `LB_SUBNET=...`: public subnets: they use `RT_PUB`, and `false` at the end means that public addresses are allowed.
+- `WRK_SUBNET=...`, `BAS_SUBNET=...`, `POD_SUBNET=...`: private subnets: they use `RT_PRIV`, and `true` *forbids* public addresses.
+- `cat >> ~/oke-course/env.sh <<ENV`: saves the OCIDs. Almost every later module needs them.
+
 ### Step 5: The cluster
 
 ```bash
@@ -707,6 +762,18 @@ export CLUSTER_ID=$(oci ce cluster list -c "$COMPARTMENT_ID" --name oke-lab --li
   --query 'data[0].id' --raw-output)
 echo "export CLUSTER_ID=\"$CLUSTER_ID\"" >> ~/oke-course/env.sh
 ```
+
+**What each line does**
+
+- `echo "$LAB_PROFILE: $CLUSTER_TYPE"`: a last check before you create something that costs money.
+- `oci ce cluster create`: orders the control plane. It takes several minutes.
+- `--endpoint-subnet-id`, `--endpoint-public-ip-enabled true`: where the API server is, and that it has a public address.
+- `--service-lb-subnet-ids`: where Kubernetes puts new load balancers.
+- `--cluster-pod-network-options ... OCI_VCN_IP_NATIVE`: each pod gets a real address from your network. This cannot be changed later.
+- `--services-cidr 10.96.0.0/16`: addresses for Services. They exist only inside the cluster and must not overlap with your network.
+- `--wait-for-state SUCCEEDED --wait-for-state FAILED`: wait until the work has ended, in success *or* in failure. With only `SUCCEEDED` you would wait for a long time after an error.
+- `oci ce cluster list ... --lifecycle-state ACTIVE`: finds the OCID of the new cluster by its name.
+- `echo "export CLUSTER_ID=..." >> ~/oke-course/env.sh`: saves it.
 
 ### Step 6: The node pool
 
@@ -735,6 +802,19 @@ export NODE_POOL_ID=$(oci ce node-pool list -c "$COMPARTMENT_ID" --cluster-id "$
 echo "export NODE_POOL_ID=\"$NODE_POOL_ID\"" >> ~/oke-course/env.sh
 ```
 
+**What each line does**
+
+- `IMG=$(oke_image "$K8S_VERSION")`, `echo "$IMG"`: your function from Module 0 finds the newest node image. If the output is empty, stop here: version or processor is wrong.
+- `[ -f ~/.ssh/id_rsa.pub ] || ssh-keygen ...`: makes an SSH key only if you have none.
+- `PLACEMENT=$(oci iam availability-domain list ... | jq ...)`: makes one entry for each availability domain, so that the nodes are spread. `jq` builds JSON from JSON.
+- `oci ce node-pool create`: orders the machines.
+- `--node-shape`, `--node-shape-config`: the kind of machine, and how much CPU and memory.
+- `--node-source-details`: the image and a system disk of 50 GB.
+- `--size`, `--placement-configs`: how many, and where.
+- `--pod-subnet-ids`, `--max-pods-per-node 31`: where the pods get addresses, and how many pods fit on one node.
+- `--initial-node-labels`, `--ssh-public-key`: a label `pool=main` for later selections, and your key for Module 5.
+- `export NODE_POOL_ID=...`, `echo ... >> env.sh`: finds and saves the OCID of the pool.
+
 
 **High availability:** the placement list spreads three nodes over three availability domains. In a region with one domain, OKE spreads them over fault domains.
 
@@ -749,6 +829,15 @@ kubectl create deployment hello --image=docker.io/library/nginx:alpine --replica
 kubectl get pods -o wide        # pod IPs come from 10.0.32.0/19
 kubectl delete deployment hello
 ```
+
+**What each line does**
+
+- `oci ce cluster create-kubeconfig ...`: writes the access data to `~/.kube/config`. `PUBLIC_ENDPOINT` means: use the public address.
+- `kubectl get nodes -o wide`: the most important check. `NotReady` in the first minutes is normal.
+- `kubectl get pods -n kube-system -o wide`: the helpers on your nodes: DNS, network, proxy. All must be `Running`.
+- `kubectl create deployment hello --image=... --replicas=2`: a quick test program, without a file.
+- `kubectl get pods -o wide`: look at the column `IP`: these are real addresses of your pod subnet.
+- `kubectl delete deployment hello`: removes the test.
 
 ## 4.10 After creation: a production checklist
 
@@ -784,6 +873,11 @@ See the errors for a failed operation:
 oci ce work-request list -c "$COMPARTMENT_ID" --resource-id "$CLUSTER_ID" --query 'data[].{op:"operation-type",status:status,id:id}' --output table
 oci ce work-request-error list -c "$COMPARTMENT_ID" --work-request-id <work-request-ocid>
 ```
+
+**What each line does**
+
+- `oci ce work-request list ...`: every larger action in OCI is a *work request*. This lists them with their status.
+- `oci ce work-request-error list --work-request-id ...`: prints the reason for a failure, often a limit, a right or missing capacity.
 
 ## Key points to remember
 
