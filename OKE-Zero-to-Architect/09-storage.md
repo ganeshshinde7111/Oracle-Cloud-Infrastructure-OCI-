@@ -114,6 +114,13 @@ kubectl get csidriver
 kubectl create namespace storage
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`: loads your settings.
+- `kubectl get storageclass`: the menu of disk types in this cluster.
+- `kubectl get csidriver`: the drivers that create disks and file systems at OCI.
+- `kubectl create namespace storage`: the place for these labs.
+
 `oci-bv` is the class to use. The older `oci` class used the retired FlexVolume plugin.
 
 **Picture: why a volume holds a pod in one place**
@@ -159,6 +166,14 @@ From the order to the finished disk.
 
 ## 9.2 Lab 9A: Block volume PVC
 
+> **What we do:** You give a program a real disk, and prove that the data survives when the pod is deleted.
+>
+> **Why:** Everything inside a container is lost at a restart. A database cannot live with that.
+>
+> **How:** You write a request for storage (*PVC*). The driver creates an OCI block volume and connects it to the node.
+>
+> **You are done when:** After the pod was replaced, the first lines of the old log are still there.
+
 ```yaml
 # bv.yaml
 apiVersion: v1
@@ -192,6 +207,13 @@ spec:
           persistentVolumeClaim: {claimName: data}
 ```
 
+**The important lines**
+
+- `kind: PersistentVolumeClaim`: the order form: 50 GB, of the class `oci-bv`.
+- `accessModes: [ReadWriteOnce]`: one node at a time may use it.
+- `command: ... date >> /data/log.txt`: writes the time to the disk every five seconds, so you can see later if old lines are still there.
+- `volumeMounts`, `volumes ... claimName: data`: connects the order to the folder `/data` in the container.
+
 ```bash
 kubectl apply -f bv.yaml
 kubectl -n storage rollout status deploy/writer --timeout=5m
@@ -202,6 +224,15 @@ kubectl -n storage delete pod -l app=writer
 kubectl -n storage wait pod -l app=writer --for=condition=Ready --timeout=180s
 kubectl -n storage exec deploy/writer -- head -2 /data/log.txt
 ```
+
+**What each line does**
+
+- `kubectl apply -f bv.yaml`, `kubectl ... rollout status ...`: creates both and waits. OCI has to make the disk and attach it, which takes a minute or two.
+- `kubectl -n storage get pvc,pv,pod -o wide`: the claim is `Bound`, and `pv` is the real disk behind it.
+- `kubectl ... exec deploy/writer -- df -h /data`: asks inside the container how big the disk is.
+- `kubectl -n storage delete pod -l app=writer`: deletes the pod. The Deployment makes a new one.
+- `kubectl -n storage wait pod ... --for=condition=Ready`: waits for the new one.
+- `kubectl ... exec deploy/writer -- head -2 /data/log.txt`: the first two lines are **older** than the new pod. So the disk has kept them.
 
 `strategy: Recreate` matters. A rolling update would start the second pod before the first releases the volume, and it could wait forever on another node.
 
@@ -248,9 +279,23 @@ spec:
             - {key: topology.kubernetes.io/zone, operator: In, values: ["<short-ad-name>"]}
 ```
 
+**The important lines**
+
+- `volumeHandle: "<volume-ocid>"`: the OCID of the disk that already exists.
+- `persistentVolumeReclaimPolicy: Retain`: Kubernetes never deletes this disk, even if you delete the claim.
+- `nodeAffinity`: the disk is in one availability domain, so the pod must go there too.
+
 The `nodeAffinity` part tells the scheduler in which availability domain the volume is. Then create a claim with `volumeName: legacy-data`.
 
 ## 9.3 Lab 9B: Expand a volume
+
+> **What we do:** You make a disk bigger while the program runs.
+>
+> **Why:** A full disk is one of the most common faults in production.
+>
+> **How:** You change one number in the request. The driver and the node do the rest.
+>
+> **You are done when:** `df -h` shows about 60 GB.
 
 Growing is online. Shrinking is impossible.
 
@@ -260,6 +305,12 @@ kubectl -n storage get pvc data -w                         # Ctrl+C when the siz
 kubectl -n storage exec deploy/writer -- df -h /data      # can take a few minutes
 ```
 
+**What each line does**
+
+- `kubectl -n storage patch pvc data -p '...60Gi...'`: changes the size in the order form.
+- `kubectl -n storage get pvc data -w`: watch until `CAPACITY` shows the new size.
+- `kubectl ... exec deploy/writer -- df -h /data`: checks that the program sees it too.
+
 This needs `allowVolumeExpansion: true` in the storage class, which `oci-bv` has. Take a backup first in production.
 
 **What happens inside:** the driver first makes the OCI volume bigger, then grows the file system on the node. The claim shows the condition `FileSystemResizePending` between these steps. If no pod uses the volume, the second step waits for the next pod.
@@ -267,6 +318,14 @@ This needs `allowVolumeExpansion: true` in the storage class, which `oci-bv` has
 For a StatefulSet, change every claim, for example `data-mysql-0`. The `volumeClaimTemplates` field itself cannot be changed.
 
 ## 9.4 Lab 9C: Performance, file system and retention
+
+> **What we do:** You define your own class of disk and measure how fast a disk is.
+>
+> **Why:** A slow database is often only a slow disk. You should measure, and not guess.
+>
+> **How:** A StorageClass sets speed and file system. `fio` creates load and prints numbers.
+>
+> **You are done when:** You can read the IOPS value in the output of `fio`.
 
 ```yaml
 # sc-fast.yaml
@@ -282,6 +341,13 @@ reclaimPolicy: Retain
 volumeBindingMode: WaitForFirstConsumer
 allowVolumeExpansion: true
 ```
+
+**The important lines**
+
+- `vpusPerGB: "20"`: the speed. More units for each GB are faster and cost more.
+- `csi.storage.k8s.io/fstype: xfs`: the file system on the disk.
+- `reclaimPolicy: Retain`: the disk stays when the claim is deleted. Good for important data, but it keeps costing money.
+- `volumeBindingMode: WaitForFirstConsumer`: create the disk only when a pod needs it, in the domain of this pod.
 
 | Setting | Options |
 |---|---|
@@ -334,6 +400,14 @@ kubectl -n storage exec fio -- sh -c "apk add -q fio && fio --name=t --size=256m
 kubectl -n storage delete pod fio
 ```
 
+**What each line does**
+
+- `kubectl ... exec fio -- sh -c "..."`: runs the next two commands inside this pod.
+- `kubectl ... run fio --image=.../alpine ... -- sleep 3600`, `kubectl ... wait ...`: starts an empty test pod and waits for it.
+- `apk add -q fio`: installs the measuring program in the pod.
+- `fio --rw=randread --bs=4k --iodepth=32 --direct=1 ...`: reads small blocks at random places for 20 seconds. `--direct=1` goes past the memory cache, otherwise you would measure the memory.
+- `kubectl -n storage delete pod fio`: removes the test pod.
+
 That example tests the boot volume. Mount a PVC and point `--filename` at it to compare storage classes.
 
 > With `Retain`, deleting the PVC leaves a `Released` PV and a volume you still pay for. Delete it with `oci bv volume delete`.
@@ -352,6 +426,11 @@ oci iam dynamic-group create -c "$TENANCY_ID" --name oke-uhp-nodes --description
 oci iam policy create -c "$COMPARTMENT_ID" --name oke-uhp --description "Block Volume Management plugin" --statements \
   '["Allow dynamic-group oke-uhp-nodes to use instances in compartment oke-course","Allow dynamic-group oke-uhp-nodes to use volume-attachments in compartment oke-course"]'
 ```
+
+**What each line does**
+
+- `oci iam dynamic-group create ...`: makes your nodes a group.
+- `oci iam policy create ...`: this group may change its own instance and its disk connections. The plugin needs this.
 
 **3. Create a node pool that turns on the plugin at boot:**
 
@@ -376,6 +455,13 @@ oci ce node-pool create -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" --name p
   --node-metadata "{\"user_data\":\"$(base64 -w0 uhp-init.sh)\"}" \
   --wait-for-state SUCCEEDED --wait-for-state FAILED
 ```
+
+**What each line does**
+
+- `cat > uhp-init.sh <<'INIT'`: a start script for the nodes. The first part is the normal OKE start. The second part switches on the plugin "Block Volume Management".
+- `http://169.254.169.254/...`: an address that exists only inside an OCI machine. There, the machine can ask about itself.
+- `AD=$(...)`: the first availability domain.
+- `oci ce node-pool create ... "ocpus":16 ... --node-metadata "{\"user_data\":...}"`: a pool with one big machine that runs this script. `base64` packs the script into one line.
 
 **4. Use it.** The node selector keeps the pod on suitable nodes:
 
@@ -415,13 +501,32 @@ spec:
       persistentVolumeClaim: {claimName: uhp}
 ```
 
+**The important lines**
+
+- `vpusPerGB: "30", attachment-type: "iscsi"`: this speed needs the iSCSI connection.
+- `storage: 100Gi`: a disk is faster when it is bigger.
+- `nodeSelector: {uhp: supported}`: only the new pool can do it.
+- `fio ... --numjobs=4 --runtime=60`: four readers at once, for one minute.
+
 ```bash
 kubectl apply -f uhp.yaml && kubectl -n storage logs -f uhp-fio
 ```
 
+**What each line does**
+
+- `kubectl apply -f uhp.yaml && kubectl -n storage logs -f uhp-fio`: starts the test and follows its output. If the log is not there yet, wait a moment and run only the second part again.
+
 In the Console, open the instance, then **Attached block volumes**, and check that *Multipath* says *Yes*. Compare the IOPS with a volume of class `oci-bv` and the same size. Then delete the pod, the claim and the node pool `pool-uhp`.
 
 ## 9.5 Lab 9D: Snapshots, restore and clone
+
+> **What we do:** You take a snapshot of a disk and make a new disk from it.
+>
+> **Why:** Before each risky change, you want a way back.
+>
+> **How:** A `VolumeSnapshot` object makes an OCI backup. A new PVC names it as its source.
+>
+> **You are done when:** The snapshot shows `READYTOUSE` = `true`.
 
 Snapshots become OCI block volume backups.
 
@@ -431,6 +536,11 @@ for f in volumesnapshotclasses volumesnapshotcontents volumesnapshots; do
   kubectl apply -f $B/snapshot.storage.k8s.io_$f.yaml
 done
 ```
+
+**What each line does**
+
+- `B=https://...`: the address of the folder with the definitions, stored once.
+- `for f in ...; do kubectl apply -f ...; done`: teaches the cluster three new kinds of objects for snapshots.
 
 ```yaml
 # snapshot.yaml
@@ -449,6 +559,12 @@ spec:
   source: {persistentVolumeClaimName: data}
 ```
 
+**The important lines**
+
+- `kind: VolumeSnapshotClass ... backupType: full`: how snapshots are made: as full OCI backups.
+- `deletionPolicy: Delete`: if you delete the snapshot object, the backup goes too.
+- `kind: VolumeSnapshot ... persistentVolumeClaimName: data`: "take a picture of this disk now".
+
 ```yaml
 # restore.yaml
 apiVersion: v1
@@ -465,11 +581,21 @@ spec:
     requests: {storage: 60Gi}
 ```
 
+**The important lines**
+
+- `dataSource`: the new disk starts with the content of the snapshot and not empty.
+- `storage: 60Gi`: not smaller than the original.
+
 ```bash
 kubectl apply -f snapshot.yaml
 kubectl -n storage get volumesnapshot -w         # wait for READYTOUSE true
 kubectl apply -f restore.yaml                    # stays Pending until a pod uses it
 ```
+
+**What each line does**
+
+- `kubectl apply -f snapshot.yaml`, `kubectl ... get volumesnapshot -w`: makes the snapshot and waits until it is usable.
+- `kubectl apply -f restore.yaml`: orders the new disk. `Pending` is correct here, because no pod has asked for it yet.
 
 | Rule | Detail |
 |---|---|
@@ -503,6 +629,14 @@ flowchart LR
 4. A clone makes a copy without the way over a backup. Use it for a quick test with real data.
 
 ## 9.6 Lab 9E: File Storage, new file system
+
+> **What we do:** You create storage that many pods on many nodes use at the same time.
+>
+> **Why:** A block volume belongs to one node. Shared uploads or reports need a network file system.
+>
+> **How:** A small network for File Storage, firewall rules, a StorageClass, a PVC and two pods.
+>
+> **You are done when:** The file contains lines from both pods.
 
 FSS uses a **mount target**, which is an NFS endpoint in your subnet.
 
@@ -553,6 +687,16 @@ oci network security-list get --security-list-id "$SL_WRK" | jq '.data["egress-s
   [{destination: "10.0.5.0/24", "destination-type": "CIDR_BLOCK", protocol: "all", "is-stateless": false}]' > wrk-out.json
 oci network security-list update --security-list-id "$SL_WRK" --egress-security-rules file://wrk-out.json --force
 ```
+
+**What each line does**
+
+- `source ~/oke-course/env.sh; cd ~/oke-course`: loads your settings.
+- `r() { ... }`: a helper that prints one firewall rule, like in Lab 4B.
+- `IN=...`, `OUT=...`: the ports that NFS needs: 111 and 2048 to 2050, and 2051 for encryption. Only the worker subnet may use them.
+- `FSS_SL=$(oci network security-list create ...)`, `FSS_SUBNET=$(oci network subnet create ...)`: makes the firewall list and the private subnet, and stores the OCIDs.
+- `echo "export FSS_SUBNET=..." >> env.sh`: saves it. Module 14 needs it.
+- `SL_WRK=$(...)`, `oci network security-list get ... | jq ... > wrk-out.json`: reads the outgoing rules of the workers and adds one: "to the new subnet".
+- `oci network security-list update ...`: writes the whole list back.
 
 Nodes mount File Storage for the pods, so the rules use the **worker** subnet. Virtual nodes mount it from the pod subnet.
 
@@ -606,6 +750,15 @@ kubectl -n storage get pvc shared
 kubectl -n storage exec deploy/shared-writers -- sh -c 'sort /shared/log.txt | uniq -c'    # both pods write
 ```
 
+**What each line does**
+
+- `AD_SHORT=$(kubectl get nodes -o jsonpath='...')`: the domain of the first node. The dots in the label name need a `\`.
+- `cat > fss.yaml <<YAML`: three objects: the class (how to create the file system), the claim (`ReadWriteMany`, so many nodes), and a Deployment with two writers.
+- `\$(hostname)`: the backslash stops your shell from filling it in. The *container* must do it, so each pod writes its own name.
+- `kubectl apply -f fss.yaml`, `kubectl ... rollout status ... --timeout=10m`: creates it all and waits.
+- `kubectl -n storage get pvc shared`: must be `Bound`.
+- `kubectl ... exec ... 'sort /shared/log.txt | uniq -c'`: counts the lines of each pod. Two names prove that both use the same file.
+
 Each storage class with `mountTargetSubnetOcid` creates a new mount target per file system. Mount targets have limits. For many PVCs, create one mount target and use `mountTargetOcid`.
 
 ### Storage class parameters
@@ -624,6 +777,14 @@ Each storage class with `mountTargetSubnetOcid` creates a new mount target per f
 **Permission denied inside the pod?** A new file system belongs to root. If your container runs as another user, set `fsGroup` in the pod's `securityContext`. For a big file system also set `fsGroupChangePolicy: OnRootMismatch`, or Kubernetes changes the owner of every file at each start.
 
 ## 9.7 Lab 9F: File Storage, existing file system
+
+> **What we do:** You connect a file system that already exists.
+>
+> **Why:** Often the data is older than the cluster.
+>
+> **How:** You describe it yourself with a PersistentVolume, and a claim points to it by name.
+>
+> **You are done when:** The claim `fss-existing` is `Bound`.
 
 Create the file system and export in the Console, then describe it with a static PV:
 
@@ -651,11 +812,25 @@ spec:
     requests: {storage: 50Gi}
 ```
 
+**The important lines**
+
+- `volumeHandle: "<FILE_SYSTEM_OCID>:<MOUNT_TARGET_IP>:/<export-path>"`: three parts with a colon between: which file system, at which address, which folder.
+- `storageClassName: ""`: the empty text means "create nothing, use what exists".
+- `volumeName: fss-existing`: the name of the volume for this claim.
+
 The size is required by Kubernetes, but FSS does not enforce it.
 
 **When to choose static:** the file system existed before the cluster, several clusters share it, or its life must not depend on a Kubernetes object. Mount options such as `mountOptions: [nosuid]` can be added to the PV.
 
 ## 9.8 Lab 9G: Lustre (reading)
+
+> **What we do:** You read how the fastest file system is connected. No need to create it.
+>
+> **Why:** It is expensive and large. But you should know that it exists, and for what.
+>
+> **How:** Read the example and the table.
+>
+> **You are done when:** You can say when Lustre is the right choice.
 
 OCI File Storage with Lustre gives very high throughput for AI and HPC. Dynamic provisioning needs Kubernetes 1.32 or later, and nodes need the Lustre client. The minimum size is large, so check the price first and follow the [guide](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengcreatingpersistentvolumeclaim_Provisioning_PVCs_on_Lustre.htm) if you need it.
 
@@ -671,6 +846,11 @@ parameters:
   performanceTier: MBPS_PER_TB_250
   setupLnet: "true"
 ```
+
+**The important lines**
+
+- `availabilityDomain`, `subnetId`: where the file system is created.
+- `performanceTier: MBPS_PER_TB_250`: speed for each TB of size. More speed costs more.
 
 | Point | Detail |
 |---|---|
@@ -751,6 +931,12 @@ kubectl delete sc fss-dyn oci-bv-fast-xfs oci-uhp --ignore-not-found
 # Delete the node pool pool-uhp if you created it
 kubectl get pv
 ```
+
+**What each line does**
+
+- `kubectl delete namespace storage`: deletes pods and claims. Disks of the class with `Delete` go too.
+- `kubectl delete sc ... --ignore-not-found`: removes your classes. No error if you skipped a lab.
+- `kubectl get pv`: what is left over. A volume with the status `Released` still costs money.
 
 ## References
 

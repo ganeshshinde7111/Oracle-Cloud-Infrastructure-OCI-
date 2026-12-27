@@ -16,6 +16,14 @@ After this module you can:
 
 ## Prepare the environment
 
+> **What we do:** You solve small tasks against the clock on a local cluster.
+>
+> **Why:** Interviews and the CKA and CKAD exams test exactly this: do it, and do it now.
+>
+> **How:** Read the task, start a timer, solve it, and check your result. Then compare with the solution and its explanation.
+>
+> **You are done when:** You solve Level 1 without looking anything up, and check each result yourself.
+
 Use the local cluster from [Module 3](03-kubernetes-basics.md). If you deleted it, create it again with Lab 3A.
 
 ```bash
@@ -26,6 +34,14 @@ printf 'set expandtab tabstop=2 shiftwidth=2\n' >> ~/.vimrc
 kubectl create namespace tasks
 kubectl config set-context --current --namespace=tasks
 ```
+
+**What each line does**
+
+- `alias k=kubectl`: one letter in place of seven. In a timed exam this matters.
+- `export do="--dry-run=client -o yaml"`: now `k create deployment x --image=y $do` prints YAML and creates nothing.
+- `source <(kubectl completion bash); complete ... k`: the Tab key completes names, also for the short name `k`.
+- `printf '...' >> ~/.vimrc`: the editor `vim` makes two spaces for each Tab. YAML does not accept real tabs.
+- `kubectl create namespace tasks`, `kubectl config set-context --current --namespace=tasks`: a clean place for all tasks.
 
 **Three rules**
 
@@ -135,6 +151,18 @@ kubectl logs cfg-test
 kubectl get pods -A --sort-by=.metadata.creationTimestamp -o custom-columns=NAME:.metadata.name --no-headers > /tmp/pods.txt
 ```
 
+**What each line does**
+
+- `kubectl run cache --image=... --labels=tier=backend`: task 1: one pod with a label, without a file.
+- `kubectl create deployment web ... --replicas=3 --port=80`, `kubectl expose deployment web --name=web-svc ...`: task 2: three pods, and a Service that translates port 8080 to 80.
+- `kubectl run t --rm -it ... wget -qO- web-svc:8080 | head -4`: the proof, from inside the cluster.
+- `kubectl set image ...`, `kubectl rollout status ...`, `kubectl rollout undo ...`: task 3: update, wait, go back.
+- `kubectl get deployment web -o jsonpath='...image}{"\n"}'`: shows only the image. `{"\n"}` adds a line end.
+- `kubectl create configmap ...`, `kubectl create secret generic ...`: task 4: the setting and the password.
+- `kubectl run cfg-test ... --dry-run=client -o yaml ... > cfg.yaml`: makes the YAML, which you then complete with `envFrom`.
+- `kubectl apply -f cfg.yaml`, `kubectl wait ...`, `kubectl logs cfg-test`: starts it, waits for the end, shows both values.
+- `kubectl get pods -A --sort-by=... -o custom-columns=... > /tmp/pods.txt`: task 5: all pod names, the oldest first, saved in a file.
+
 </details>
 
 <details>
@@ -157,6 +185,17 @@ kubectl patch cronjob tick -p '{"spec":{"concurrencyPolicy":"Forbid","successful
 kubectl create job tick-now --from=cronjob/tick
 kubectl wait --for=condition=complete job/tick-now --timeout=60s && kubectl logs job/tick-now
 ```
+
+**What each line does**
+
+- `kubectl set resources deployment web ...`: task 6: sets requests and limits.
+- `kubectl patch deployment web --type=json -p '[{"op":"add",...}]'`: adds the readiness check. The path is like a folder path through the YAML, and `0` is the first container.
+- `kubectl rollout status deployment/web`: waits until the new pods are ready.
+- `kubectl create serviceaccount ...`, `kubectl create role ...`, `kubectl create rolebinding ...`: task 7: who, what, and both together.
+- `kubectl auth can-i ... --as=system:serviceaccount:tasks:viewer`: the test: `list` gives yes, `delete` gives no.
+- `kubectl create cronjob tick ... '--schedule=...'`, `kubectl patch cronjob tick ...`: task 8: the timetable, and two settings that the create command does not know.
+- `kubectl create job tick-now --from=cronjob/tick`: starts it now, without waiting for the time.
+- `kubectl wait --for=condition=complete ...`, `kubectl logs job/tick-now`: waits and shows the result.
 
 ```yaml
 # task9.yaml
@@ -188,6 +227,12 @@ spec:
         claimName: data
 ```
 
+**The important lines**
+
+- `kind: PersistentVolumeClaim`: the order for 1 GB. The local cluster makes a folder for it.
+- `echo hello >> /data/note.txt`: `>>` adds a line at each start. So the number of lines shows the number of starts.
+- `volumeMounts`, `volumes`: connect the order to the folder `/data`.
+
 ```bash
 # 9: after the second start the file has two lines
 kubectl apply -f task9.yaml && kubectl wait --for=condition=Ready pod/writer --timeout=90s
@@ -198,6 +243,13 @@ NODE=$(kubectl get nodes -o name | grep worker | head -1 | cut -d/ -f2)
 kubectl taint node "$NODE" special=true:NoSchedule
 kubectl label node "$NODE" special=true
 ```
+
+**What each line does**
+
+- `kubectl apply -f task9.yaml && kubectl wait ...`: first start: the pod writes one line.
+- `kubectl delete pod writer && kubectl apply -f task9.yaml`: the pod is new, but the volume is the same.
+- `kubectl wait ... && kubectl exec writer -- cat /data/note.txt`: two lines prove that the first one was kept.
+- `NODE=$(...)`, `kubectl taint node ...`, `kubectl label node ...`: task 10: picks a worker, puts up the sign, and labels it.
 
 ```yaml
 # task10.yaml: the toleration permits, the nodeSelector attracts. You need both
@@ -219,10 +271,20 @@ spec:
       command: ["sleep", "3600"]
 ```
 
+**The important lines**
+
+- `tolerations`: the permit to go to the marked node.
+- `nodeSelector: {special: "true"}`: the wish to go there. `"true"` needs quotes, because labels are always text.
+
 ```bash
 kubectl apply -f task10.yaml && kubectl get pod special -o wide
 kubectl taint node "$NODE" special=true:NoSchedule-      # clean up
 ```
+
+**What each line does**
+
+- `kubectl apply -f task10.yaml && kubectl get pod special -o wide`: the pod must be on the marked node.
+- `kubectl taint node ... special=true:NoSchedule-`: removes the sign, or later tasks have less space.
 
 </details>
 
@@ -252,12 +314,22 @@ spec:
           drop: ["ALL"]
 ```
 
+**The important lines**
+
+- `runAsNonRoot`, `seccompProfile`: rules for the whole pod.
+- `allowPrivilegeEscalation: false`, `capabilities ... drop`: rules for the container. The level `restricted` demands all four.
+
 ```bash
 # 11: the server checks it against the level
 kubectl create namespace strict
 kubectl label namespace strict pod-security.kubernetes.io/enforce=restricted
 kubectl apply -n strict -f task11.yaml
 ```
+
+**What each line does**
+
+- `kubectl create namespace strict`, `kubectl label namespace strict ...`: a namespace that accepts only safe pods.
+- `kubectl apply -n strict -f task11.yaml`: if the server accepts the pod, your settings are complete.
 
 ```yaml
 # task12.yaml: one policy is enough. Selected pods accept only what a policy permits
@@ -279,6 +351,12 @@ spec:
         - protocol: TCP
           port: 80
 ```
+
+**The important lines**
+
+- `podSelector ... app: web`: whom the policy protects.
+- `from ... podSelector ... access: web`: who may come in. Everybody else is refused.
+- `ports ... 80`: and only on this port.
 
 Test it from a pod with and without the label. The port is the one of the **pod**, not of the Service. Whether a policy works depends on the network plugin. Recent versions of kind support network policies. On OKE you need Calico or similar.
 
@@ -321,6 +399,11 @@ spec:
       app: spread
 ```
 
+**The important lines**
+
+- `topologySpreadConstraints`: spreads the pods evenly over the nodes.
+- `kind: PodDisruptionBudget ... minAvailable: 3`: a drain must leave three pods running.
+
 `nodeTaintsPolicy: Honor` ignores nodes with a taint that the pod does not tolerate, such as the control plane.
 
 ```yaml
@@ -350,10 +433,21 @@ spec:
           mountPath: /logs
 ```
 
+**The important lines**
+
+- `initContainers ... restartPolicy: Always`: this makes it a *native sidecar*. It starts first, keeps running, and ends last.
+- `touch ...`, `tail -f ...`: makes the file if it is missing, then prints each new line. So `kubectl logs` can show it.
+- `emptyDir`: a shared folder of both containers. It lives as long as the pod.
+
 ```bash
 kubectl apply -f task14.yaml && kubectl wait --for=condition=Ready pod/with-sidecar --timeout=60s
 kubectl logs with-sidecar -c log-reader --tail=3
 ```
+
+**What each line does**
+
+- `kubectl apply -f task14.yaml && kubectl wait ...`: starts the pod and waits for **both** containers.
+- `kubectl logs with-sidecar -c log-reader --tail=3`: `-c` chooses the container. Its last three lines are what the other container wrote.
 
 **15.** The four mistakes:
 
@@ -372,6 +466,11 @@ You find them one after the other, because each one hides the next.
 kubectl delete namespace tasks strict
 kubectl config set-context --current --namespace=default
 ```
+
+**What each line does**
+
+- `kubectl delete namespace tasks strict`: removes all tasks.
+- `kubectl config set-context --current --namespace=default`: back to the normal namespace.
 
 ## Tasks without a cluster
 

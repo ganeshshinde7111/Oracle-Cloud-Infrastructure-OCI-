@@ -26,6 +26,14 @@ flowchart LR
 | **5. Architect** | 16, 18, 19 | Stage 4 | Design a platform, explain your decisions, and prove your knowledge |
 | **6. Interview and career** | 22 to 33 | Stage 3 or later | Answer questions aloud, solve live tasks, pass exams, and show your work |
 
+**How each lab is built.** You never have to copy a command that you do not understand:
+
+1. The box at the start says **what** we do, **why**, **how**, and **when you are done**.
+2. The commands or the YAML file.
+3. **What each line does** explains the commands in simple words, and for files *the important lines*.
+
+New to commands? Read [How to read any command in this course](00-setup-accounts-and-cost.md#how-to-read-any-command-in-this-course) first. The break/fix exercises in Modules 17 and 25 give the explanation in the answer, because finding it is the exercise.
+
 **The gate between stages:** go on when you score 80% in the skill checks *and* can explain the "Key points to remember" to another person without reading them.
 
 ## Modules

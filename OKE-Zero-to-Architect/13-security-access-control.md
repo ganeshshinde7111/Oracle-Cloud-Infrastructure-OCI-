@@ -139,15 +139,37 @@ flowchart LR
 
 ## 13.3 Lab 13A: Make someone a cluster administrator
 
+> **What we do:** You give a person or a group full rights in the cluster.
+>
+> **Why:** IAM decides who may *use OKE*. Inside the cluster, Kubernetes RBAC decides.
+>
+> **How:** A binding connects a person or a group with a ready role.
+>
+> **You are done when:** `kubectl get clusterrolebinding admins` shows your group.
+
 ```bash
 source ~/oke-course/env.sh
 kubectl create clusterrolebinding admin-for-person --clusterrole=cluster-admin --user=<user-ocid>
 kubectl create clusterrolebinding admins --clusterrole=cluster-admin --group=<iam-group-ocid>
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`: loads your settings.
+- `kubectl create clusterrolebinding admin-for-person ... --user=<user-ocid>`: one person gets the ready role `cluster-admin`, which may do everything.
+- `kubectl create clusterrolebinding admins ... --group=<iam-group-ocid>`: the same for an IAM group. Better, because members change in one place.
+
 Prefer groups. When a person leaves, you change IAM and not every cluster.
 
 ## 13.4 Lab 13B: Role and RoleBinding for a team
+
+> **What we do:** You give a team the rights for its daily work, but only in one namespace.
+>
+> **Why:** The most important security rule is: only what is needed.
+>
+> **How:** A Role lists the rights. A RoleBinding gives them to the group.
+>
+> **You are done when:** The three questions give `yes`, `no`, `no`.
 
 ```yaml
 # rbac-dev.yaml
@@ -170,6 +192,12 @@ subjects:
 roleRef: {kind: Role, name: developer, apiGroup: rbac.authorization.k8s.io}
 ```
 
+**The important lines**
+
+- `apiGroups: ["", apps, batch]`: in which "family" the kinds are. The empty text is the basic family: pods, services, configmaps.
+- `resources`, `verbs`: which things, and what may be done with them.
+- `kind: RoleBinding ... subjects ... roleRef`: who gets it, and which role. A role alone gives nothing to anybody.
+
 Notice what is missing: `secrets`, `pods/exec` and RBAC objects. Test without a second user:
 
 ```bash
@@ -179,6 +207,11 @@ kubectl auth can-i get secrets        -n demo --as=test --as-group=REPLACE_WITH_
 kubectl auth can-i get pods    -n kube-system --as=test --as-group=REPLACE_WITH_GROUP_OCID    # no
 ```
 
+**What each line does**
+
+- `kubectl apply -f rbac-dev.yaml`: creates role and binding.
+- `kubectl auth can-i <verb> <what> --as=test --as-group=...`: asks "may this group do that?" You pretend to be somebody else, without needing their login. Three questions: something allowed, something forbidden, and another namespace.
+
 | Object | Scope |
 |---|---|
 | Role + RoleBinding | One namespace |
@@ -186,6 +219,14 @@ kubectl auth can-i get pods    -n kube-system --as=test --as-group=REPLACE_WITH_
 | ClusterRole + RoleBinding | A shared definition applied to one namespace. Very useful |
 
 ## 13.5 Lab 13C: ClusterRole that lists secrets
+
+> **What we do:** You see what happens when one small right is given for the whole cluster.
+>
+> **Why:** `list secrets` sounds harmless, but it opens all passwords.
+>
+> **How:** You bind the same role once for the cluster and once for one namespace, and compare.
+>
+> **You are done when:** The first answer is `yes`, and the last one is `no`.
 
 This shows how powerful a small rule can be.
 
@@ -200,9 +241,27 @@ kubectl create rolebinding auditor-secrets -n demo --clusterrole=secret-reader -
 kubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:demo:auditor   # no
 ```
 
+**What each line does**
+
+- `kubectl create clusterrole secret-reader ...`: a role that can read secrets. It gives nothing to anybody yet.
+- `kubectl create serviceaccount auditor -n demo`: an identity for a program.
+- `kubectl create clusterrolebinding auditor-secrets ...`: binds it for the **whole** cluster.
+- `kubectl auth can-i list secrets -A --as=system:serviceaccount:demo:auditor`: `yes`: all passwords of all teams are open.
+- `kubectl delete clusterrolebinding auditor-secrets`: takes it back.
+- `kubectl create rolebinding auditor-secrets -n demo --clusterrole=...`: the same role, but bound in one namespace.
+- `kubectl auth can-i list secrets -n kube-system ...`: `no`: the door is closed again.
+
 `list secrets` returns the **contents**. Anyone who may create pods in a namespace can also read its secrets by mounting them. Treat `create pods`, `escalate`, `bind` and `impersonate` as high privileges.
 
 ## 13.6 Lab 13D: Kubeconfig for a pipeline
+
+> **What we do:** You make a separate access file for a pipeline.
+>
+> **Why:** A robot should not use your personal account.
+>
+> **How:** A service account, narrow rights, a token with an end, and a file that contains only this.
+>
+> **You are done when:** The robot sees the pods in `demo`, and is refused for nodes.
 
 The normal kubeconfig needs the OCI CLI. External CI systems can use a Kubernetes service account.
 
@@ -211,11 +270,20 @@ kubectl create serviceaccount deployer -n demo
 kubectl create rolebinding deployer -n demo --clusterrole=edit --serviceaccount=demo:deployer
 ```
 
+**What each line does**
+
+- `kubectl create serviceaccount deployer -n demo`: the identity of the robot.
+- `kubectl create rolebinding deployer ... --clusterrole=edit`: the ready role `edit` may change applications, but no rights, and only in `demo`.
+
 **Preferred: a short-lived token**
 
 ```bash
 TOKEN=$(kubectl create token deployer -n demo --duration=1h)
 ```
+
+**What each line does**
+
+- `TOKEN=$(kubectl create token deployer -n demo --duration=1h)`: a sign-in text that ends by itself after one hour.
 
 **Long-lived token**, the method in Oracle's documentation. Use it only when you have no alternative:
 
@@ -229,6 +297,11 @@ metadata:
   annotations: {kubernetes.io/service-account.name: deployer}
 type: kubernetes.io/service-account-token
 ```
+
+**The important lines**
+
+- `type: kubernetes.io/service-account-token`: Kubernetes fills this Secret with a token that never ends.
+- `annotations: {kubernetes.io/service-account.name: deployer}`: for which service account.
 
 **Build a separate kubeconfig:**
 
@@ -244,6 +317,15 @@ kubectl get pods && ! kubectl get nodes      # nodes are forbidden
 unset KUBECONFIG
 ```
 
+**What each line does**
+
+- `SERVER=$(kubectl config view --minify ...)`: the address of your current cluster.
+- `kubectl config view --minify --raw ... | base64 -d > ca.crt`: its certificate. `--raw` is needed, because `kubectl` hides it otherwise.
+- `export KUBECONFIG=./ci.kubeconfig`: from now on, all `kubectl config` commands write to a **new** file.
+- `kubectl config set-cluster ...`, `kubectl config set-credentials ...`, `kubectl config set-context ...`, `kubectl config use-context ci`: the four parts: where, who, both together, and "use this".
+- `kubectl get pods && ! kubectl get nodes`: the test. `!` turns the result around, so the refusal is the success.
+- `unset KUBECONFIG`: back to your own access. Do not forget it.
+
 > Oracle's example binds `cluster-admin` to the token. That is a permanent master key. Give the narrowest role instead, store the token in a secret manager, and delete the Secret to revoke it.
 
 ### Which identity for which caller
@@ -258,6 +340,14 @@ unset KUBECONFIG
 | Pod that calls OCI | Workload identity | Next lab |
 
 ## 13.7 Lab 13E: Workload identity (enhanced cluster)
+
+> **What we do:** A pod reads from Object Storage without any stored password.
+>
+> **Why:** Each stored key can be stolen. The best key is no key.
+>
+> **How:** The policy names the cluster, the namespace and the service account. The pod proves who it is.
+>
+> **You are done when:** The log shows `hello.txt`. With another service account you get an error.
 
 Pods often need OCI services such as Object Storage. Compare the options:
 
@@ -322,6 +412,13 @@ spec:
         - {name: app, configMap: {name: list-objects}}
 ```
 
+**The important lines**
+
+- `kind: ServiceAccount ... reader`: the identity of the pod. The policy names exactly this.
+- `kind: ConfigMap ... main.py`: the program. `get_oke_workload_identity_resource_principal_signer` is the part that proves the identity.
+- `kind: Job ... serviceAccountName: reader`: runs the program once with this identity.
+- `env`, `volumeMounts`: the name of the bucket, the region, and the program as a file.
+
 ```bash
 oci os bucket create -c "$COMPARTMENT_ID" --name oke-lab-bucket
 echo hello > hello.txt && oci os object put --bucket-name oke-lab-bucket --file hello.txt
@@ -329,6 +426,12 @@ sed -e "s/BUCKET_NAME/oke-lab-bucket/" -e "s/REGION_ID/$REGION/" workload-identi
 kubectl -n demo wait --for=condition=Ready pod -l job-name=list-objects --timeout=120s
 kubectl -n demo logs -f job/list-objects
 ```
+
+**What each line does**
+
+- `oci os bucket create ...`, `echo hello > hello.txt && oci os object put ...`: a bucket with one file, so that there is something to find.
+- `sed -e "s/.../.../" ... | kubectl apply -f -`: puts bucket and region into the file and sends it to the cluster.
+- `kubectl -n demo wait ... -l job-name=list-objects ...`, `kubectl -n demo logs -f job/list-objects`: waits for the pod and follows its output.
 
 Change `serviceAccountName` to `default`, delete the old Job with `kubectl -n demo delete job list-objects` (the pod template of a Job cannot be changed), and run the `sed` line again. It must fail with a 404 authorization error. The OCI SDKs for Python, Go, Java, .NET and Ruby support this. The OCI CLI and Console do not.
 
@@ -378,6 +481,14 @@ The same exchange as an animation.
 
 ## 13.8 Lab 13F: Pod Security Admission
 
+> **What we do:** You let Kubernetes refuse unsafe pods.
+>
+> **Why:** One pod with too many rights can take over a node.
+>
+> **How:** A label on the namespace chooses the level.
+>
+> **You are done when:** The first pod is refused with a list of reasons, and `good` starts.
+
 Pod Security Policies were removed from Kubernetes. Use labels on namespaces instead.
 
 | Level | Allows |
@@ -392,6 +503,13 @@ kubectl label ns demo pod-security.kubernetes.io/enforce=restricted --dry-run=se
 kubectl create ns locked && kubectl label ns locked pod-security.kubernetes.io/enforce=restricted
 kubectl -n locked run bad --image=docker.io/library/nginx:alpine       # rejected
 ```
+
+**What each line does**
+
+- `kubectl label ns demo .../warn=restricted`: only a warning. Good for a start.
+- `kubectl label ns demo .../enforce=restricted --dry-run=server`: a rehearsal: the server says which running pods would break the rule, and changes nothing.
+- `kubectl create ns locked && kubectl label ns locked .../enforce=restricted`: a namespace that really refuses.
+- `kubectl -n locked run bad ...`: refused. Read the message: it lists everything that is missing.
 
 A pod that passes:
 
@@ -419,9 +537,24 @@ spec:
         limits: {memory: 32Mi}
 ```
 
+**The important lines**
+
+- `runAsNonRoot`, `runAsUser: 10001`: not root.
+- `seccompProfile: {type: RuntimeDefault}`: only the usual system calls are allowed.
+- `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `capabilities: {drop: [ALL]}`: no way to more rights, no writing in the image, no special rights of the kernel.
+- `automountServiceAccountToken: false`: this program does not need the Kubernetes API, so it gets no token.
+
 For richer rules, such as "images only from our registry", use the built-in `ValidatingAdmissionPolicy`, [Kyverno](https://kyverno.io/) or OPA Gatekeeper.
 
 ## 13.9 Lab 13G: Network policies
+
+> **What we do:** You build a wall between the pods.
+>
+> **Why:** By default every pod can reach the database, also a hacked one.
+>
+> **How:** First forbid everything, then open each needed way.
+>
+> **You are done when:** A pod with the label `app: web` reaches MySQL, and one without it gets a timeout.
 
 By default every pod can reach every other pod. NetworkPolicy objects change that, but **only if something enforces them**. NPN and flannel alone ignore them silently.
 
@@ -490,6 +623,12 @@ spec:
     - from: [{podSelector: {matchLabels: {app: web}}}]
       ports: [{port: 3306}]
 ```
+
+**The important lines**
+
+- `default-deny ... podSelector: {}`: the empty selector means "all pods in this namespace". No rule is given, so nothing is allowed.
+- `allow-dns`: every pod may ask for names. **Forget this, and nothing works**, because even names of allowed targets are not found.
+- `web-to-mysql`, `mysql-from-web`: the same way needs two permits: out of `web`, and into `mysql`.
 
 You also need a rule that lets users reach `web` on port 80. Write it yourself as an exercise. Prove that enforcement works by trying to connect to MySQL from a pod **without** the label `app: web`. That connection must time out.
 
@@ -574,6 +713,13 @@ kubectl -n demo delete job list-objects --ignore-not-found
 oci os object bulk-delete --bucket-name oke-lab-bucket --force
 oci os bucket delete --bucket-name oke-lab-bucket --force
 ```
+
+**What each line does**
+
+- `kubectl delete ns locked`, `kubectl delete clusterrole secret-reader`, `kubectl delete clusterrolebinding ...`: removes the test namespace and the rights.
+- `kubectl delete namespace shop`: removes the shop with its disk.
+- `kubectl -n demo delete job list-objects ...`: removes the job.
+- `oci os object bulk-delete ...`, `oci os bucket delete ...`: first the files, then the bucket. A bucket must be empty.
 
 ## References
 

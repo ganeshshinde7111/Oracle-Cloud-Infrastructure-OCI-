@@ -62,6 +62,14 @@ In OKE, Oracle runs the control plane. In the exams you must also work *there*. 
 
 ### Static pods and the control plane files
 
+> **What we do:** You look inside the control plane of your local cluster.
+>
+> **Why:** On OKE, Oracle runs this part and you cannot see it. The exams ask for it.
+>
+> **How:** In *kind*, the control plane is a container, so `docker exec` takes you inside.
+>
+> **You are done when:** You can name the four files and say who starts them.
+
 On a cluster made with kubeadm, the control plane runs as **static pods**: the kubelet starts every manifest in a folder, without the API server.
 
 | Path | Content |
@@ -97,7 +105,21 @@ docker exec oke-basics-control-plane crictl ps
 docker exec oke-basics-control-plane journalctl -u kubelet --no-pager -n 5
 ```
 
+**What each line does**
+
+- `docker exec oke-basics-control-plane ls /etc/kubernetes/manifests`: goes into the "machine" of the control plane and lists its files. The kubelet starts each file in this folder by itself, without an API server.
+- `docker exec ... crictl ps`: the running containers there: API server, etcd, scheduler and others.
+- `docker exec ... journalctl -u kubelet --no-pager -n 5`: the last five lines of the kubelet.
+
 ### etcd backup and restore
+
+> **What we do:** You save the memory of the cluster.
+>
+> **Why:** Everything that you ever applied is in etcd. If it is lost, the cluster is lost.
+>
+> **How:** The program `etcdctl` in the etcd pod writes a snapshot.
+>
+> **You are done when:** The file `backup.db` exists and has some megabytes.
 
 ```bash
 ETCD=$(kubectl -n kube-system get pods -l component=etcd -o name | head -1)
@@ -109,6 +131,12 @@ kubectl -n kube-system exec "$ETCD" -- etcdctl \
   snapshot save /var/lib/etcd/backup.db
 docker exec oke-basics-control-plane ls -lh /var/lib/etcd/backup.db
 ```
+
+**What each line does**
+
+- `ETCD=$(kubectl -n kube-system get pods -l component=etcd -o name | head -1)`: finds the etcd pod.
+- `etcdctl ... snapshot save ...`: saves the whole memory of the cluster in one file. The three certificate options are the sign-in: etcd talks to nobody without them.
+- `docker exec ... ls -lh /var/lib/etcd/backup.db`: checks that the file exists and is not empty.
 
 To restore: `etcdutl snapshot restore backup.db --data-dir /var/lib/etcd-new`, then change the data path in the etcd manifest to the new folder. Practise this only on a cluster that you can lose.
 
@@ -131,6 +159,14 @@ For practice use two or three small VMs. Follow [Creating a cluster with kubeadm
 
 ### User certificates
 
+> **What we do:** You make a user for the cluster without OCI.
+>
+> **Why:** You see how Kubernetes itself knows people: by a signed certificate.
+>
+> **How:** You make a key and a request, the administrator approves it, and the user gets the certificate.
+>
+> **You are done when:** The certificate is saved, and `can-i` says `no`, because rights are a separate step.
+
 ```bash
 mkdir -p ~/practice/csr && cd ~/practice/csr
 openssl genrsa -out asha.key 2048
@@ -151,6 +187,17 @@ kubectl get csr asha -o jsonpath='{.status.certificate}' | base64 -d > asha.crt
 kubectl config set-credentials asha --client-certificate=asha.crt --client-key=asha.key
 kubectl auth can-i list pods --as=asha --as-group=developers     # no, until you bind a role
 ```
+
+**What each line does**
+
+- `mkdir -p ~/practice/csr && cd ~/practice/csr`: a folder for this lab.
+- `openssl genrsa -out asha.key 2048`: the private key of the user.
+- `openssl req -new ... -subj "/CN=asha/O=developers"`: the *request* for a certificate. `CN` becomes the user name in Kubernetes, and `O` the group.
+- `cat <<YAML | kubectl apply -f -`: sends the request to the cluster as an object.
+- `kubectl certificate approve asha`: you, the administrator, say yes. The cluster signs it.
+- `kubectl get csr asha ... | base64 -d > asha.crt`: takes out the finished certificate.
+- `kubectl config set-credentials asha ...`: adds the new user to your access file.
+- `kubectl auth can-i list pods --as=asha ...`: `no`: the cluster knows *who* it is, but nobody has given rights yet.
 
 `CN` becomes the user name, and `O` the group. OKE uses OCI IAM instead.
 

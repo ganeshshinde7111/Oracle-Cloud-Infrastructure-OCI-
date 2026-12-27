@@ -56,6 +56,10 @@ users:
         args: ["ce", "cluster", "generate-token", "--cluster-id", "ocid1.cluster.oc1...", "--region", "ap-mumbai-1"]
 ```
 
+**The important lines**
+
+- `command: oci`, `args: ["ce", "cluster", "generate-token", ...]`: before each request, `kubectl` starts this command and gets a fresh token. So the file holds no password, but the OCI CLI must work on this computer.
+
 ```mermaid
 sequenceDiagram
   participant K as kubectl
@@ -159,6 +163,14 @@ flowchart TD
 
 ## 5.2 Lab 5A: Cloud Shell access
 
+> **What we do:** You reach the cluster from the terminal in the browser.
+>
+> **Why:** It is the quickest way: no installation, and you are already signed in.
+>
+> **How:** OCI writes a *kubeconfig*, a small file that tells `kubectl` where the cluster is and how to sign in.
+>
+> **You are done when:** `kubectl get nodes` lists your nodes.
+
 ```bash
 source ~/oke-course/env.sh
 oci ce cluster create-kubeconfig --cluster-id "$CLUSTER_ID" --file $HOME/.kube/config \
@@ -166,9 +178,23 @@ oci ce cluster create-kubeconfig --cluster-id "$CLUSTER_ID" --file $HOME/.kube/c
 kubectl get nodes
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`: loads `CLUSTER_ID` and `REGION`.
+- `oci ce cluster create-kubeconfig ... --token-version 2.0.0`: writes the file. The token version is the only one in use today.
+- `kubectl get nodes`: proves network, sign-in and rights in one step.
+
 You can also copy this command from the Console: open the cluster > Actions > **Access cluster**.
 
 ## 5.3 Lab 5B: Local access
+
+> **What we do:** You reach the same cluster from your own computer.
+>
+> **Why:** This is how you will work each day, often with several clusters.
+>
+> **How:** The same command as before, then protect the file and give the entry a short name.
+>
+> **You are done when:** `kubectl config get-contexts` shows `oke-lab` with a star.
 
 1. Install and configure the OCI CLI ([Module 0](00-setup-accounts-and-cost.md)).
 2. Run the same `create-kubeconfig` command on your computer. A new cluster is *added* to an existing file as another context.
@@ -181,6 +207,13 @@ kubectl config rename-context "$(kubectl config current-context)" oke-lab
 kubectl get nodes
 ```
 
+**What each line does**
+
+- `chmod 600 ~/.kube/config`: only you can read the file.
+- `kubectl config get-contexts`: lists all clusters in the file.
+- `kubectl config rename-context "$(kubectl config current-context)" oke-lab`: gives the long automatic name a short one. `$( )` puts the current name in.
+- `kubectl get nodes`: still works, because only the name changed.
+
 With several OCI CLI profiles, add `--with-auth-context` together with `--profile <name>`, so the generated file remembers the profile.
 
 ### Switching clusters safely
@@ -190,9 +223,22 @@ kubectl config use-context oke-lab
 export KUBECONFIG=~/.kube/config:~/.kube/other-cluster     # merge several files
 ```
 
+**What each line does**
+
+- `kubectl config use-context oke-lab`: switches to this cluster. All later commands go there.
+- `export KUBECONFIG=file1:file2`: `kubectl` reads several files as if they were one, valid for this terminal.
+
 Running a command against the wrong cluster is a classic production accident. Show the current context in your shell prompt.
 
 ## 5.4 Lab 5C: Private endpoint through OCI Bastion
+
+> **What we do:** You reach a cluster that has no public address, through a guarded door.
+>
+> **Why:** A production API endpoint should not be on the internet.
+>
+> **How:** The Bastion service opens an SSH tunnel for a limited time. `kubectl` then talks to your own computer, and the tunnel carries the traffic.
+>
+> **You are done when:** `kubectl` with the file `oke-private` lists the nodes while the tunnel is open, and stops when you close it.
 
 Production clusters should have a private API endpoint. The OCI Bastion service gives time-limited SSH port forwarding without a jump server to maintain.
 
@@ -252,6 +298,15 @@ ssh -i ~/.ssh/id_rsa -N -L 6443:"$API_IP":6443 -p 22 \
   "$SESSION_ID@host.bastion.$REGION.oci.oraclecloud.com"
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`, `MY_IP=...`: loads the IDs and finds your public address again.
+- `oci bastion bastion create ...`: creates the door in the bastion subnet. `--client-cidr-list` lets only your address knock, and `--max-session-ttl 10800` closes each session after 3 hours.
+- `echo "export BASTION_ID=..." >> env.sh`: saves its OCID.
+- `API_IP=$(oci ce cluster get ... | cut -d: -f1)`: reads the private address of the API server and cuts off the port.
+- `oci bastion session create-port-forwarding ...`: asks for one session: this key, to this address, on port 6443.
+- `ssh -i ... -N -L 6443:"$API_IP":6443 ...`: opens the tunnel. `-L` means: what arrives at port 6443 *here* comes out at the API server *there*. `-N` starts no shell. The window looks frozen, and that is correct.
+
 In a second terminal, create a kubeconfig that points at the tunnel:
 
 ```bash
@@ -263,17 +318,37 @@ kubectl --kubeconfig ~/.kube/oke-private config set-cluster "$CL" --server=https
 kubectl --kubeconfig ~/.kube/oke-private get nodes
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`: this is a new terminal, so load the settings again.
+- `oci ce cluster create-kubeconfig ... --file ~/.kube/oke-private ... PRIVATE_ENDPOINT`: a second file, so your normal access stays as it is.
+- `CL=$(kubectl ... config view -o jsonpath='{.clusters[0].name}')`: reads the name of the cluster in this file.
+- `kubectl ... config set-cluster "$CL" --server=https://127.0.0.1:6443`: changes the address to your own computer, because the tunnel starts there.
+- `kubectl --kubeconfig ~/.kube/oke-private get nodes`: goes through the tunnel.
+
 Now that the private path works, you can remove the public IP:
 
 ```bash
 oci ce cluster update-endpoint-config --cluster-id "$CLUSTER_ID" --is-public-ip-enabled false
 ```
 
+**What each line does**
+
+- `oci ce cluster update-endpoint-config ... --is-public-ip-enabled false`: takes the public address away. From now on only the private way works.
+
 > Later labs assume that `kubectl` works. If you turn the public IP off, keep using the tunnel, or turn it on again with `--is-public-ip-enabled true`.
 
 If the session is `ACTIVE` but SSH is refused, wait half a minute. If the bastion command output does not contain the OCID, find it with `oci bastion bastion list -c "$COMPARTMENT_ID" --all`.
 
 ## 5.5 Lab 5D: SSH to worker nodes
+
+> **What we do:** You sign in to a worker node.
+>
+> **Why:** You rarely need it, but when a node does not join, its log is the only witness.
+>
+> **How:** The same tunnel idea, now to port 22 of one node.
+>
+> **You are done when:** You see the prompt of `opc` on the node, and `crictl ps` lists containers.
 
 Managed nodes accept the SSH key given at node pool creation. The user is `opc` on Oracle Linux.
 
@@ -288,6 +363,13 @@ SSH_SESSION=$(oci bastion session create-port-forwarding --bastion-id "$BASTION_
 ssh -i ~/.ssh/id_rsa -N -f -L 2222:"$NODE_IP":22 "$SSH_SESSION@host.bastion.$REGION.oci.oraclecloud.com"
 ssh -i ~/.ssh/id_rsa -p 2222 opc@127.0.0.1
 ```
+
+**What each line does**
+
+- `NODE_IP=$(kubectl get nodes -o jsonpath='...')`: the private address of the first node.
+- `oci bastion session create-port-forwarding ... --target-port 22`: a session to SSH on this node, for one hour.
+- `ssh ... -N -f -L 2222:"$NODE_IP":22 ...`: the tunnel, with `-f` in the background. Port 2222 here is port 22 there.
+- `ssh -i ~/.ssh/id_rsa -p 2222 opc@127.0.0.1`: signs in through the tunnel. It looks local, but you are on the node.
 
 A **managed SSH** session is the alternative. It needs the Bastion plugin enabled in the Oracle Cloud Agent on the node.
 
@@ -308,6 +390,13 @@ sudo journalctl -u crio -n 50
 df -h; free -m
 ```
 
+**What each line does**
+
+- `sudo crictl ps`: lists the containers on this node. `crictl` replaces `docker` here.
+- `sudo journalctl -u kubelet -n 100`: the last 100 lines of the kubelet. Read this first if the node does not join.
+- `sudo journalctl -u crio -n 50`: the same for the program that starts containers. Read this if images do not load.
+- `df -h; free -m`: free disk space and free memory. A full disk is a common reason for `NotReady`.
+
 **Without SSH:** `kubectl debug node/<node-name> -it --image=docker.io/library/busybox:1.37` starts a pod on the node with its filesystem at `/host`.
 
 ## 5.6 Graphical access
@@ -317,6 +406,10 @@ The upstream Kubernetes Dashboard project is archived, and Oracle no longer reco
 ```bash
 brew install --cask headlamp      # macOS. See headlamp.dev for Windows and Linux
 ```
+
+**What each line does**
+
+- `brew install --cask headlamp`: installs the program on a Mac. It uses your kubeconfig, so it can do exactly what you can do.
 
 **The old Dashboard, for the exam.** In the MyLearn course you enable the Dashboard as an add-on, create a service account with a role, create a token with `kubectl create token`, run `kubectl proxy`, and sign in with the token at `localhost:8001`. Three ideas remain useful for every tool:
 
@@ -367,6 +460,10 @@ The MyLearn course still demonstrates the old Dashboard. Learn the idea there, b
 ```bash
 oci bastion bastion delete --bastion-id "$BASTION_ID" --force
 ```
+
+**What each line does**
+
+- `oci bastion bastion delete ...`: deletes the bastion and all its sessions.
 
 ## References
 

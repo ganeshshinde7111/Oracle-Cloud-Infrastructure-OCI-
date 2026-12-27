@@ -87,6 +87,11 @@ oci limits service list -c "$TENANCY_ID" --all --query 'data[].name' | grep -iE 
 oci limits value list -c "$TENANCY_ID" --service-name container-engine --all --output table
 ```
 
+**What each line does**
+
+- `oci limits service list ... | grep -iE '...'`: lists the services that have limits, and keeps the ones for clusters, compute and load balancers.
+- `oci limits value list --service-name container-engine`: shows how many clusters and nodes your account may have. `--all` reads all pages, and `--output table` makes it readable.
+
 **Service limit, quota, budget: three different controls**
 
 | Control | Who sets it | Effect |
@@ -121,11 +126,27 @@ flowchart LR
 
 ## 0.4 Lab 0A: Create the account safely
 
+> **What we do:** You open the account and protect it.
+>
+> **Why:** An account with a payment method and no second factor is a real risk.
+>
+> **How:** You use the web page of Oracle. No commands.
+>
+> **You are done when:** You can sign in with a second factor, and you know your home region.
+
 1. Sign up at [oracle.com/cloud/free](https://www.oracle.com/cloud/free/). Choose the home region carefully.
 2. Turn on multi-factor authentication for your user.
 3. Do not use the administrator user for daily work. You create a separate group in Module 4.
 
 ## 0.5 Lab 0B: Tools
+
+> **What we do:** You install the tools, or use Cloud Shell, where they already exist.
+>
+> **Why:** All labs talk to OCI with the `oci` command and to Kubernetes with `kubectl`.
+>
+> **How:** The CLI signs each request with a key pair. You keep the private key and give the public key to OCI.
+>
+> **You are done when:** `oci iam region list` prints a table and no error.
 
 **Easiest option: Cloud Shell.** Open the Console and choose the Cloud Shell icon. `oci`, `kubectl`, `helm`, `terraform` and `git` are already installed and you are already signed in.
 
@@ -140,9 +161,26 @@ cat ~/.oci/oci_api_key_public.pem   # add this under Profile > API keys in the C
 oci iam region list --output table  # proves that authentication works
 ```
 
+**What each line does**
+
+- `python3 -m venv ~/oci-venv`: makes a separate box for Python programs, so the CLI cannot disturb other software.
+- `~/oci-venv/bin/pip install oci-cli`: installs the OCI CLI into this box.
+- `export PATH=$PATH:~/oci-venv/bin`: tells the shell where to find `oci`. Add this line to `~/.bashrc` to keep it after a restart.
+- `oci setup config`: asks for your user OCID, tenancy OCID and region, and makes a key pair.
+- `cat ~/.oci/oci_api_key_public.pem`: shows the *public* key. Copy it to your profile in the Console. OCI then trusts requests that are signed with the private key.
+- `oci iam region list --output table`: a harmless request. If it works, address, key and rights are all correct.
+
 Install [kubectl](https://kubernetes.io/docs/tasks/tools/), [Helm](https://helm.sh/docs/intro/install/) and `jq`. Keep kubectl within one minor version of the cluster.
 
 ## 0.6 Lab 0C: Compartment, budget and the variables file
+
+> **What we do:** You create a place for the labs (a compartment), a file with your settings, and a cost alarm.
+>
+> **Why:** With one compartment you can find and delete everything later. With one settings file you never copy an OCID by hand.
+>
+> **How:** The OCI CLI creates each thing and gives back its ID. You store the ID in `env.sh`.
+>
+> **You are done when:** `source ~/oke-course/env.sh; echo $COMPARTMENT_ID` prints an OCID, and the budget is visible in the Console.
 
 All later labs read their settings from `~/oke-course/env.sh`.
 
@@ -187,6 +225,17 @@ oke_image() {
 ENV
 ```
 
+**What each line does**
+
+- `mkdir -p ~/oke-course && cd ~/oke-course`: one folder for all lab files.
+- `export TENANCY_ID="${OCI_TENANCY:-...}"`: takes the variable of Cloud Shell. If it is empty (`:-`), it reads the line `tenancy` from your CLI settings.
+- `oci iam compartment create ... --query 'data.id' --raw-output`: creates the compartment, waits until it is `ACTIVE`, and prints only its OCID. `$( )` puts this text into `COMPARTMENT_ID`.
+- `cat > env.sh <<ENV`: writes the file. Here the variables are filled in **now**, because the marker `ENV` has no quotes.
+- `oci os ns get`: asks for the *namespace* of your tenancy. It is a part of every image address.
+- `cat >> env.sh <<'ENV'`: adds more lines. Because of the quotes, nothing is filled in now. The `if` runs later, each time you load the file.
+- `LAB_PROFILE ... if ... else ... fi`: chooses small free machines or normal paid ones for all later labs.
+- `oke_image() { ... }`: a function, which means a command of your own. It asks OCI for all node images and picks the newest one for a version and a processor.
+
 `oke_image` needs `jq`. Images ending in `-878` are skipped because Oracle says not to use them for self-managed nodes. For a cheaper paid lab, set `NODE_COUNT=2`. If E5 is not offered in your region, use `VM.Standard.E4.Flex`.
 
 Edit `env.sh`, set your region, then load it. Do this at the start of every session:
@@ -194,6 +243,10 @@ Edit `env.sh`, set your region, then load it. Do this at the start of every sess
 ```bash
 source ~/oke-course/env.sh
 ```
+
+**What each line does**
+
+- `source ~/oke-course/env.sh`: runs the file in *this* terminal, so its variables and the function `oke_image` exist here. A new terminal knows nothing, so load it each time.
 
 Create a budget with an email alert. Set the amount to what you are willing to spend in a month, in your account's currency. A budget **warns** you. It does not stop spending.
 
@@ -208,7 +261,64 @@ oci budgets budget alert-rule create --budget-id "$BUDGET_ID" \
   --recipients "$ALERT_EMAIL"
 ```
 
+**What each line does**
+
+- `read -rp "Alert email: " ALERT_EMAIL`: asks you a question and stores the answer. So your address is not saved in the history.
+- `oci budgets budget budget create`: creates a budget of 50 for each month. `--targets` says which compartment is watched.
+- `oci budgets budget alert-rule create`: sends an email when 50 percent is *really* used (`ACTUAL`). `FORECAST` would warn when the forecast is too high.
+
 If a new compartment is not visible at once, wait a minute and try again.
+
+### How to read any command in this course
+
+Every command has the same build. Learn it once, and you can read all of them:
+
+```text
+oci   ce        node-pool   update   --node-pool-id "$NODE_POOL_ID"   --size 3
+tool  service   thing       action   option with a value              option with a value
+
+kubectl   -n demo          get      pods    -o wide
+tool      where: which     action   thing   how to show it
+          namespace
+```
+
+**Options that you see again and again with `oci`**
+
+| Option | What it does | Why we use it |
+|---|---|---|
+| `-c`, `--compartment-id` | Says in which compartment | Everything in OCI lives in a compartment |
+| `--query '...'` | Keeps only a part of the answer | The full answer is often hundreds of lines |
+| `--raw-output` | Prints the text without quotes | So that it can go into a variable |
+| `--output table` | Prints a table and not JSON | Easier for people |
+| `--wait-for-state X` | Waits until the work has this state | The next command needs the finished thing |
+| `--force` | Does not ask "are you sure?" | Scripts cannot answer. **Check the ID before you press Enter** |
+| `--from-json file://x.json` | Reads the input from a file | For long settings |
+
+**Options that you see again and again with `kubectl`**
+
+| Option | What it does |
+|---|---|
+| `-n demo` / `-A` | In the namespace `demo` / in all namespaces |
+| `-f file.yaml` | From this file |
+| `-l app=web` | Only objects with this label |
+| `-o wide`, `-o yaml`, `-o jsonpath='...'` | More columns, the whole object, or only one field |
+| `-w` | Watches and prints each change. Ctrl+C stops it |
+| `--dry-run=client -o yaml` | Creates nothing, prints the YAML |
+| `--ignore-not-found` | No error if it is already gone |
+
+**Signs of the shell**
+
+| Sign | Meaning |
+|---|---|
+| `NAME=$(command)` | Runs the command and stores its output in `NAME` |
+| `"$NAME"` | The stored value. The quotes protect spaces |
+| `a && b` | Runs `b` only if `a` worked |
+| `a \| b` | Gives the output of `a` to `b` |
+| `\` at the end of a line | The command goes on in the next line |
+| `# text` | A comment. The shell ignores it |
+| `<something>` | **You** replace this, with the `<` and `>`. For example `<node-name>` |
+
+**Four questions before each command:** What does it change? In which cluster and compartment? What do I expect to see? How do I undo it?
 
 ## 0.7 The clean-up routine
 
@@ -241,6 +351,16 @@ oci nlb network-load-balancer list -c "$COMPARTMENT_ID" --query 'data.items[]."d
 oci bv volume list -c "$COMPARTMENT_ID" --lifecycle-state AVAILABLE --query 'data[]."display-name"'
 oci compute instance list -c "$COMPARTMENT_ID" --lifecycle-state RUNNING --query 'data[]."display-name"'
 ```
+
+**What each line does**
+
+- `source ~/oke-course/env.sh`: loads the IDs for the commands below.
+- `kubectl get svc -A | grep LoadBalancer`: finds each Service that has a paid load balancer, in all namespaces (`-A`).
+- `kubectl delete ingress --all -A`, `kubectl delete svc <name>`: Kubernetes deletes the OCI load balancer together with the object. This works only while the cluster still lives.
+- `kubectl get pvc -A`, `kubectl delete pvc --all -n <namespace>`: the same for disks. **The data is gone after this**.
+- `oci ce node-pool list`, `oci ce node-pool delete`: finds the pools and deletes them, together with their machines. `--force` means "do not ask me".
+- `oci ce cluster delete`: deletes the control plane, and the hourly cluster fee ends.
+- `oci lb ... list`, `oci nlb ... list`, `oci bv volume list`, `oci compute instance list`: four checks for things that are left over. Each empty list is good news.
 
 **Picture: the right order when you clean up**
 

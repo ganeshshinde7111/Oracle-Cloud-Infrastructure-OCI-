@@ -71,6 +71,15 @@ kubectl run net --rm -it --restart=Never --image=docker.io/nicolaka/netshoot -- 
 kubectl debug <pod> -it --image=docker.io/library/busybox:1.37 --target=<container>
 ```
 
+**What each line does**
+
+- `kubectl get pods -A -o wide | grep -v Running`: everything that is not `Running`. `-v` turns the filter around. `Completed` is fine.
+- `kubectl get events -A --sort-by=.lastTimestamp | tail -30`: the newest messages. Often the reason is written there.
+- `kubectl describe pod <pod>; kubectl logs <pod> --previous`: the events of one pod, and what it said before it crashed.
+- `kubectl get endpointslices -l kubernetes.io/service-name=<service>`: does the Service know any pods?
+- `kubectl run net --rm -it ... nicolaka/netshoot -- bash`: a pod full of network tools. Test from inside the cluster.
+- `kubectl debug <pod> -it --image=... --target=<container>`: adds a helper container to a running pod. Useful if its image has no shell.
+
 ## 17.3 Pod problems
 
 | State | Usual causes |
@@ -110,15 +119,36 @@ oci ce work-request-log-entry list -c "$COMPARTMENT_ID" --work-request-id <id>
 oci limits value list -c "$TENANCY_ID" --service-name container-engine --all --output table
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`: loads your settings.
+- `` oci ce work-request list ... --query 'data[?status==`FAILED`]...' ``: only actions that failed.
+- `oci ce work-request-error list ...`: the short reason.
+- `oci ce work-request-log-entry list ...`: the whole story, step by step.
+- `oci limits value list ...`: is a limit of your account the reason?
+
 **Network Path Analyzer** (Networking > Network Command Center) checks routes and rules between two points without sending traffic. **VCN flow logs** show accepted and rejected packets.
 
 ## 17.5 Break/fix labs
+
+> **What we do:** You create broken programs on purpose and repair them, one after the other.
+>
+> **Why:** In an outage you need a habit, and not luck. You can train this habit only on real faults.
+>
+> **How:** For each scenario: save the file, run `kubectl apply -f <file>`, wait half a minute, look with the commands from 17.2, and say the cause aloud. Only then open the answer.
+>
+> **You are done when:** You found the cause of at least seven of the ten without help.
 
 Each scenario is broken on purpose. Apply it, find the cause with commands, fix it, and only then open the answer.
 
 ```bash
 kubectl create namespace broken && kubectl config set-context --current --namespace=broken
 ```
+
+**What each line does**
+
+- `kubectl create namespace broken`: a place for broken things.
+- `kubectl config set-context --current --namespace=broken`: makes it the default. Do not forget to change it back at the end.
 
 ### Scenario 1
 
@@ -327,6 +357,11 @@ Pods cannot reach some on-premises addresses. Traffic to those addresses is hand
 ```bash
 kubectl config set-context --current --namespace=default && kubectl delete namespace broken
 ```
+
+**What each line does**
+
+- `kubectl config set-context --current --namespace=default`: back to the normal namespace.
+- `kubectl delete namespace broken`: removes all scenarios at once.
 
 ## 17.6 Post-incident template
 

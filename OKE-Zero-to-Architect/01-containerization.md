@@ -269,6 +269,14 @@ flowchart LR
 
 ## 1.3 Lab 1A: Docker basic commands
 
+> **What we do:** You start, inspect, stop and delete a container.
+>
+> **Why:** Kubernetes does the same steps for you. When something fails, you need to know them one by one.
+>
+> **How:** You use the ready image `nginx`, a web server.
+>
+> **You are done when:** You saw the HTML of the welcome page, and `docker ps -a` no longer shows `web`.
+
 Use your laptop with Docker or Podman installed, or OCI Cloud Shell. Podman accepts the same commands: replace `docker` with `podman`.
 
 ```bash
@@ -287,6 +295,22 @@ docker ps -a                   # stopped containers are still listed
 docker rm web
 ```
 
+**What each line does**
+
+- `docker version`: shows if the client reaches the server (*daemon*). An error here means that Docker is not running.
+- `docker run hello-world`: downloads a tiny image, starts it, prints a text and ends.
+- `docker run -d --name web -p 8080:80 nginx:alpine`: `-d` runs it in the background, `--name` gives it a name, and `-p 8080:80` connects port 8080 of your computer to port 80 in the container.
+- `docker ps`: the containers that run now.
+- `sleep 2`: waits two seconds, because a program needs a moment to start.
+- `curl -s localhost:8080 | head -5`: opens the page and shows the first five lines. This proves that the port connection works.
+- `docker logs web`: what the program has printed. This is the first place to look when something fails.
+- `docker exec -it web sh`: starts a second program, a shell, inside the running container. `-it` connects your keyboard.
+- `docker inspect web`: all settings: addresses, mounts, start command.
+- `docker stats --no-stream web`: one measurement of CPU and memory.
+- `docker stop web`: asks the program to end, and forces it after 10 seconds.
+- `docker ps -a`: also shows stopped containers. Their files still exist.
+- `docker rm web`: deletes the container. The image stays.
+
 **Check yourself:** after `docker stop web`, why does `docker ps` show nothing while `docker ps -a` still lists `web`?
 
 ### See that containers are temporary
@@ -299,6 +323,14 @@ docker run -d --name t1 nginx:alpine
 docker exec t1 cat /tmp/note.txt || echo "gone: the writable layer was deleted"
 docker rm -f t1
 ```
+
+**What each line does**
+
+- `docker run -d --name t1 nginx:alpine`: starts a container.
+- `docker exec t1 sh -c 'echo hello > /tmp/note.txt'`: writes a file inside it.
+- `docker rm -f t1`: stops and deletes the container in one step, and its files too.
+- `docker run -d --name t1 nginx:alpine`: a new container with the same name, but with a fresh file system.
+- `docker exec t1 cat /tmp/note.txt || echo "gone..."`: tries to read the file. `||` runs the second part only if the first one fails, and it does.
 
 This is why Kubernetes has persistent volumes ([Module 9](09-storage.md)).
 
@@ -317,6 +349,17 @@ sleep 2; docker run --rm --network shop redis:7-alpine redis-cli -h cache get co
 docker run --rm --memory 64m --cpus 0.5 redis:7-alpine cat /sys/fs/cgroup/memory.max    # the memory limit in bytes
 docker rm -f cache; docker network rm shop; docker volume rm redis-data
 ```
+
+**What each line does**
+
+- `docker network create shop`: a private network. Containers in it find each other by name.
+- `docker volume create redis-data`: a storage place that lives longer than any container.
+- `docker run -d --name cache --network shop -v redis-data:/data ...`: starts the database *redis*. `-v` puts the volume at `/data`, and `--appendonly yes` makes redis write to disk.
+- `docker run --rm ... redis-cli -h cache set course oke`: a second container is the client. It finds the server by the name `cache`. `--rm` deletes it at the end.
+- `docker rm -f cache`, `docker run -d --name cache ...`: destroys the server and starts a new one with the *same* volume.
+- `redis-cli -h cache get course`: the value is still there, because it was on the volume and not in the container.
+- `--memory 64m --cpus 0.5 ... cat /sys/fs/cgroup/memory.max`: starts a container with limits, and reads the limit from inside. Kubernetes uses the same mechanism.
+- `docker network rm shop`, `docker volume rm redis-data`: cleans up.
 
 If the memory command says `No such file or directory`, your Linux machine uses the older cgroups v1. Read `/sys/fs/cgroup/memory/memory.limit_in_bytes` instead.
 
@@ -432,6 +475,14 @@ The application itself is a tiny web server. `/` answers with the name of the ma
 
 ## 1.5 Lab 1B: Build the course application
 
+> **What we do:** You write a small web program and pack it into your own image.
+>
+> **Why:** Real work starts with your own image, not with a ready one. Modules 2 and 8 use this image again.
+>
+> **How:** A `Dockerfile` is the recipe. `docker build` follows it line by line.
+>
+> **You are done when:** `curl localhost:8080` answers `Hello from ... version 1.0`, and `id` shows uid 10001.
+
 Later modules reuse this small Python web application.
 
 ```bash
@@ -481,9 +532,33 @@ docker exec demo id        # uid=10001, not root
 docker rm -f demo
 ```
 
+**What each line does**
+
+- `mkdir -p ~/oke-course/app && cd ~/oke-course/app`: the folder for the application. Module 2 needs it again.
+- `cat > app.py <<'PY'`: the program. It reads `APP_VERSION` from the environment, answers `ok` at `/healthz` and a greeting everywhere else, and listens on port 8080.
+- `FROM python:3.13-alpine`: start with a small image that already has Python.
+- `WORKDIR /app`, `COPY app.py .`: go to `/app` in the image and copy the program there.
+- `RUN adduser ...`, `USER 10001`: make a normal user and use it from here on, so that the program does not run as root.
+- `EXPOSE 8080`, `ENTRYPOINT [...]`: `EXPOSE` is only information for people. `ENTRYPOINT` is the program that starts.
+- `printf '...' > .dockerignore`: files that must never go into the image, such as Git data and passwords.
+- `docker build -t oke-demo:1.0 .`: follows the recipe. `-t` gives name and version, and the dot means "the files are here".
+- `docker images oke-demo`, `docker history oke-demo:1.0`: shows the size, and then the layers. Each line of the recipe is one entry.
+- `docker run -d --name demo -p 8080:8080 oke-demo:1.0`: starts your own image.
+- `curl localhost:8080`, `curl localhost:8080/healthz`: tests both answers. Kubernetes will ask the second address again and again.
+- `docker exec demo id`: shows the user inside. It must not be root.
+- `docker rm -f demo`: cleans up. The image stays for Module 2.
+
 `USER 10001` uses a number on purpose. Kubernetes can only verify `runAsNonRoot` when the image user is numeric.
 
 ## 1.6 Lab 1C: Multi-stage builds
+
+> **What we do:** You build a program in one image and move only the result to a second, tiny image.
+>
+> **Why:** Smaller images start faster and give an attacker less to use.
+>
+> **How:** Two `FROM` lines in one Dockerfile. `COPY --from=build` takes the finished file from the first part.
+>
+> **You are done when:** `docker images` shows that `go-demo` is much smaller than `golang`.
 
 A multi-stage build compiles in one image and copies only the result into a small final image. Compilers and source code never reach production.
 
@@ -517,6 +592,17 @@ docker pull golang:1.24-alpine       # the build used this image, but Docker may
 docker images | grep -E 'go-demo|golang'
 ```
 
+**What each line does**
+
+- `cat > main.go <<'GO'`: a tiny web server in the language Go.
+- `FROM golang:1.24-alpine AS build`: the first image has the compiler. It gets the name `build`.
+- `RUN CGO_ENABLED=0 go build -o /out/server main.go`: makes one finished file that needs nothing else from the system.
+- `FROM gcr.io/distroless/static-debian12:nonroot`: the second image starts fresh. It has no shell and no tools, and uses a normal user.
+- `COPY --from=build /out/server /server`: takes only the finished file from the first image. Everything else is thrown away.
+- `docker build -t go-demo:1.0 .`: builds both parts. Only the last one gets the name.
+- `docker pull golang:1.24-alpine`: makes the big image visible, so that you can compare.
+- `docker images | grep -E 'go-demo|golang'`: shows both sizes.
+
 Compare the sizes. The final image also has no shell, so attackers have less to work with.
 
 **Picture: a multi-stage build**
@@ -543,12 +629,25 @@ flowchart LR
 
 ## 1.7 Lab 1D: Multi-architecture images
 
+> **What we do:** You build one image name that works on two kinds of processor.
+>
+> **Why:** OCI has x86 and Arm machines. The wrong kind gives `exec format error`.
+>
+> **How:** `buildx` builds once for each platform and joins the results under one name.
+>
+> **You are done when:** The build ends without an error for both platforms. You see both entries in Module 2, after the push.
+
 OCI offers x86 shapes (AMD, Intel) and Arm shapes (Ampere). The Always Free Ampere allowance is Arm. An x86-only image on an Arm node fails with `exec format error`.
 
 ```bash
 docker buildx create --use --name multi
 docker buildx build --platform linux/amd64,linux/arm64 -t oke-demo:1.0 ~/oke-course/app
 ```
+
+**What each line does**
+
+- `docker buildx create --use --name multi`: makes a builder that can build for other processors, and selects it.
+- `docker buildx build --platform linux/amd64,linux/arm64 ...`: builds twice: `amd64` is Intel and AMD, `arm64` is Ampere. The other processor is simulated, so it takes longer.
 
 A multi-platform result usually has to be pushed to a registry rather than loaded locally. You do that in [Module 2](02-container-registry-ocir.md) by adding `--push`.
 
@@ -579,6 +678,12 @@ docker rm -f web demo t1 2>/dev/null
 docker buildx rm multi
 docker image prune -f
 ```
+
+**What each line does**
+
+- `docker rm -f web demo t1 2>/dev/null`: deletes the lab containers. `2>/dev/null` hides errors for those that no longer exist.
+- `docker buildx rm multi`: deletes the builder.
+- `docker image prune -f`: deletes image layers without a name. Your named images stay.
 
 Keep `~/oke-course/app`. You need it in Module 2.
 

@@ -196,6 +196,14 @@ Watch the last line: what do the users see?
 
 ### Lab 16A: A disaster recovery drill (paid)
 
+> **What we do:** You practise the loss of a whole region.
+>
+> **Why:** A plan that nobody has tested is only a hope.
+>
+> **How:** Copy the data, build the platform in the second region, restore, measure the time.
+>
+> **You are done when:** The application answers from the second region, and you know your real RTO and RPO.
+
 You will rebuild the platform in a second region and bring data back. Use a region that your tenancy is subscribed to.
 
 **1. Copy a volume backup to the second region:**
@@ -209,6 +217,14 @@ DR_BK=$(oci bv backup copy --volume-backup-id "$BK" --destination-region "$DR_RE
 oci bv backup get --volume-backup-id "$DR_BK" --region "$DR_REGION" --query 'data."lifecycle-state"'
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`, `export DR_REGION=...`: your settings, and the name of the second region.
+- `VOL=$(kubectl ... get pvc data ... | xargs ... kubectl get pv ...)`: two steps: from the claim to the volume, and from the volume to the OCID of the disk.
+- `BK=$(oci bv backup create ... --type FULL ...)`: makes a backup and waits for it.
+- `DR_BK=$(oci bv backup copy ... --destination-region ...)`: copies it to the other region.
+- `oci bv backup get ... --region "$DR_REGION"`: asks the *second* region if the copy has arrived. Wait for `AVAILABLE`.
+
 The data claim comes from Lab 9A. Create it again if you deleted it.
 
 **2. Build the second region from the same Terraform code** ([Module 15](15-terraform-cicd-gitops.md)), with its own state:
@@ -219,6 +235,12 @@ terraform workspace new dr
 TF_VAR_region="$DR_REGION" terraform apply
 ```
 
+**What each line does**
+
+- `cd ~/oke-course/tf`: the same code as in Module 15.
+- `terraform workspace new dr`: a second memory for the same code. Without it, Terraform would *move* your first platform.
+- `TF_VAR_region="$DR_REGION" terraform apply`: the variable before the command is valid only for this one command.
+
 **3. Restore.** Create a volume from the copied backup, and describe it with the static PV from [Lab 9A](09-storage.md):
 
 ```bash
@@ -226,6 +248,11 @@ AD2=$(oci iam availability-domain list -c "$TENANCY_ID" --region "$DR_REGION" --
 oci bv volume create -c "$COMPARTMENT_ID" --region "$DR_REGION" --availability-domain "$AD2" \
   --volume-backup-id "$DR_BK" --display-name dr-restored --wait-for-state AVAILABLE --query data.id --raw-output
 ```
+
+**What each line does**
+
+- `AD2=$(oci iam availability-domain list ... --region "$DR_REGION" ...)`: the names of the domains are different in each region.
+- `oci bv volume create ... --volume-backup-id "$DR_BK" ...`: makes a new disk with the content of the backup, and prints its OCID.
 
 **4. Deploy the application** in the new cluster from Git or your manifests, and test it with its load balancer address.
 

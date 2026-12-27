@@ -46,6 +46,14 @@ crictl ps -a; crictl logs <container-id>
 journalctl -u kubelet --since "15 min ago" | grep -iE 'error|fail'
 ```
 
+**What each line does**
+
+- `kubectl debug node/<node> -it --image=...`: starts a pod on this node and shows you the node's disk at `/host`.
+- `chroot /host`: makes this disk your root folder, so you can use the programs of the node.
+- `systemctl status kubelet crio`: do the two most important services run?
+- `crictl ps -a; crictl logs <container-id>`: all containers, also stopped ones, and the output of one.
+- `journalctl -u kubelet --since "15 min ago" | grep -iE 'error|fail'`: only the errors of the last 15 minutes.
+
 This needs high rights, and works only on managed and self-managed nodes. Delete the debug pod afterwards.
 
 ## 32.2 Network in a fixed order
@@ -64,6 +72,11 @@ This needs high rights, and works only on managed and self-managed nodes. Delete
 curl -so /dev/null -w 'dns %{time_namelookup}  tcp %{time_connect}  tls %{time_appconnect}  first byte %{time_starttransfer}  total %{time_total}\n' https://docs.oracle.com
 ```
 
+**What each line does**
+
+- `curl -so /dev/null`: opens the page and throws the content away. You want only the times.
+- `-w 'dns %{time_namelookup} ...'`: prints how many seconds had passed after each step.
+
 The values add up from the start. If *first byte* is much later than *tls*, the application is slow, and not the network.
 
 **In `tcpdump`:** only `SYN` packets without an answer means blocked. `RST` as an answer means that nobody listens.
@@ -74,7 +87,19 @@ All tools are in the image `docker.io/nicolaka/netshoot`. Start it next to a pod
 kubectl debug <pod> -it --image=docker.io/nicolaka/netshoot --target=<container>
 ```
 
+**What each line does**
+
+- `kubectl debug <pod> -it --image=.../netshoot --target=<container>`: a tool container in the same pod. It has the same network address as your program, and `--target` also lets it see the processes.
+
 ## 32.3 Lab 32A: Write a Helm chart
+
+> **What we do:** You write a Helm chart from an empty folder.
+>
+> **Why:** At work you will read and change charts much more often than install them.
+>
+> **How:** Placeholders in the YAML, values in a separate file, and a schema that refuses mistakes.
+>
+> **You are done when:** You can install, change and go back, and `latest` is refused.
 
 In Module 3 you used `helm create`. It makes many files. Here you write a small chart yourself, and understand every line.
 
@@ -137,6 +162,14 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 EOT
 ```
+
+**What each line does**
+
+- `mkdir -p ~/oke-course/helm/shop/templates && cd ...`: Helm expects exactly these names.
+- `cat > shop/Chart.yaml`: the label on the package.
+- `cat > shop/values.yaml`: the settings that a user may change, with good defaults.
+- `cat > shop/values.schema.json`: the rules. Here: at least one replica, and never the tag `latest`.
+- `cat > shop/templates/_helpers.tpl`: a small text that several files use. The `_` means: this makes no object.
 
 ```bash
 cd ~/oke-course/helm
@@ -228,6 +261,13 @@ autoscaling:
 EOT
 ```
 
+**What each line does**
+
+- `cd ~/oke-course/helm`: the folder of the chart.
+- `cat > shop/templates/app.yaml`: ConfigMap, Deployment and Service, with placeholders in `{{ }}`.
+- `cat > shop/templates/hpa.yaml`: the whole file is inside an `if`. It makes an object only when `autoscaling.enabled` is true.
+- `cat > values-prod.yaml`: only what is different in production.
+
 **How to read it**
 
 | Part | Meaning |
@@ -273,6 +313,16 @@ helm rollback shop 1 -n shop
 helm uninstall shop -n shop
 ```
 
+**What each line does**
+
+- `helm lint ./shop`: looks for mistakes.
+- `helm template shop ./shop -f values-prod.yaml | less`: shows the finished YAML. `q` closes it.
+- `helm template shop ./shop --set image.tag=latest`: must fail. This proves that your rule works.
+- `helm upgrade --install shop ./shop -n shop --create-namespace`: installs, or updates if it already exists. Pipelines use this form.
+- `helm upgrade shop ./shop -n shop -f values-prod.yaml`: changes to the production values.
+- `helm history ...`, `helm rollback shop 1 ...`: shows the versions and goes back to the first.
+- `helm uninstall shop -n shop`: removes it.
+
 **Store the chart in OCIR.** Charts can be kept in the same registry as images:
 
 ```bash
@@ -283,7 +333,22 @@ helm registry login "$OCIR_HOST"
 helm push shop-0.1.0.tgz "oci://$OCIR_HOST/$OCIR_NS/charts"
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh && cd ~/oke-course/helm`: loads your settings.
+- `helm package ./shop`: makes one file from the folder.
+- `oci artifacts container repository create ...`: the place for it in the registry.
+- `helm registry login "$OCIR_HOST"`, `helm push ...`: signs in (user `<namespace>/<username>`, password: auth token) and sends the file.
+
 ## 32.4 Lab 32B: Kustomize
+
+> **What we do:** You describe one application for two environments without copying files.
+>
+> **Why:** Copies drift apart. Then test is no longer like production.
+>
+> **How:** A *base* is complete, and each environment lists only its differences.
+>
+> **You are done when:** `kubectl kustomize prod` shows 3 replicas and the newer image.
 
 Kustomize is part of `kubectl`. You have a complete base, and each environment changes only what is different.
 
@@ -319,9 +384,26 @@ kubectl create namespace prod
 kubectl apply -k prod             # apply
 ```
 
+**What each line does**
+
+- `mkdir -p .../base .../prod && cd ...`: one folder for the base, and one for each environment.
+- `kubectl create deployment web ... --dry-run=client -o yaml > base/deployment.yaml`: makes the YAML and creates nothing.
+- `cat > base/kustomization.yaml`: the list of files that belong together.
+- `cat > prod/kustomization.yaml`: the differences: namespace, three replicas, a newer image and resources.
+- `kubectl kustomize prod`: shows the result.
+- `kubectl create namespace prod`, `kubectl apply -k prod`: `-k` means "build it with Kustomize, and then apply it".
+
 Argo CD understands both Helm and Kustomize.
 
 ## 32.5 Lab 32C: Rules with Kyverno
+
+> **What we do:** You write your own rules for what may run.
+>
+> **Why:** Three fixed levels are not enough for a company.
+>
+> **How:** First report (`Audit`), and later refuse (`Deny`).
+>
+> **You are done when:** The bad pod is first reported, and then refused with your message.
 
 Pod Security Admission knows three fixed levels. A **policy engine** checks *your* rules: only our registry, no `latest`, each team must set a label.
 
@@ -332,6 +414,11 @@ helm repo add kyverno https://kyverno.github.io/kyverno/
 helm upgrade --install kyverno kyverno/kyverno -n kyverno --create-namespace --set admissionController.replicas=3
 kubectl -n kyverno get pods
 ```
+
+**What each line does**
+
+- `helm repo add ...`, `helm upgrade --install kyverno ... --set admissionController.replicas=3`: installs Kyverno with three copies. If it is down, the cluster may refuse new pods, so one copy is too few.
+- `kubectl -n kyverno get pods`: all must be `Running`.
 
 ```yaml
 # policy.yaml
@@ -391,6 +478,12 @@ kubectl run bad --image=docker.io/library/nginx:latest --dry-run=client -o yaml 
 kyverno apply policy.yaml --resource good.yaml --resource bad.yaml      # one passes, one fails
 ```
 
+**What each line does**
+
+- `cat > good.yaml`: a pod that follows both rules.
+- `kubectl run bad ... --dry-run=client -o yaml > bad.yaml`: a pod that breaks them: `latest`, and no requests.
+- `kyverno apply policy.yaml --resource ...`: tests both files on your computer.
+
 **Then in the cluster:**
 
 ```bash
@@ -401,11 +494,26 @@ kubectl patch validatingpolicy safe-pods --type=merge -p '{"spec":{"validationAc
 kubectl delete pod bad && kubectl apply -f bad.yaml    # refused, with your message
 ```
 
+**What each line does**
+
+- `kubectl apply -f policy.yaml`, `kubectl apply -f bad.yaml`: the rule is active, but only watches.
+- `kubectl get policyreport -A`: here is the finding. In real life, you now clean up for some weeks.
+- `kubectl patch validatingpolicy ... ["Deny"]`: from now on it refuses.
+- `kubectl delete pod bad && kubectl apply -f bad.yaml`: the second try is refused, with the text that you wrote.
+
 **Clean up:** `kubectl delete validatingpolicy safe-pods`, then `helm uninstall kyverno -n kyverno`.
 
 Without an extra tool, Kubernetes has its own `ValidatingAdmissionPolicy` with the same CEL language. It is enough for simple checks. Kyverno adds reports, changing objects, creating objects and checking signatures. *Gatekeeper* is a well-known alternative with the language Rego.
 
 ## 32.6 Lab 32D: Backup with Velero
+
+> **What we do:** You back up a whole namespace, delete it, and bring it back.
+>
+> **Why:** A backup counts only after a restore that worked.
+>
+> **How:** Velero saves objects and volume data in Object Storage.
+>
+> **You are done when:** After the "accident" all objects are back.
 
 **Velero** stores Kubernetes objects, and if you want also the content of volumes, in Object Storage. Use it against deletion by mistake, for moves between clusters, and as part of disaster recovery.
 
@@ -425,6 +533,13 @@ aws_secret_access_key=$SECRET_KEY
 EOT
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`, `oci os bucket create ... --name velero`: the place for the backups.
+- `read -rp ...`, `read -rsp ...`: asks for the key. `-s` hides the secret part.
+- `umask 077`: files that you make from now on can be read only by you.
+- `cat > velero-credentials <<EOT`: the file in the form that S3 tools expect.
+
 **2. Install.** Get the CLI from the [Velero releases](https://github.com/vmware-tanzu/velero/releases). Look in the [compatibility table](https://github.com/vmware-tanzu/velero-plugin-for-aws) for the plugin version that fits.
 
 ```bash
@@ -438,6 +553,14 @@ velero backup-location get        # must be "Available"
 rm velero-credentials
 ```
 
+**What each line does**
+
+- `export PLUGIN_VERSION=...`: the version from the table.
+- `velero install --provider aws ...`: installs Velero. `aws` is only the *language* (S3). `s3Url` sends it to OCI.
+- `--use-volume-snapshots=false --use-node-agent`: copy files, and do not use cloud snapshots.
+- `velero backup-location get`: `Available` means that Velero can reach the bucket.
+- `rm velero-credentials`: the key is now in the cluster. Do not leave a copy on your disk.
+
 If uploads fail with a checksum error, look at the option `checksumAlgorithm` in the description of the plugin. Some S3-compatible services need it.
 
 **3. Backup, accident, restore.**
@@ -450,11 +573,23 @@ velero restore create --from-backup demo-1 --wait
 kubectl -n demo get all,pvc
 ```
 
+**What each line does**
+
+- `velero backup create demo-1 --include-namespaces demo ... --wait`: saves all objects and volume files of `demo`.
+- `velero backup describe demo-1 --details`: shows what is in it, and if there were errors.
+- `kubectl delete namespace demo`: the accident.
+- `velero restore create --from-backup demo-1 --wait`: brings it back.
+- `kubectl -n demo get all,pvc`: the check.
+
 **4. Every night, kept for 30 days:**
 
 ```bash
 velero schedule create nightly --schedule "0 2 * * *" --include-namespaces demo --ttl 720h
 ```
+
+**What each line does**
+
+- `velero schedule create nightly --schedule "0 2 * * *" ... --ttl 720h`: every night at 2:00. After 720 hours, which is 30 days, each backup is deleted.
 
 **Picture: backup and restore with Velero**
 
@@ -536,6 +671,11 @@ spec:
   mtls:
     mode: STRICT
 ```
+
+**The important lines**
+
+- `mode: STRICT`: only encrypted connections with a certificate are accepted.
+- `name: default ... namespace: demo`: the name `default` makes the rule valid for the whole namespace.
 
 Start with `PERMISSIVE`, which accepts both. When all pods have the proxy, change to `STRICT`. Pods outside the mesh can then no longer call the services.
 

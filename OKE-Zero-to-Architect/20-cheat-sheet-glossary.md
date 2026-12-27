@@ -22,6 +22,13 @@ oci ce work-request list -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID"
 oci ce work-request-error list -c "$COMPARTMENT_ID" --work-request-id <id>
 ```
 
+**What each line does**
+
+- `oci ce cluster-options get`, `oci ce node-pool-options get`, `oci ce addon-option list`: what is possible: versions, images, add-ons.
+- `oci ce cluster list`, `oci ce cluster create-kubeconfig`, `oci ce cluster update`: find a cluster, get access to it, change it.
+- `oci ce node-pool list`, `oci ce node-pool update --size`, `oci ce node-pool delete-node`: find a pool, change the number of nodes, remove one certain node.
+- `oci ce work-request list`, `oci ce work-request-error list`: what failed, and why.
+
 ## kubectl
 
 ```bash
@@ -33,6 +40,14 @@ kubectl cordon|uncordon <node>                      kubectl drain <node> --ignor
 kubectl explain deployment.spec.strategy            kubectl diff -f file.yaml
 kubectl create deploy x --image=y --dry-run=client -o yaml
 ```
+
+**What each line does**
+
+- `kubectl get`, `kubectl describe`, `kubectl logs`, `kubectl exec`: look: a list, all details with events, the output, a command inside.
+- `kubectl rollout`, `kubectl scale`: updates and going back, number of copies.
+- `kubectl top`, `kubectl auth can-i`: current use, and "may I do this?".
+- `kubectl cordon`, `kubectl drain`: close a node, empty a node.
+- `kubectl explain`, `kubectl diff`, `--dry-run=client -o yaml`: manual, "what would change?", and make YAML without creating anything.
 
 ## Ports
 

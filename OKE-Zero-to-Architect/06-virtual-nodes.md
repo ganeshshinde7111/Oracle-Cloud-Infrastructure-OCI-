@@ -185,9 +185,25 @@ Allow group oke-admins to manage vnics in compartment oke-course
 
 ## 6.5 Lab 6A: Quick Create with virtual nodes (Console)
 
+> **What we do:** You create a cluster with virtual nodes in the Console.
+>
+> **Why:** It shows how little you have to decide when Oracle runs the nodes.
+>
+> **How:** The wizard, with the node type *Virtual*.
+>
+> **You are done when:** You saw the network that it creates, and deleted the cluster again.
+
 Kubernetes Clusters > Create cluster > Quick create > Node type **Virtual**. Pick 1 node for a trial account and review the VCN it creates. Delete it afterwards, or skip to Lab 6B.
 
 ## 6.6 Lab 6B: Add a virtual node pool to your cluster (CLI)
+
+> **What we do:** You add one virtual node to your cluster.
+>
+> **Why:** You can then compare both kinds of nodes in the same cluster.
+>
+> **How:** Check the cluster type, choose a place and a pod shape, create the pool.
+>
+> **You are done when:** `kubectl get nodes -L pool` shows a node with `virtual`.
 
 You need an enhanced cluster. With the `standard` profile you already have one, and can skip the first command. A basic cluster can be upgraded. **The upgrade cannot be undone and the hourly fee starts at once.**
 
@@ -206,11 +222,30 @@ oci ce virtual-node-pool create -c "$COMPARTMENT_ID" --cluster-id "$CLUSTER_ID" 
 kubectl get nodes -L pool
 ```
 
+**What each line does**
+
+- `source ~/oke-course/env.sh`: loads your settings.
+- `oci ce cluster update ... --type ENHANCED_CLUSTER`: changes a basic cluster to an enhanced one. Virtual nodes need this. **You cannot go back**.
+- `AD=$(oci iam availability-domain list ... 'data[0].name' ...)`: the name of the first availability domain. It starts with letters that are only for your tenancy, so you must ask for it.
+- `oci ce virtual-node-pool create ... --size 1`: one virtual node.
+- `--placement-configurations`: where it is: domain, fault domain and subnet.
+- `--pod-configuration`: the kind of processor for the pods, and their subnet.
+- `--initial-virtual-node-labels`, `--taints`: the label lets pods find the node, and the taint keeps other pods away, because each pod here costs extra.
+- `kubectl get nodes -L pool`: `-L` shows the label as an extra column.
+
 The taint keeps ordinary pods away. Only pods that tolerate it can use the paid capacity.
 
 For production use three virtual nodes, one per availability domain or fault domain. Lab 6D shows how.
 
 ## 6.7 Lab 6C: Run a workload
+
+> **What we do:** You run a web server and a job on the virtual node.
+>
+> **Why:** Some things you know do not work there, such as `exec`. It is better to learn it here than in production.
+>
+> **How:** The pod asks for the virtual node with a selector and a toleration.
+>
+> **You are done when:** You see the page of nginx, and the refused `exec`.
 
 ```yaml
 # vn-web.yaml
@@ -242,6 +277,13 @@ spec:
             httpGet: {path: /, port: 80}
 ```
 
+**The important lines**
+
+- `nodeSelector: {pool: virtual}`, `tolerations`: the pod wants this node, and may go there. You need both.
+- `requests`, `limits`: on virtual nodes you pay for the size of the pod, so always set it on purpose.
+- `image: docker.io/library/nginx:alpine`: the full name with registry. Short names fail on OKE.
+- `readinessProbe`: the pod gets traffic only when the page answers.
+
 ```bash
 kubectl apply -f vn-web.yaml
 kubectl rollout status deploy/vn-web --timeout=5m
@@ -255,6 +297,17 @@ kubectl proxy --port=8001 & PROXY=$!; sleep 2
 curl -s "http://localhost:8001/api/v1/namespaces/default/pods/$POD:80/proxy/" | head -5
 kill $PROXY
 ```
+
+**What each line does**
+
+- `kubectl apply -f vn-web.yaml`, `kubectl rollout status ...`: creates it and waits. The first start takes longer, because the capacity is prepared for this pod.
+- `kubectl get pod -l app=vn-web -o wide`: the column `NODE` shows the virtual node.
+- `kubectl logs deploy/vn-web`: logs work as usual.
+- `kubectl exec deploy/vn-web -- date`: fails on purpose. You see a limit of virtual nodes.
+- `POD=$(kubectl get pod ... -o jsonpath='...')`: the exact name of the pod.
+- `kubectl proxy --port=8001 & PROXY=$!`: opens a local door to the API server in the background, and remembers its process number (`$!`).
+- `curl -s "http://localhost:8001/api/v1/..."`: the API server fetches the page from the pod for you.
+- `kill $PROXY`: closes the door.
 
 ### Job that cleans itself up
 
@@ -281,9 +334,23 @@ spec:
             limits: {cpu: 250m, memory: 512Mi}
 ```
 
+**The important lines**
+
+- `ttlSecondsAfterFinished: 60`: Kubernetes deletes the finished job after 60 seconds. On virtual nodes this saves money.
+- `operator: Exists`: the permit is valid for every value of this taint.
+- `requests`, `limits`: a small pod is enough for a small job.
+
 Apply it, then watch `kubectl get jobs,pods -w` until Kubernetes removes it.
 
 ## 6.8 Lab 6D: A highly available, autoscaled service
+
+> **What we do:** You spread a service over three virtual nodes and let it grow by itself.
+>
+> **Why:** This is the normal reason to pay for virtual nodes: peaks without managing machines.
+>
+> **How:** More nodes, a rule to spread, an autoscaler and a load balancer.
+>
+> **You are done when:** Under load the number of pods grows, and the number of nodes stays the same.
 
 This lab needs a Universal Credits limit, or a raised one. A pay-as-you-go account starts with 2 pods per virtual node, so use `minReplicas: 1` and `maxReplicas: 2` there.
 
@@ -295,6 +362,12 @@ oci ce virtual-node-pool update --virtual-node-pool-id "$VNP_ID" --size 3 --forc
 kubectl get nodes -l pool=virtual -L topology.kubernetes.io/zone,oci.oraclecloud.com/fault-domain
 ```
 
+**What each line does**
+
+- `VNP_ID=$(oci ce virtual-node-pool list ...)`: finds the OCID of the pool.
+- `oci ce virtual-node-pool update ... --size 3 --force`: two more virtual nodes.
+- `kubectl get nodes -l pool=virtual -L ...`: checks in which domain each node is.
+
 If the pool from Lab 6B has only one placement, all three nodes are in the same domain. For real availability, delete the pool and create it with one placement for every availability domain:
 
 ```bash
@@ -302,6 +375,11 @@ VPLACE=$(oci iam availability-domain list -c "$TENANCY_ID" | \
   jq -c --arg s "$POD_SUBNET" '[.data[] | {availabilityDomain: .name, subnetId: $s}]')
 echo "$VPLACE"      # use this value for --placement-configurations
 ```
+
+**What each line does**
+
+- `VPLACE=$(oci iam availability-domain list ... | jq ...)`: builds the list of places: one entry for each domain, always the same subnet.
+- `echo "$VPLACE"`: look at it, then copy it to the create command of Lab 6B.
 
 **2. Spread, autoscale and expose the service:**
 
@@ -335,6 +413,13 @@ spec:
   ports: [{port: 80, targetPort: 80}]
 ```
 
+**The important lines**
+
+- `scaleTargetRef`: which Deployment is changed.
+- `minReplicas`, `maxReplicas`: the lower and upper border. The upper one also protects your budget.
+- `averageUtilization: 60`: the goal: on average 60 percent of the *requested* CPU.
+- `type: LoadBalancer`, `annotations`: orders an OCI load balancer with 10 to 100 Mbps.
+
 ```bash
 kubectl patch deploy vn-web --type merge -p '{"spec":{"template":{"spec":{"topologySpreadConstraints":[{"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"ScheduleAnyway","labelSelector":{"matchLabels":{"app":"vn-web"}}}]}}}}'
 kubectl apply -f vn-ha.yaml          # HPA needs Metrics Server, see Module 10
@@ -346,6 +431,17 @@ kubectl get hpa vn-web -w            # Ctrl+C to stop
 kubectl delete pod load
 ```
 
+**What each line does**
+
+- `kubectl patch deploy vn-web --type merge -p '...'`: changes only the given fields. Here: spread the pods over different nodes, if possible.
+- `kubectl apply -f vn-ha.yaml`: creates the autoscaler and the public service.
+- `kubectl get pods -l app=vn-web -o wide`: check: different names in the column `NODE`.
+- `kubectl wait svc/vn-web --for=jsonpath=... --timeout=5m`: waits until OCI has given an address.
+- `VN_IP=$(...); curl -s "http://$VN_IP" | head -4`: stores the address and opens the page from outside.
+- `kubectl run load ... 'while true; do wget ...; done'`: a pod that calls the service again and again, to create load.
+- `kubectl get hpa vn-web -w`: watch how `TARGETS` rises, and `REPLICAS` follows.
+- `kubectl delete pod load`: stops the load. The number of pods goes down after some minutes.
+
 **Observe:** no node is added while the number of pods grows. That is the main difference from the Cluster Autoscaler in Module 10.
 
 ## 6.9 Managing virtual node pools
@@ -354,6 +450,11 @@ kubectl delete pod load
 oci ce virtual-node-pool list -c "$COMPARTMENT_ID" --query 'data[].{name:"display-name",size:size,id:id}' --output table
 oci ce virtual-node-pool update --virtual-node-pool-id <vnp-ocid> --size 2
 ```
+
+**What each line does**
+
+- `oci ce virtual-node-pool list ...`: name, size and OCID of each pool.
+- `oci ce virtual-node-pool update ... --size 2`: changes the number of virtual nodes.
 
 | Property | Can you change it later? |
 |---|---|
@@ -373,6 +474,12 @@ You never upgrade virtual nodes yourself. But if you change a setting of the poo
 oci ce virtual-node-pool update --virtual-node-pool-id <vnp-ocid> --display-name vpool-2 \
   --virtual-node-pool-cycling-details '{"isVirtualNodeCyclingEnabled":true,"maximumSurge":1,"maximumUnavailable":0}'
 ```
+
+**What each line does**
+
+- `--display-name vpool-2`: the change. At least one setting must be different.
+- `--virtual-node-pool-cycling-details '...'`: replace the existing nodes too. `maximumSurge 1` and `maximumUnavailable 0` mean: first add a new one, then remove an old one.
+- `oci ce virtual-node-pool update`: does both in one step.
 
 If your OCI CLI does not know the option, update the CLI.
 
@@ -420,6 +527,11 @@ for F in vn-web.yaml vn-job.yaml vn-ha.yaml; do
 done
 oci ce virtual-node-pool delete --virtual-node-pool-id <vnp-ocid> --force
 ```
+
+**What each line does**
+
+- `for F in ...; do if [ -f "$F" ]; then kubectl delete -f "$F" ...; fi; done`: goes through the files and deletes their objects. Files that you never made are skipped.
+- `oci ce virtual-node-pool delete ... --force`: deletes the pool. Pods that still run there end, too.
 
 ## References
 

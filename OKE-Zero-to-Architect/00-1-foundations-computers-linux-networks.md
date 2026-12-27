@@ -96,6 +96,11 @@ export CITY=Pune
 echo "I live in $CITY"
 ```
 
+**What each line does**
+
+- `export CITY=Pune`: creates a variable called `CITY`. `export` makes it visible to programs that you start from this terminal.
+- `echo "I live in $CITY"`: prints text. The shell puts the value in place of `$CITY` before `echo` starts.
+
 **4. Command substitution.** `$(...)` runs a command and uses its output: `echo "Today is $(date)"`.
 
 **Here-document.** This course often creates files like this. Everything between the two markers goes into the file:
@@ -107,6 +112,11 @@ second line
 EOT
 cat hello.txt
 ```
+
+**What each line does**
+
+- `cat > hello.txt <<'EOT'`: takes all lines up to the word `EOT` and writes them to `hello.txt`. An existing file is replaced.
+- `cat hello.txt`: shows the file, so that you can check it.
 
 ### Users and permissions
 
@@ -120,6 +130,14 @@ Linux has one all-powerful user, **root**, and normal users. Every file has an o
 
 ### Lab F1-A: Your first commands
 
+> **What we do:** You create a folder and a small file, search in it, and start and stop a program.
+>
+> **Why:** Every later lab happens in a terminal. These ten commands are most of what you need.
+>
+> **How:** You type one line, press Enter, read the answer, and only then type the next line.
+>
+> **You are done when:** `fruit.txt` holds two lines, and the `sleep` process no longer appears in the list.
+
 ```bash
 mkdir -p ~/practice && cd ~/practice
 echo "apple" > fruit.txt
@@ -131,6 +149,18 @@ sleep 300 &            # start a process in the background
 ps aux | grep sleep    # find its PID (second column)
 kill %1                # stop it
 ```
+
+**What each line does**
+
+- `mkdir -p ~/practice && cd ~/practice`: makes a folder and goes into it. `-p` means "no error if it already exists". `&&` runs the second command only if the first one worked.
+- `echo "apple" > fruit.txt`: writes one line to a new file.
+- `echo "mango" >> fruit.txt`: adds a second line at the end. Two arrows add, one arrow replaces.
+- `cat fruit.txt`: shows the content.
+- `grep mango fruit.txt`: shows only the lines that contain `mango`. Later you search long logs in the same way.
+- `ls -la`: lists the files with details (`-l`) and also hidden ones (`-a`).
+- `sleep 300 &`: a program that does nothing for 300 seconds. The `&` puts it in the background, so you get your prompt back.
+- `ps aux | grep sleep`: lists all processes and keeps only the lines with `sleep`.
+- `kill %1`: asks background job number 1 to stop. With a process number it is `kill <PID>`.
 
 **Check yourself:** what would happen if you used `>` instead of `>>` in the third line?
 
@@ -301,6 +331,14 @@ When something fails, go along these steps one by one. This is also the method f
 
 ### Lab F1-B: Be a server and a client
 
+> **What we do:** One terminal becomes a web server, and the other becomes the browser.
+>
+> **Why:** Client and server is the pattern behind everything in Kubernetes. You also meet the two most common network errors in a safe place.
+>
+> **How:** Python has a small web server inside. `curl` is a browser without pictures.
+>
+> **You are done when:** You have seen a 200, a 404 and a *connection refused*, and you can say why each one happened.
+
 You need Python 3. Open **two** terminals.
 
 ```bash
@@ -308,12 +346,23 @@ You need Python 3. Open **two** terminals.
 cd ~/practice && python3 -m http.server 8000
 ```
 
+**What each line does**
+
+- `cd ~/practice`: the server shows the files of the folder in which it is started.
+- `python3 -m http.server 8000`: starts the web server that comes with Python. It listens on port 8000 and stays in this terminal.
+
 ```bash
 # Terminal 2: be the client
 curl -i http://localhost:8000/fruit.txt      # status 200 and the file
 curl -i http://localhost:8000/nothing        # status 404
 curl http://localhost:9999                   # connection refused: nobody listens on this port
 ```
+
+**What each line does**
+
+- `curl -i http://localhost:8000/fruit.txt`: asks for the file. `localhost` is your own computer. `-i` also shows the status line and the headers.
+- `curl -i http://localhost:8000/nothing`: the server answers, but has no such file. So the network is fine and the *address* is wrong.
+- `curl http://localhost:9999`: nobody listens on this port, so there is no HTTP answer at all.
 
 Stop the server with Ctrl+C and send the first request again. You now know the two most common network errors:
 
@@ -332,6 +381,12 @@ mkdir -p ~/.ssh && chmod 700 ~/.ssh
 ssh-keygen -t rsa -b 4096 -f ~/.ssh/practice_key -N ""   # creates practice_key and practice_key.pub
 ls -l ~/.ssh/practice_key*
 ```
+
+**What each line does**
+
+- `mkdir -p ~/.ssh`, `chmod 700 ~/.ssh`: makes the folder for keys, and lets only you open it. SSH refuses keys that others can read.
+- `ssh-keygen -t rsa -b 4096 -f ... -N ""`: makes a key pair. `-t` is the kind, `-b` the length, `-f` the file, and `-N ""` means no password on the key. That is fine for practice, but use a password for real keys.
+- `ls -l ~/.ssh/practice_key*`: shows both files. The one with `.pub` is the public half.
 
 The same idea, one secret part and one public part, is used for TLS certificates, API keys and image signatures.
 
@@ -362,6 +417,11 @@ sequenceDiagram
 echo -n "password" | base64            # cGFzc3dvcmQ=
 echo "cGFzc3dvcmQ=" | base64 -d        # password
 ```
+
+**What each line does**
+
+- `echo -n "password" | base64`: changes the form of the text. `-n` leaves out the line end, which would change the result.
+- `base64 -d`: changes it back (`d` for decode). No key was needed, so this is no protection.
 
 ## F1.5 JSON and YAML
 
@@ -396,6 +456,14 @@ ports:                            "ports": [80, 443]
 
 ### Lab F1-C: Read data like a program
 
+> **What we do:** You let a program check and read a small JSON file.
+>
+> **Why:** Kubernetes and OCI commands answer in JSON. You must be able to find one value in it.
+>
+> **How:** Python checks the text first. Then you go down step by step: first `labels`, then `app`.
+>
+> **You are done when:** The last command prints `web 443`.
+
 ```bash
 cat > shop.json <<'EOT'
 {"name": "shop", "replicas": 3, "ports": [80, 443], "labels": {"app": "web"}}
@@ -403,6 +471,12 @@ EOT
 python3 -m json.tool shop.json                     # checks and formats it
 python3 -c 'import json; d = json.load(open("shop.json")); print(d["labels"]["app"], d["ports"][1])'
 ```
+
+**What each line does**
+
+- `cat > shop.json <<'EOT'`: writes the JSON file.
+- `python3 -m json.tool shop.json`: checks the file and prints it with line breaks. With a mistake in the file, it names the line.
+- `python3 -c '...'`: runs a short program. It loads the file and prints two values: `labels` → `app`, and the second port. Lists start to count at 0.
 
 Now write the same data as YAML on paper, and compare it with the example above.
 
