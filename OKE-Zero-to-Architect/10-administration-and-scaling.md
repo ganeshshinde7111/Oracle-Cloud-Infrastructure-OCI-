@@ -25,7 +25,35 @@ source ~/oke-course/env.sh && kubectl config current-context
 
 - `source ~/oke-course/env.sh && kubectl config current-context`: loads the settings and shows which cluster you will change. Read it before each lab of this module.
 
+## Time plan
+
+**Total time.** First round: **3 h 10 min** in 3 sessions · Second round: **+1 h 40 min** · Labs with extra cost: **+1 h 35 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 5 min | First | 1 |
+| 10.1 What you can change later | 10 min | First | 1 |
+| 10.2 Lab 10A: Node pools and nodes | 40 min | First | 1 |
+| 10.3 Capacity types | 15 min | Second |  |
+| Lab 10B: Preemptible pool | 20 min | Extra cost |  |
+| 10.4 Lab 10C: Custom cloud-init | 30 min | Second |  |
+| 10.5 Scaling overview | 10 min | First | 1 |
+| 10.6 Lab 10D: Metrics Server and HPA | 40 min | First | 2 |
+| 10.7 Lab 10E: Vertical Pod Autoscaler | 25 min | Second |  |
+| 10.8 Lab 10F: Cluster Autoscaler add-on (enhanced cluster) | 50 min | First | 2 |
+| 10.9 Lab 10G: Karpenter Provider for OCI (paid, advanced) | 1 h 15 min | Extra cost |  |
+| 10.10 Add-ons | 10 min | Second |  |
+| 10.11 Lab 10H: DNS | 20 min | Second |  |
+| 10.12 Namespaces, quotas and defaults | 5 min | First | 3 |
+| Key points to remember | 5 min | First | 3 |
+| Skill check | 10 min | First | 3 |
+| Clean up | 15 min | First | 3 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 5 min*
 
 **Before this module:** node pool ([Module 4](04-oke-introduction-managed-nodes.md)), requests and limits ([Module 3](03-kubernetes-basics.md)).
 
@@ -65,6 +93,8 @@ A new node needs minutes. For sudden peaks keep some free space, or scale before
 
 ## 10.1 What you can change later
 
+*Time: about 10 min*
+
 | Can change | Cannot change |
 |---|---|
 | Name, tags, public API endpoint, endpoint NSGs | VCN, pod network type, pod and service CIDRs |
@@ -94,6 +124,8 @@ oci ce cluster list -c "$COMPARTMENT_ID" --lifecycle-state ACTIVE --query 'data[
 
 ## 10.2 Lab 10A: Node pools and nodes
 
+> **Time:** about 40 min, and 15 min of it is waiting
+>
 > **What we do:** You add a node, remove it again, and take one node out of service in the right way.
 >
 > **Why:** Machines are repaired and replaced all the time. If you do it wrong, users notice it.
@@ -222,6 +254,8 @@ Make a new pool when nodes must differ: shape, CPU architecture, capacity type, 
 
 ## 10.3 Capacity types
 
+*Time: about 15 min*
+
 | Type | Meaning | Use |
 |---|---|---|
 | On-demand | Default | Most workloads |
@@ -239,6 +273,8 @@ Make a new pool when nodes must differ: shape, CPU architecture, capacity type, 
 
 ### Lab 10B: Preemptible pool (paid)
 
+> **Time:** about 20 min, and 10 min of it is waiting
+>
 > **What we do:** You create a pool with cheap machines that OCI may take back at any time.
 >
 > **Why:** It saves much money for work that can start again.
@@ -319,6 +355,8 @@ You pay for reserved capacity even when it is unused.
 
 ## 10.4 Lab 10C: Custom cloud-init
 
+> **Time:** about 30 min, and 10 min of it is waiting
+>
 > **What we do:** You run your own script when a node starts.
 >
 > **Why:** Some companies need an extra package or setting on each node.
@@ -369,6 +407,8 @@ On managed nodes, larger boot volumes are not used until you grow the file syste
 
 ## 10.5 Scaling overview
 
+*Time: about 10 min*
+
 ```mermaid
 flowchart LR
   L["More load"] --> H["HPA: more pods"]
@@ -413,6 +453,8 @@ See how the two levels work together.
 
 ## 10.6 Lab 10D: Metrics Server and HPA
 
+> **Time:** about 40 min, and 10 min of it is waiting
+>
 > **What we do:** You let Kubernetes choose the number of pods by itself.
 >
 > **Why:** At night you need two copies, and at noon eight. Nobody wants to do this by hand.
@@ -519,6 +561,8 @@ flowchart LR
 
 ## 10.7 Lab 10E: Vertical Pod Autoscaler
 
+> **Time:** about 25 min, and 10 min of it is waiting
+>
 > **What we do:** You ask Kubernetes how much CPU and memory a program really needs.
 >
 > **Why:** Most requests are guesses. Too much costs money, and too little makes programs slow.
@@ -576,6 +620,8 @@ The recommendation has four values: *lower bound*, *target*, *upper bound* and *
 
 ## 10.8 Lab 10F: Cluster Autoscaler add-on (enhanced cluster)
 
+> **Time:** about 50 min, and 15 min of it is waiting
+>
 > **What we do:** You let the cluster order and return machines by itself.
 >
 > **Why:** More pods do not help when all nodes are full.
@@ -692,6 +738,8 @@ flowchart TD
 
 ## 10.9 Lab 10G: Karpenter Provider for OCI (paid, advanced)
 
+> **Time:** about 1 h 15 min, and 15 min of it is waiting
+>
 > **What we do:** You try the newer way: nodes without node pools.
 >
 > **Why:** Karpenter picks the right machine for the waiting pods, and not only one more of the same.
@@ -783,6 +831,8 @@ spec:
 
 ## 10.10 Add-ons
 
+*Time: about 10 min*
+
 | Type | Examples |
 |---|---|
 | Essential | CoreDNS, kube-proxy, the CNI plugin, ObservabilityAgent, NodeProblemDetector |
@@ -819,6 +869,8 @@ Pinning gives control, but the version falls out of support. Put a calendar remi
 
 ## 10.11 Lab 10H: DNS
 
+> **Time:** about 20 min
+>
 > **What we do:** You send questions for a company domain to the company's own DNS server.
 >
 > **Why:** Programs in the cluster often need names that only the company network knows.
@@ -894,6 +946,8 @@ flowchart LR
 
 ## 10.12 Namespaces, quotas and defaults
 
+*Time: about 5 min*
+
 > **What we do:** You limit what one team can use in the cluster.
 >
 > **Why:** One wrong number, such as 100 replicas, could take the space of all others or create ten paid load balancers.
@@ -959,6 +1013,8 @@ A script with an error can create thousands of pods or Secrets and overload the 
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - HPA changes the number of pods, VPA their size, and the node autoscaler the number of machines.
 - Without correct requests, no autoscaler works well.
 - Cordon, drain, then remove. Never just terminate a node.
@@ -968,6 +1024,8 @@ A script with an error can create thousands of pods or Secrets and overload the 
 - Leave pools that an autoscaler manages to the autoscaler.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. You update the image of a node pool. What happens to running nodes?
 2. HPA shows `<unknown>` for CPU. Name two causes.
@@ -991,6 +1049,8 @@ A script with an error can create thousands of pods or Secrets and overload the 
 </details>
 
 ## Clean up
+
+*Time: about 15 min*
 
 Do this before Module 11. The quota would block later labs, and the extra pools cost money.
 

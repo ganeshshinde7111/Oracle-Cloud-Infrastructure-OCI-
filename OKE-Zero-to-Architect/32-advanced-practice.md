@@ -17,7 +17,27 @@ After this module you can:
 - Back up and restore objects with Velero
 - Decide if a service mesh is worth it
 
+## Time plan
+
+**Total time.** First round: **4 h 15 min** in 4 sessions · Second round: **+10 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| 32.1 Linux in the first 60 seconds | 10 min | First | 1 |
+| 32.2 Network in a fixed order | 5 min | First | 1 |
+| 32.3 Lab 32A: Write a Helm chart | 1 h 30 min | First | 2 |
+| 32.4 Lab 32B: Kustomize | 30 min | First | 3 |
+| 32.5 Lab 32C: Rules with Kyverno | 45 min | First | 3 |
+| 32.6 Lab 32D: Backup with Velero | 1 h | First | 4 |
+| 32.7 Service mesh: do you need it? | 10 min | Second |  |
+| Skill check | 10 min | First | 4 |
+| Key points to remember | 5 min | First | 4 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## 32.1 Linux in the first 60 seconds
+
+*Time: about 10 min*
 
 "A server is slow. What do you do?" is a classic question. Go through four resources: CPU, memory, disk, network.
 
@@ -58,6 +78,8 @@ This needs high rights, and works only on managed and self-managed nodes. Delete
 
 ## 32.2 Network in a fixed order
 
+*Time: about 5 min*
+
 | Step | Question | Tool |
 |---|---|---|
 | 1 | Is the name resolved? | `dig +short name`, `getent hosts name` |
@@ -93,6 +115,8 @@ kubectl debug <pod> -it --image=docker.io/nicolaka/netshoot --target=<container>
 
 ## 32.3 Lab 32A: Write a Helm chart
 
+> **Time:** about 1 h 30 min
+>
 > **What we do:** You write a Helm chart from an empty folder.
 >
 > **Why:** At work you will read and change charts much more often than install them.
@@ -342,6 +366,8 @@ helm push shop-0.1.0.tgz "oci://$OCIR_HOST/$OCIR_NS/charts"
 
 ## 32.4 Lab 32B: Kustomize
 
+> **Time:** about 30 min
+>
 > **What we do:** You describe one application for two environments without copying files.
 >
 > **Why:** Copies drift apart. Then test is no longer like production.
@@ -397,6 +423,8 @@ Argo CD understands both Helm and Kustomize.
 
 ## 32.5 Lab 32C: Rules with Kyverno
 
+> **Time:** about 45 min, and 5 min of it is waiting
+>
 > **What we do:** You write your own rules for what may run.
 >
 > **Why:** Three fixed levels are not enough for a company.
@@ -507,6 +535,8 @@ Without an extra tool, Kubernetes has its own `ValidatingAdmissionPolicy` with t
 
 ## 32.6 Lab 32D: Backup with Velero
 
+> **Time:** about 1 h, and 10 min of it is waiting
+>
 > **What we do:** You back up a whole namespace, delete it, and bring it back.
 >
 > **Why:** A backup counts only after a restore that worked.
@@ -644,6 +674,8 @@ flowchart LR
 
 ## 32.7 Service mesh: do you need it?
 
+*Time: about 10 min*
+
 [Module 8](08-deployments-and-load-balancing.md) installs the Istio add-on. Here is the decision.
 
 | Function | Without a mesh | With a mesh |
@@ -703,6 +735,8 @@ Start with `PERMISSIVE`, which accepts both. When all pods have the proxy, chang
 
 ## Skill check
 
+*Time: about 10 min*
+
 1. The load is 20 on a machine with 4 CPUs, but the CPU is 90% idle. What do you suspect?
 2. `tcpdump` shows SYN packets without any answer. What does this mean?
 3. Why does the chart contain `checksum/config`?
@@ -723,6 +757,8 @@ Start with `PERMISSIVE`, which accepts both. When all pods have the proxy, chang
 </details>
 
 ## Key points to remember
+
+*Time: about 5 min*
 
 - Go through CPU, memory, disk and network in order.
 - Name, route, port, TLS, application: from the bottom to the top.

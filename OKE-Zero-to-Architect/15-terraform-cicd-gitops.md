@@ -16,7 +16,26 @@ After this module you can:
 - Create a pipeline that builds, scans and releases an image
 - Run deployments with GitOps, and promote between environments
 
+## Time plan
+
+**Total time.** First round: **3 h 50 min** in 4 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 10 min | First | 1 |
+| 15.1 Why code | 5 min | First | 1 |
+| 15.2 Lab 15A: OKE with Terraform | 1 h 30 min | First | 2 |
+| 15.3 Lab 15B: Pipeline with GitHub Actions | 1 h | First | 3 |
+| 15.4 Lab 15C: GitOps with Argo CD | 45 min | First | 4 |
+| 15.5 Promotion | 5 min | First | 4 |
+| Key points to remember | 5 min | First | 4 |
+| Skill check | 10 min | First | 4 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 10 min*
 
 **Before this module:** you have created a cluster by hand or by CLI ([Module 4](04-oke-introduction-managed-nodes.md)), and know Git and YAML ([Foundation 1](00-1-foundations-computers-linux-networks.md)).
 
@@ -57,6 +76,8 @@ flowchart LR
 
 ## 15.1 Why code
 
+*Time: about 5 min*
+
 Console clicks cannot be reviewed, repeated or recovered. A simple division of work:
 
 | Layer | Tool |
@@ -70,6 +91,8 @@ Do not manage applications from Terraform. A cluster rebuild and an application 
 
 ## 15.2 Lab 15A: OKE with Terraform
 
+> **Time:** about 1 h 30 min, and 30 min of it is waiting
+>
 > **What we do:** You build the whole platform of Lab 4B again, this time from a file.
 >
 > **Why:** A file can be checked, repeated and undone. Nobody remembers 60 clicks.
@@ -479,6 +502,8 @@ For production, evaluate [`oracle-terraform-modules/oke/oci`](https://github.com
 
 ## 15.3 Lab 15B: Pipeline with GitHub Actions
 
+> **Time:** about 1 h, and 10 min of it is waiting
+>
 > **What we do:** Each change in the code builds, checks and publishes a new image.
 >
 > **Why:** People forget steps. A pipeline does not.
@@ -542,6 +567,8 @@ The pipeline never touches the cluster. It only changes Git. In production, pin 
 
 ## 15.4 Lab 15C: GitOps with Argo CD
 
+> **Time:** about 45 min, and 5 min of it is waiting
+>
 > **What we do:** The cluster takes its state from Git by itself.
 >
 > **Why:** You always know what runs and who changed it, and the pipeline needs no access to the cluster.
@@ -644,6 +671,8 @@ One change, from the commit to the running pods.
 
 ## 15.5 Promotion
 
+*Time: about 5 min*
+
 ```mermaid
 flowchart LR
   C["Commit"] --> B["Build, test, scan, sign"] --> R["OCIR"]
@@ -656,6 +685,8 @@ Build the image **once**, and promote the same digest through every environment.
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - What is not in code cannot be repeated.
 - Always read the plan before `apply`.
 - Protect the Terraform state.
@@ -664,6 +695,8 @@ Build the image **once**, and promote the same digest through every environment.
 - To go back, revert the commit.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Why store Terraform state remotely?
 2. In GitOps, which system needs cluster credentials: the CI pipeline or the cluster itself?

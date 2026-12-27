@@ -16,7 +16,31 @@ After this module you can:
 - Create a virtual node pool with the right policies and network
 - Size pods correctly and work around the missing features
 
+## Time plan
+
+**Total time.** First round: **2 h 20 min** in 2 sessions · Second round: **+20 min** · Labs with extra cost: **+25 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 5 min | First | 1 |
+| 6.1 What a virtual node is | 10 min | First | 1 |
+| 6.2 What does not work on virtual nodes | 5 min | First | 1 |
+| 6.3 Pod sizing | 10 min | Second |  |
+| 6.4 Prerequisites | 5 min | First | 1 |
+| 6.5 Lab 6A: Quick Create with virtual nodes (Console) | 25 min | Extra cost |  |
+| 6.6 Lab 6B: Add a virtual node pool to your cluster (CLI) | 30 min | First | 1 |
+| 6.7 Lab 6C: Run a workload | 30 min | First | 1 |
+| 6.8 Lab 6D: A highly available, autoscaled service | 35 min | First | 2 |
+| 6.9 Managing virtual node pools | 10 min | Second |  |
+| Key points to remember | 5 min | First | 2 |
+| Skill check | 10 min | First | 2 |
+| Clean up | 5 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 5 min*
 
 **Before this module:** node, pod and *requests* ([Module 3](03-kubernetes-basics.md)), and a cluster ([Module 4](04-oke-introduction-managed-nodes.md)).
 
@@ -40,6 +64,8 @@ This is also called **serverless**. There *are* servers, but you do not see them
 **When is it a good choice?** For web services and jobs with changing load, and for teams without time for servers. **When not?** If you need GPU, node agents (DaemonSets), or features listed in 6.2.
 
 ## 6.1 What a virtual node is
+
+*Time: about 10 min*
 
 A virtual node looks like a Kubernetes node, but Oracle runs it. There is no VM for you to patch, scale or log in to. Each pod runs isolated from the others, with its own CPU and memory, and you pay for what the pods reserve.
 
@@ -104,6 +130,8 @@ A common design is a **mixed cluster**: a small managed pool for system services
 
 ## 6.2 What does not work on virtual nodes
 
+*Time: about 5 min*
+
 Check this list before you move a workload:
 
 - DaemonSets, privileged pods, `hostNetwork`, `hostPID`, `hostPath`
@@ -122,6 +150,8 @@ Check this list before you move a workload:
 Because init containers and sidecar injection are missing, many Helm charts need changes. The [comparison page](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengcomparingvirtualwithmanagednodes_topic.htm) has the current list.
 
 ## 6.3 Pod sizing
+
+*Time: about 10 min*
 
 On virtual nodes, resources decide your bill.
 
@@ -169,6 +199,8 @@ flowchart LR
 
 ## 6.4 Prerequisites
 
+*Time: about 5 min*
+
 ### Policies
 
 Tenancy administrators need no extra policy. Many older tutorials add `endorse` statements for Oracle's virtual node service. Oracle's [current policy page](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengvirtualnodes-Required_IAM_Policies.htm) no longer lists them.
@@ -189,6 +221,8 @@ Allow group oke-admins to manage vnics in compartment oke-course
 
 ## 6.5 Lab 6A: Quick Create with virtual nodes (Console)
 
+> **Time:** about 25 min, and 10 min of it is waiting
+>
 > **What we do:** You create a cluster with virtual nodes in the Console.
 >
 > **Why:** It shows how little you have to decide when Oracle runs the nodes.
@@ -201,6 +235,8 @@ Kubernetes Clusters > Create cluster > Quick create > Node type **Virtual**. Pic
 
 ## 6.6 Lab 6B: Add a virtual node pool to your cluster (CLI)
 
+> **Time:** about 30 min, and 10 min of it is waiting
+>
 > **What we do:** You add one virtual node to your cluster.
 >
 > **Why:** You can then compare both kinds of nodes in the same cluster.
@@ -243,6 +279,8 @@ For production use three virtual nodes, one per availability domain or fault dom
 
 ## 6.7 Lab 6C: Run a workload
 
+> **Time:** about 30 min, and 5 min of it is waiting
+>
 > **What we do:** You run a web server and a job on the virtual node.
 >
 > **Why:** Some things you know do not work there, such as `exec`. It is better to learn it here than in production.
@@ -348,6 +386,8 @@ Apply it, then watch `kubectl get jobs,pods -w` until Kubernetes removes it.
 
 ## 6.8 Lab 6D: A highly available, autoscaled service
 
+> **Time:** about 35 min, and 10 min of it is waiting
+>
 > **What we do:** You spread a service over three virtual nodes and let it grow by itself.
 >
 > **Why:** This is the normal reason to pay for virtual nodes: peaks without managing machines.
@@ -450,6 +490,8 @@ kubectl delete pod load
 
 ## 6.9 Managing virtual node pools
 
+*Time: about 10 min*
+
 ```bash
 oci ce virtual-node-pool list -c "$COMPARTMENT_ID" --query 'data[].{name:"display-name",size:size,id:id}' --output table
 oci ce virtual-node-pool update --virtual-node-pool-id <vnp-ocid> --size 2
@@ -498,6 +540,8 @@ If your OCI CLI does not know the option, update the CLI.
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - Virtual nodes need an enhanced cluster and VCN-native networking.
 - You pay for the size you **write** in the manifest, rounded up, and not for the real use. Limits decide, so set limits and requests to the same careful value.
 - No DaemonSets and no login to the machine. Use sidecars for logs.
@@ -505,6 +549,8 @@ If your OCI CLI does not know the option, update the CLI.
 - Several virtual nodes in different domains give high availability.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Which cluster type and pod network do virtual nodes require?
 2. A pod has requests and limits of 2 CPUs on x86. How many OCPUs does it get?
@@ -524,6 +570,8 @@ If your OCI CLI does not know the option, update the CLI.
 </details>
 
 ## Clean up
+
+*Time: about 5 min*
 
 ```bash
 for F in vn-web.yaml vn-job.yaml vn-ha.yaml; do

@@ -16,7 +16,28 @@ After this module you can:
 - Connect from Cloud Shell, from your laptop, and through a bastion to a private endpoint
 - Reach worker nodes by SSH safely
 
+## Time plan
+
+**Total time.** First round: **1 h 55 min** in 2 sessions · Second round: **+30 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 5 min | First | 1 |
+| 5.1 How kubectl authentication works | 15 min | First | 1 |
+| 5.2 Lab 5A: Cloud Shell access | 10 min | First | 1 |
+| 5.3 Lab 5B: Local access | 20 min | First | 1 |
+| 5.4 Lab 5C: Private endpoint through OCI Bastion | 45 min | First | 2 |
+| 5.5 Lab 5D: SSH to worker nodes | 25 min | Second |  |
+| 5.6 Graphical access | 5 min | Second |  |
+| Key points to remember | 5 min | First | 2 |
+| Skill check | 10 min | First | 2 |
+| Clean up | 5 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 5 min*
 
 **Before this module:** a running cluster from [Module 4](04-oke-introduction-managed-nodes.md), and SSH keys from [Foundation 1](00-1-foundations-computers-linux-networks.md).
 
@@ -45,6 +66,8 @@ flowchart LR
 **Why so careful?** Whoever controls the Kubernetes API controls all applications and their secrets. It is the main key of the house.
 
 ## 5.1 How kubectl authentication works
+
+*Time: about 15 min*
 
 A kubeconfig file has three parts: **cluster** (address and CA certificate), **user** (how to get credentials) and **context** (which user on which cluster).
 
@@ -167,6 +190,8 @@ flowchart TD
 
 ## 5.2 Lab 5A: Cloud Shell access
 
+> **Time:** about 10 min
+>
 > **What we do:** You reach the cluster from the terminal in the browser.
 >
 > **Why:** It is the quickest way: no installation, and you are already signed in.
@@ -192,6 +217,8 @@ You can also copy this command from the Console: open the cluster > Actions > **
 
 ## 5.3 Lab 5B: Local access
 
+> **Time:** about 20 min
+>
 > **What we do:** You reach the same cluster from your own computer.
 >
 > **Why:** This is how you will work each day, often with several clusters.
@@ -236,6 +263,8 @@ Running a command against the wrong cluster is a classic production accident. Sh
 
 ## 5.4 Lab 5C: Private endpoint through OCI Bastion
 
+> **Time:** about 45 min, and 5 min of it is waiting
+>
 > **What we do:** You reach a cluster that has no public address, through a guarded door.
 >
 > **Why:** A production API endpoint should not be on the internet.
@@ -346,6 +375,8 @@ If the session is `ACTIVE` but SSH is refused, wait half a minute. If the bastio
 
 ## 5.5 Lab 5D: SSH to worker nodes
 
+> **Time:** about 25 min
+>
 > **What we do:** You sign in to a worker node.
 >
 > **Why:** You rarely need it, but when a node does not join, its log is the only witness.
@@ -405,6 +436,8 @@ df -h; free -m
 
 ## 5.6 Graphical access
 
+*Time: about 5 min*
+
 The upstream Kubernetes Dashboard project is archived, and Oracle no longer recommends that add-on. Use **Headlamp**, which reads your kubeconfig and respects RBAC:
 
 ```bash
@@ -434,6 +467,8 @@ The MyLearn course still demonstrates the old Dashboard. Learn the idea there, b
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - A kubeconfig has a cluster, a user and a context. The context decides where your command goes, so check it first.
 - OKE makes a fresh, short token through the OCI CLI each time.
 - *Unauthorized* (401) means the login failed. *Forbidden* (403) means you are known, but not allowed. A timeout is the network.
@@ -441,6 +476,8 @@ The MyLearn course still demonstrates the old Dashboard. Learn the idea there, b
 - Do not repair nodes by SSH. Replace them.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Why can you not email your kubeconfig to a colleague?
 2. What is the difference between `Unauthorized` and `Forbidden`?
@@ -460,6 +497,8 @@ The MyLearn course still demonstrates the old Dashboard. Learn the idea there, b
 </details>
 
 ## Clean up
+
+*Time: about 5 min*
 
 ```bash
 oci bastion bastion delete --bastion-id "$BASTION_ID" --force

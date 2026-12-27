@@ -15,7 +15,30 @@ After this module you can:
 - Explain eight designs with their trade-offs
 - Mark your own design with a scoring sheet
 
+## Time plan
+
+**Total time.** First round: **2 h** in 2 sessions · Second round: **+4 h 30 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| The six steps | 15 min | First | 1 |
+| Design 1: Online shop | 45 min | First | 1 |
+| Design 2: Bank API | 45 min | First | 2 |
+| Design 3: Platform for 30 teams | 45 min | Second |  |
+| Design 4: AI platform | 45 min | Second |  |
+| Design 5: Data from 100,000 devices | 45 min | Second |  |
+| Design 6: From data centre to OCI | 45 min | Second |  |
+| Design 7: Software for many customers (SaaS) | 45 min | Second |  |
+| Design 8: Two regions, both active | 45 min | Second |  |
+| Scoring sheet | 5 min | First | 2 |
+| Practise it | 5 min | First | 2 |
+| Key points to remember | 5 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## The six steps
+
+*Time: about 15 min*
 
 | Step | What you do | Share of the time |
 |---|---|---|
@@ -53,6 +76,8 @@ The interviewer checks the way, not the third digit. Real values for each pod co
 
 ## Design 1: Online shop
 
+*Time: about 45 min*
+
 **Task.** 1 million visitors a day, sales with ten times more traffic. RTO 1 hour, RPO 5 minutes. Small team.
 
 ```mermaid
@@ -84,6 +109,8 @@ flowchart TB
 - *The payment provider is slow?* Timeout, circuit breaker, order status "waiting for payment", and an idempotency key so that nobody pays twice.
 
 ## Design 2: Bank API
+
+*Time: about 45 min*
 
 **Task.** Private access, full audit, own keys, only signed images, callers in the bank's data centre.
 
@@ -121,6 +148,8 @@ flowchart LR
 
 ## Design 3: Platform for 30 teams
 
+*Time: about 45 min*
+
 **Task.** 30 development teams, 200 services, different experience. Aim: new service in one day.
 
 **Design.** Two production clusters in two regions, one non-production cluster. A namespace for each team and environment, made from a template with RBAC by IAM group, quota, limit range, network policy and Pod Security. Argo CD, a standard Helm chart, one Gateway with an HTTPRoute for each team, shared monitoring with a dashboard for each service. Special pools for GPU and batch.
@@ -156,6 +185,8 @@ flowchart TB
 **Likely question:** *Why not one cluster for each team?* 30 clusters mean 30 upgrades, 30 times basic costs and add-ons. Exception: teams with other compliance rules.
 
 ## Design 4: AI platform
+
+*Time: about 45 min*
 
 **Task.** Train models on GPUs, and offer them as an API. The GPU budget is limited.
 
@@ -194,6 +225,8 @@ flowchart LR
 
 ## Design 5: Data from 100,000 devices
 
+*Time: about 45 min*
+
 **Task.** Each device sends 1 KB every 10 seconds. Alarm within one minute. Keep the data for one year.
 
 **Numbers.** 100,000 ÷ 10 = 10,000 messages per second, about 10 MB per second, about 860 GB a day, about 315 TB a year without compression.
@@ -220,6 +253,8 @@ flowchart LR
 
 ## Design 6: From data centre to OCI
 
+*Time: about 45 min*
+
 **Task.** 80 applications on VMs, three large Oracle databases, 12 months, no long downtime.
 
 **Design.** Landing zone first (compartments, hub-and-spoke network with a DRG, FastConnect, IAM federation). Sort the applications: move as VM, put in containers, replace, or turn off. Databases with Data Guard or Zero Downtime Migration to a managed database service. OKE for the applications that change often. Waves: first two of low risk, then larger groups.
@@ -234,6 +269,8 @@ flowchart LR
 
 ## Design 7: Software for many customers (SaaS)
 
+*Time: about 45 min*
+
 **Task.** 500 customers, mostly small, ten large with special security rules.
 
 **Design.** Small customers share services, and each row carries a customer ID that the database enforces. Large ones get their own namespace, database and node pool, or their own cluster. The same Helm chart for all, values from Git. Limits for each customer at the API gateway. Costs by label.
@@ -247,6 +284,8 @@ flowchart LR
 **Likely question:** *How do you prove that customer A never sees data of B?* Check in the application **and** in the database, automatic tests that try it, and audit logs.
 
 ## Design 8: Two regions, both active
+
+*Time: about 45 min*
 
 **Task.** Users in Europe and Asia, low latency, one region may fail.
 
@@ -284,6 +323,8 @@ flowchart TB
 
 ## Scoring sheet
 
+*Time: about 5 min*
+
 | Area | 1 | 3 | 5 |
 |---|---|---|---|
 | Needs | Starts to draw at once | Asks some questions | Finds the hidden main need |
@@ -298,6 +339,8 @@ flowchart TB
 
 ## Practise it
 
+*Time: about 5 min*
+
 1. Take one task. Close the text. Draw for 45 minutes on paper, and speak aloud.
 2. Compare with the design here. Different is fine, if you have reasons.
 3. Change one need, for example "budget half" or "only one AD". What changes?
@@ -306,6 +349,8 @@ flowchart TB
 More tasks: food delivery, ticket sales with a queue at the start, video platform, hospital records, online exam.
 
 ## Key points to remember
+
+*Time: about 5 min*
 
 - Needs, numbers, picture, depth, failure, summary.
 - State assumptions aloud.

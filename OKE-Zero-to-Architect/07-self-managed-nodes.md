@@ -16,7 +16,26 @@ After this module you can:
 - Join an instance to a cluster and verify it
 - Plan upgrades and removal
 
+## Time plan
+
+**Total time.** First round: **skip this module** · Second round: **+50 min** · Labs with extra cost: **+45 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 5 min | Second |  |
+| 7.1 Why use them | 10 min | Second |  |
+| 7.2 Prerequisites | 5 min | Second |  |
+| 7.3 Lab 7A: Join a node | 45 min | Extra cost |  |
+| 7.4 Upgrade and remove | 10 min | Second |  |
+| 7.5 RDMA cluster networks (reading) | 5 min | Second |  |
+| Key points to remember | 5 min | Second |  |
+| Skill check | 10 min | Second |  |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 5 min*
 
 **Before this module:** [Module 4](04-oke-introduction-managed-nodes.md) and [Module 6](06-virtual-nodes.md).
 
@@ -39,6 +58,8 @@ You build the server yourself and bring it to the cluster. In restaurant words: 
 **RDMA** is a network technology in which one server writes directly into the memory of another, without work for the CPU. Large AI training needs it, because hundreds of GPUs must exchange data all the time.
 
 ## 7.1 Why use them
+
+*Time: about 10 min*
 
 A self-managed node is a normal compute instance (or a member of an instance pool or cluster network) that you create and join to an enhanced cluster. Kubernetes uses it like any node, but OKE does not manage its life cycle.
 
@@ -100,6 +121,8 @@ sequenceDiagram
 
 ## 7.2 Prerequisites
 
+*Time: about 5 min*
+
 - An **enhanced** cluster. VCN-native networking on self-managed nodes needs the CLI or API, not the Console.
 - An **OKE image** whose Kubernetes version is allowed by the version skew policy.
 - The same network access as managed nodes: 6443 and 12250 to the API endpoint, and 10250 from it.
@@ -119,6 +142,8 @@ Allow dynamic-group oke-self-managed to {CLUSTER_JOIN} in compartment oke-course
 
 ## 7.3 Lab 7A: Join a node
 
+> **Time:** about 45 min, and 10 min of it is waiting
+>
 > **What we do:** You start a normal Compute instance and let it join the cluster as a node.
 >
 > **Why:** Some machines, such as RDMA clusters, cannot be made with a node pool.
@@ -209,6 +234,8 @@ kubectl get nodes -l oci.oraclecloud.com/node.info.byon=true
 
 ## 7.4 Upgrade and remove
 
+*Time: about 10 min*
+
 There is no in-place upgrade. Launch a new instance with a newer OKE image, then drain and terminate the old one:
 
 ```bash
@@ -229,6 +256,8 @@ oci compute instance terminate --instance-id <instance-ocid> --force
 
 ## 7.5 RDMA cluster networks (reading)
 
+*Time: about 5 min*
+
 For multi-node GPU training, instances sit in a **cluster network** or **compute cluster** with RDMA. Oracle maintains the [oci-hpc-oke](https://github.com/oracle-quickstart/oci-hpc-oke) quickstart, with images, Terraform and sample manifests. Study it before you design an AI platform. These shapes are expensive and need an approved service limit.
 
 ## Common problems
@@ -242,6 +271,8 @@ For multi-node GPU training, instances sit in a **cluster network** or **compute
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - Use self-managed nodes only when node pools cannot do the work.
 - A dynamic group and a policy give the instance the right to join.
 - cloud-init passes the API address and the CA certificate.
@@ -249,6 +280,8 @@ For multi-node GPU training, instances sit in a **cluster network** or **compute
 - Drain and delete the node in Kubernetes before you terminate the instance.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Which cluster type is needed?
 2. Which IAM permission lets a node join?

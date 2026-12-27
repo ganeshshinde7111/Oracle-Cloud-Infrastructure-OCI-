@@ -6,7 +6,25 @@ Previous: [Module 17: Troubleshooting](17-troubleshooting.md) · [Course home](R
 
 Projects prove skill better than any certificate. Put each one in a public Git repository with a README, a diagram, and a section called *What I would improve*. Remove OCIDs, IP addresses and secrets before you publish.
 
+## Time plan
+
+**Total time.** First round: **8 h 50 min** in 5 sessions · Second round: **+44 h**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Project 1: Shop on OKE (beginner) | 8 h | First | 1 to 4 |
+| Project 2: Production-style platform (intermediate) | 16 h | Second |  |
+| Project 3: Secure bank API (advanced) | 16 h | Second |  |
+| Project 4: Multi-region design (architect) | 8 h | Second |  |
+| Project 5: Upgrade under load (all levels) | 4 h | Second |  |
+| Marking your work | 30 min | First | 5 |
+| Interview questions to practise | 20 min | First | 5 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Project 1: Shop on OKE (beginner)
+
+*Time: about 8 h*
 
 **Goal:** Run the WordPress and MySQL application reliably.
 
@@ -37,6 +55,8 @@ flowchart LR
 4. The weak point is the single database pod. Write in your README what you would do in production.
 
 ## Project 2: Production-style platform (intermediate)
+
+*Time: about 16 h*
 
 **Goal:** Everything from code, with automatic delivery.
 
@@ -73,6 +93,8 @@ flowchart TB
 
 ## Project 3: Secure bank API (advanced)
 
+*Time: about 16 h*
+
 - Private endpoint, reached only through Bastion
 - Customer key for etcd, and for volumes
 - Workload identity and Vault. No secret in Git or in environment variables
@@ -84,6 +106,8 @@ flowchart TB
 **Done when:** another person follows your README and cannot get in without permission.
 
 ## Project 4: Multi-region design (architect)
+
+*Time: about 8 h*
 
 **Scenario:** A ticket sales company. RTO 15 minutes, RPO 1 minute, 10× peaks, personal data that must stay in its country.
 
@@ -99,9 +123,13 @@ Deliver:
 
 ## Project 5: Upgrade under load (all levels)
 
+*Time: about 4 h*
+
 Create a cluster one version behind. Run constant traffic with [k6](https://k6.io/) or a `curl` loop. Upgrade the control plane and the workers. **Target: zero failed requests.** If some fail, find out why. Typical causes are a missing readiness probe, no `preStop` delay, or one replica.
 
 ## Marking your work
+
+*Time: about 30 min*
 
 | Area | 1 point | 3 points | 5 points |
 |---|---|---|---|
@@ -114,6 +142,8 @@ Create a cluster one version behind. Run constant traffic with [k6](https://k6.i
 20 points or more is a portfolio piece worth showing in an interview.
 
 ## Interview questions to practise
+
+*Time: about 20 min*
 
 These ten are a start. [Module 22](22-interview-question-bank.md) has 200 questions with answers, and Modules 23 to 27 train scenarios, design, tasks, mock interviews and your CV.
 

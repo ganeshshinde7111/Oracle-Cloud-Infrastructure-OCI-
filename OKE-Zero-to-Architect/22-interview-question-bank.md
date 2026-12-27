@@ -14,7 +14,25 @@ After this module you can:
 - Give a short answer first, and go deeper when asked
 - Avoid the answers that show missing understanding
 
+## Time plan
+
+**Total time.** First round: **6 h 50 min** in 5 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| How to use this module | 5 min | First | 1 |
+| Part 1: Linux, networks and containers (1 to 35) | 1 h 10 min | First | 1 |
+| Part 2: Kubernetes core (36 to 90) | 1 h 50 min | First | 2 |
+| Part 3: OCI and OKE (91 to 140) | 1 h 40 min | First | 3 |
+| Part 4: Operations, delivery and security (141 to 185) | 1 h 30 min | First | 4 |
+| Part 5: Behaviour and motivation (186 to 200) | 30 min | First | 5 |
+| Key points to remember | 5 min | First | 5 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## How to use this module
+
+*Time: about 5 min*
 
 **Levels:** 🟢 fresher · 🔵 two to five years · 🟠 senior · 🔴 architect. If you apply for a level, you must also know the levels below it.
 
@@ -35,6 +53,8 @@ After this module you can:
 In the answers, **Follow-up** is a likely next question, and **Trap** is a common wrong answer.
 
 ## Part 1: Linux, networks and containers (1 to 35)
+
+*Time: about 1 h 10 min*
 
 **1. 🟢 What is a process?**
 A running program with its own process ID and memory. **Follow-up:** *What is PID 1 in a container?* The program that you started. If it ends, the container ends.
@@ -142,6 +162,8 @@ For software that needs its own kernel or special licensing, for a very simple a
 Servers that are changed in place, so each becomes different. Immutable infrastructure replaces them from an image, which makes every state repeatable. Containers and node cycling follow this idea.
 
 ## Part 2: Kubernetes core (36 to 90)
+
+*Time: about 1 h 50 min*
 
 **36. 🟢 What is Kubernetes, and why do we need it?**
 A platform that runs containers on many machines. You declare the desired state, and it places, repairs, connects, scales and updates.
@@ -310,6 +332,8 @@ Running pods continue, and Services keep working with the last known rules. But 
 
 ## Part 3: OCI and OKE (91 to 140)
 
+*Time: about 1 h 40 min*
+
 **91. 🟢 What is a region, an availability domain and a fault domain?**
 Region: a location. AD: one or more isolated data centres in it. FD: a group of hardware inside an AD, always three.
 
@@ -462,6 +486,8 @@ Group them: move as they are, change, or leave. Start with a stateless one of lo
 
 ## Part 4: Operations, delivery and security (141 to 185)
 
+*Time: about 1 h 30 min*
+
 **141. 🟢 What is CI/CD?**
 Automatic building and testing of each change, and automatic delivery of tested versions.
 
@@ -599,6 +625,8 @@ Listen and map: systems, incidents, cost and people. Repair a few painful things
 
 ## Part 5: Behaviour and motivation (186 to 200)
 
+*Time: about 30 min*
+
 There are no correct answers here. Use **STAR**: *Situation, Task, Action, Result*. [Module 27](27-career-kit.md) helps you prepare your own stories. Never invent one. A project from this course is a real experience, if you say that it was a lab.
 
 **186. Tell me about yourself.** One minute: now, before, next. Finish with why this job fits.
@@ -632,6 +660,8 @@ There are no correct answers here. Use **STAR**: *Situation, Task, Action, Resul
 **200. Do you have questions for us?** Always yes. Good ones: What does a normal week look like? How do you handle on-call? What was the last large incident, and what changed? How will you measure success after six months?
 
 ## Key points to remember
+
+*Time: about 5 min*
 
 - Short answer first, then wait for the follow-up.
 - Say *why* something exists, not only what it is.

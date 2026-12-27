@@ -17,7 +17,32 @@ After this module you can:
 - Set performance level and file system type
 - Share a file system between pods
 
+## Time plan
+
+**Total time.** First round: **1 h 35 min** · Second round: **+1 h 15 min** · Labs with extra cost: **+2 h 35 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 10 min | First | 1 |
+| 9.1 Which storage? | 20 min | First | 1 |
+| 9.2 Lab 9A: Block volume PVC | 30 min | First | 1 |
+| 9.3 Lab 9B: Expand a volume | 15 min | First | 1 |
+| 9.4 Lab 9C: Performance, file system and retention | 25 min | Second |  |
+| Lab 9C, part 2: Ultra High Performance | 1 h 15 min | Extra cost |  |
+| 9.5 Lab 9D: Snapshots, restore and clone | 35 min | Second |  |
+| 9.6 Lab 9E: File Storage, new file system | 1 h | Extra cost |  |
+| 9.7 Lab 9F: File Storage, existing file system | 20 min | Extra cost |  |
+| 9.8 Lab 9G: Lustre (reading) | 10 min | Second |  |
+| 9.9 Choosing storage: an architect's view | 5 min | Second |  |
+| Key points to remember | 5 min | First | 1 |
+| Skill check | 10 min | First | 1 |
+| Clean up | 5 min | First | 1 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 10 min*
 
 **Before this module:** pod, StatefulSet ([Module 3](03-kubernetes-basics.md)), and block, file and object storage ([Foundation 2](00-2-foundations-cloud-and-oci.md)).
 
@@ -63,6 +88,8 @@ flowchart LR
 **Think before you use storage in Kubernetes:** a managed database service is often safer, because backups, patches and failover are included.
 
 ## 9.1 Which storage?
+
+*Time: about 20 min*
 
 | | Block Volume | File Storage (FSS) | Managed Lustre | Object Storage |
 |---|---|---|---|---|
@@ -170,6 +197,8 @@ From the order to the finished disk.
 
 ## 9.2 Lab 9A: Block volume PVC
 
+> **Time:** about 30 min, and 5 min of it is waiting
+>
 > **What we do:** You give a program a real disk, and prove that the data survives when the pod is deleted.
 >
 > **Why:** Everything inside a container is lost at a restart. A database cannot live with that.
@@ -293,6 +322,8 @@ The `nodeAffinity` part tells the scheduler in which availability domain the vol
 
 ## 9.3 Lab 9B: Expand a volume
 
+> **Time:** about 15 min, and 5 min of it is waiting
+>
 > **What we do:** You make a disk bigger while the program runs.
 >
 > **Why:** A full disk is one of the most common faults in production.
@@ -323,6 +354,8 @@ For a StatefulSet, change every claim, for example `data-mysql-0`. The `volumeCl
 
 ## 9.4 Lab 9C: Performance, file system and retention
 
+> **Time:** about 25 min
+>
 > **What we do:** You define your own class of disk and measure how fast a disk is.
 >
 > **Why:** A slow database is often only a slow disk. You should measure, and not guess.
@@ -417,6 +450,8 @@ That example tests the boot volume. Mount a PVC and point `--filename` at it to 
 > With `Retain`, deleting the PVC leaves a `Released` PV and a volume you still pay for. Delete it with `oci bv volume delete`.
 
 ### Lab 9C, part 2: Ultra High Performance (paid)
+
+> **Time:** about 1 h 15 min, and 20 min of it is waiting
 
 This level needs a *multipath* attachment: several network paths to one volume. You need a suitable shape, the Block Volume Management plugin of the Oracle Cloud Agent, and permission for the nodes.
 
@@ -524,6 +559,8 @@ In the Console, open the instance, then **Attached block volumes**, and check th
 
 ## 9.5 Lab 9D: Snapshots, restore and clone
 
+> **Time:** about 35 min, and 10 min of it is waiting
+>
 > **What we do:** You take a snapshot of a disk and make a new disk from it.
 >
 > **Why:** Before each risky change, you want a way back.
@@ -634,6 +671,8 @@ flowchart LR
 
 ## 9.6 Lab 9E: File Storage, new file system
 
+> **Time:** about 1 h, and 10 min of it is waiting
+>
 > **What we do:** You create storage that many pods on many nodes use at the same time.
 >
 > **Why:** A block volume belongs to one node. Shared uploads or reports need a network file system.
@@ -782,6 +821,8 @@ Each storage class with `mountTargetSubnetOcid` creates a new mount target per f
 
 ## 9.7 Lab 9F: File Storage, existing file system
 
+> **Time:** about 20 min
+>
 > **What we do:** You connect a file system that already exists.
 >
 > **Why:** Often the data is older than the cluster.
@@ -828,6 +869,8 @@ The size is required by Kubernetes, but FSS does not enforce it.
 
 ## 9.8 Lab 9G: Lustre (reading)
 
+> **Time:** about 10 min
+>
 > **What we do:** You read how the fastest file system is connected. No need to create it.
 >
 > **Why:** It is expensive and large. But you should know that it exists, and for what.
@@ -875,6 +918,8 @@ Both came in 2026. The [add-on overview](https://docs.oracle.com/en-us/iaas/Cont
 
 ## 9.9 Choosing storage: an architect's view
 
+*Time: about 5 min*
+
 | Requirement | Choice |
 |---|---|
 | Database in the cluster | Block volume, StatefulSet, Higher Performance, backups |
@@ -898,6 +943,8 @@ Both came in 2026. The [add-on overview](https://docs.oracle.com/en-us/iaas/Cont
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - Pods come and go. Data lives in volumes.
 - PVC is the order, PV the disk, StorageClass the catalogue.
 - A block volume belongs to one node at a time and to one availability domain.
@@ -907,6 +954,8 @@ Both came in 2026. The [add-on overview](https://docs.oracle.com/en-us/iaas/Cont
 - A snapshot is only a backup if you have tested the restore.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Which storage supports `ReadWriteMany` with file access?
 2. You request 10 Gi from `oci-bv`. How big is the volume?
@@ -928,6 +977,8 @@ Both came in 2026. The [add-on overview](https://docs.oracle.com/en-us/iaas/Cont
 </details>
 
 ## Clean up
+
+*Time: about 5 min*
 
 ```bash
 kubectl delete namespace storage

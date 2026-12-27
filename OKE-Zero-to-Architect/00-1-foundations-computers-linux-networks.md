@@ -17,7 +17,29 @@ After this module you can:
 - Read and write simple YAML and JSON
 - Explain what an application is made of, and what stateless means
 
+## Time plan
+
+**Total time.** First round: **2 h 40 min** in 2 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| F1.1 Computers and servers | 5 min | First | 1 |
+| F1.2 The Linux command line | 15 min | First | 1 |
+| Lab F1-A: Your first commands | 30 min | First | 1 |
+| F1.3 Networks | 20 min | First | 1 |
+| Lab F1-B: Be a server and a client | 25 min | First | 2 |
+| F1.4 SSH and keys | 15 min | First | 2 |
+| F1.5 JSON and YAML | 5 min | First | 2 |
+| Lab F1-C: Read data like a program | 20 min | First | 2 |
+| F1.6 What is an application? | 10 min | First | 2 |
+| Key points to remember | 5 min | First | 2 |
+| Skill check | 10 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## F1.1 Computers and servers
+
+*Time: about 5 min*
 
 ### Hardware
 
@@ -51,6 +73,8 @@ flowchart TB
 ```
 
 ## F1.2 The Linux command line
+
+*Time: about 15 min*
 
 You will type commands in this course. The program that reads them is the **shell**. The most common one is **Bash**.
 
@@ -143,6 +167,8 @@ Linux has one all-powerful user, **root**, and normal users. Every file has an o
 
 ### Lab F1-A: Your first commands
 
+> **Time:** about 30 min
+>
 > **What we do:** You create a folder and a small file, search in it, and start and stop a program.
 >
 > **Why:** Every later lab happens in a terminal. These ten commands are most of what you need.
@@ -178,6 +204,8 @@ kill %1                # stop it
 **Check yourself:** what would happen if you used `>` instead of `>>` in the third line?
 
 ## F1.3 Networks
+
+*Time: about 20 min*
 
 ### IP address
 
@@ -344,6 +372,8 @@ When something fails, go along these steps one by one. This is also the method f
 
 ### Lab F1-B: Be a server and a client
 
+> **Time:** about 25 min
+>
 > **What we do:** One terminal becomes a web server, and the other becomes the browser.
 >
 > **Why:** Client and server is the pattern behind everything in Kubernetes. You also meet the two most common network errors in a safe place.
@@ -383,6 +413,8 @@ Stop the server with Ctrl+C and send the first request again. You now know the t
 - **Timeout:** nothing answers at all. Usually a firewall or a route is wrong.
 
 ## F1.4 SSH and keys
+
+*Time: about 15 min*
 
 **SSH** opens a secure shell on another computer. Instead of a password, it uses a **key pair**:
 
@@ -438,6 +470,8 @@ echo "cGFzc3dvcmQ=" | base64 -d        # password
 
 ## F1.5 JSON and YAML
 
+*Time: about 5 min*
+
 Programs need structured text for settings. You will write **YAML** every day in Kubernetes, and see **JSON** in OCI commands. Both can describe the same data.
 
 Only three building blocks exist:
@@ -469,6 +503,8 @@ ports:                            "ports": [80, 443]
 
 ### Lab F1-C: Read data like a program
 
+> **Time:** about 20 min
+>
 > **What we do:** You let a program check and read a small JSON file.
 >
 > **Why:** Kubernetes and OCI commands answer in JSON. You must be able to find one value in it.
@@ -494,6 +530,8 @@ python3 -c 'import json; d = json.load(open("shop.json")); print(d["labels"]["ap
 Now write the same data as YAML on paper, and compare it with the example above.
 
 ## F1.6 What is an application?
+
+*Time: about 10 min*
 
 Most web applications have three parts, called **tiers**:
 
@@ -543,6 +581,8 @@ Doing these steps automatically is called **CI/CD** (continuous integration and 
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - A process is a running program. The kernel gives it CPU, memory, disk and network.
 - Too little CPU makes a program slow. Too little memory gets it stopped.
 - An address and a port together identify a service. DNS turns names into addresses.
@@ -553,6 +593,8 @@ Doing these steps automatically is called **CI/CD** (continuous integration and 
 - Stateless parts are easy to copy. Stateful parts hold data and need care.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Which part of the OS decides who may use CPU and memory?
 2. How many addresses does `10.0.0.0/28` contain?

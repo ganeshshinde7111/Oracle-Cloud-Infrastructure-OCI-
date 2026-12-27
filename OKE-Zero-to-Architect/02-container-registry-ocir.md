@@ -12,7 +12,29 @@ After this module you can:
 - Create a repository, then push, pull, tag, delete and restore images
 - Set retention rules and write least-privilege policies
 
+## Time plan
+
+**Total time.** First round: **1 h 50 min** in 2 sessions · Second round: **+30 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 5 min | First | 1 |
+| 2.1 What OCIR is | 5 min | First | 1 |
+| 2.2 Permissions | 5 min | First | 1 |
+| 2.3 Lab 2A: Create a repository | 10 min | First | 1 |
+| 2.4 Lab 2B: Sign in and push | 30 min | First | 1 |
+| 2.5 Lab 2C: Pull and inspect | 15 min | First | 1 |
+| 2.6 Lab 2D: Manage images | 25 min | First | 2 |
+| 2.7 Lab 2E: Helm charts in OCIR | 20 min | Second |  |
+| 2.8 Lab 2F: Copy an external image to OCIR | 10 min | Second |  |
+| Key points to remember | 5 min | First | 2 |
+| Skill check | 10 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 5 min*
 
 **Before this module:** [Module 1](01-containerization.md). You can build an image and know what a layer and a tag are.
 
@@ -52,6 +74,8 @@ flowchart LR
 ```
 
 ## 2.1 What OCIR is
+
+*Time: about 5 min*
 
 OCIR is Oracle's managed, private container registry. It is a regional service and works with Docker, Podman and any other client that follows the Open Container Initiative specifications. Keeping images in the same region as your cluster gives fast pulls through a service gateway, without internet access.
 
@@ -94,6 +118,8 @@ ocir.ap-mumbai-1.oci.oraclecloud.com / mytenancyns / oke-demo : 1.0
 > If you push to a repository that does not exist, OCIR can create a private one in the **root** compartment. Permissions are then wider than you expect. Create the repository first, in your own compartment.
 
 ## 2.2 Permissions
+
+*Time: about 5 min*
 
 ```text
 Allow group registry-admins to manage repos in compartment oke-course
@@ -149,6 +175,8 @@ flowchart TB
 
 ## 2.3 Lab 2A: Create a repository
 
+> **Time:** about 10 min
+>
 > **What we do:** You create an empty, private place for your image in OCI.
 >
 > **Why:** A cluster cannot read images from your laptop. It needs a registry.
@@ -175,6 +203,8 @@ oci artifacts container repository list --compartment-id "$COMPARTMENT_ID" \
 
 ## 2.4 Lab 2B: Sign in and push
 
+> **Time:** about 30 min, and 10 min of it is waiting
+>
 > **What we do:** You sign in to the registry and send your image to it.
 >
 > **Why:** From now on every node of your cluster can download it.
@@ -239,6 +269,8 @@ docker buildx build --platform linux/amd64,linux/arm64 -t "$IMAGE:2.0" --push ~/
 
 ## 2.5 Lab 2C: Pull and inspect
 
+> **Time:** about 15 min
+>
 > **What we do:** You download the image like a node would, and try again after signing out.
 >
 > **Why:** You prove that the push worked and that strangers get nothing.
@@ -269,6 +301,8 @@ docker pull "$IMAGE:1.0" || echo "expected: the repository is private"
 
 ## 2.6 Lab 2D: Manage images
 
+> **Time:** about 25 min
+>
 > **What we do:** You list images, delete one and bring it back.
 >
 > **Why:** A registry grows with each build and costs money. You also want to know that a mistake can be undone.
@@ -313,6 +347,8 @@ Set the global policy under **Container Registry > Actions > Edit global policy*
 
 ## 2.7 Lab 2E: Helm charts in OCIR
 
+> **Time:** about 20 min
+>
 > **What we do:** You store a Helm chart in the same registry.
 >
 > **Why:** Image and installation instructions then have one place and one set of rights.
@@ -347,6 +383,8 @@ Helm adds the chart name to the path, so the repository is `charts/shop-chart`.
 
 ## 2.8 Lab 2F: Copy an external image to OCIR
 
+> **Time:** about 10 min
+>
 > **What we do:** You copy a public image to your own registry.
 >
 > **Why:** Public registries limit downloads, can be offline, and can change an image.
@@ -380,6 +418,8 @@ docker buildx imagetools inspect "$OCIR_HOST/$OCIR_NS/mirror/nginx:1.29-alpine"
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - A registry stores images, a repository stores the versions of one image.
 - The full image name is an address: registry, namespace, repository, tag.
 - For OCIR you log in with an auth token, not with your Console password.
@@ -388,6 +428,8 @@ docker buildx imagetools inspect "$OCIR_HOST/$OCIR_NS/mirror/nginx:1.29-alpine"
 - Retention rules delete old images, so storage does not grow without end.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Which credential do you use as the Docker password for OCIR?
 2. What is the namespace in an OCIR path?

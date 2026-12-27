@@ -38,63 +38,63 @@ New to commands? Read [How to read any command in this course](00-setup-accounts
 
 ## Modules
 
-| # | Module | Level | Possible with the free profile? |
-|---|---|---|---|
-| F1 | [Foundation 1: computers, Linux, networks and YAML](00-1-foundations-computers-linux-networks.md) | Absolute beginner | Yes, runs locally |
-| F2 | [Foundation 2: cloud and OCI from zero](00-2-foundations-cloud-and-oci.md) | Absolute beginner | Yes |
-| F3 | [Foundation 3: every part of a Kubernetes platform](00-3-foundations-platform-infrastructure.md) | Absolute beginner | Yes, runs locally |
-| 0 | [Set up your account, lab size and cost control](00-setup-accounts-and-cost.md) | Beginner | Yes |
-| 1 | [Containerization](01-containerization.md) | Beginner | Yes, runs locally |
-| 2 | [OCI Container Registry](02-container-registry-ocir.md) | Beginner | Yes |
-| 3 | [Kubernetes basics](03-kubernetes-basics.md) | Beginner | Yes, runs locally |
-| 4 | [Introduction to OKE and managed nodes](04-oke-introduction-managed-nodes.md) | Beginner to intermediate | Yes |
-| 5 | [Cluster access](05-cluster-access.md) | Intermediate | Yes |
-| 6 | [Virtual nodes](06-virtual-nodes.md) | Intermediate | No, enhanced cluster and virtual nodes |
-| 7 | [Self-managed nodes](07-self-managed-nodes.md) | Advanced | No, enhanced cluster |
-| 8 | [Deployments and load balancing](08-deployments-and-load-balancing.md) | Intermediate | Partly. Add-on, MySQL and GPU labs are paid |
-| 9 | [Storage](09-storage.md) | Intermediate | Partly. File Storage and Ultra High Performance labs are paid |
-| 10 | [Administration and scaling](10-administration-and-scaling.md) | Advanced | Partly. Add-on, autoscaler and Karpenter labs are paid |
-| 11 | [Upgrades and life cycle](11-upgrades.md) | Advanced | Partly. Node cycling is paid |
-| 12 | [Observability](12-observability.md) | Advanced | Yes, but Prometheus is tight |
-| 13 | [Security I: identity and network policy](13-security-access-control.md) | Advanced | Partly. Workload identity is paid |
-| 14 | [Security II: secrets, images, encryption](14-security-images-encryption.md) | Advanced | Partly. Vault CSI and File Storage labs are paid |
-| 15 | [Terraform, CI/CD and GitOps](15-terraform-cicd-gitops.md) | Advanced | Yes |
-| 16 | [Architect design](16-architect-design.md) | Architect | Design work |
-| 17 | [Troubleshooting and break/fix labs](17-troubleshooting.md) | All | Yes |
-| 18 | [Capstone projects](18-capstone-projects.md) | All | Partly |
-| 19 | [Practice exam](19-practice-exam.md) | All | Yes |
-| 20 | [Cheat sheet and glossary](20-cheat-sheet-glossary.md) | All | Yes |
-| 21 | [MyLearn map and references](21-mylearn-map-and-references.md) | All | Yes |
+| # | Module | Level | First round | Possible with the free profile? |
+|---|---|---|---|---|
+| F1 | [Foundation 1: computers, Linux, networks and YAML](00-1-foundations-computers-linux-networks.md) | Absolute beginner | 2 h 40 min | Yes, runs locally |
+| F2 | [Foundation 2: cloud and OCI from zero](00-2-foundations-cloud-and-oci.md) | Absolute beginner | 1 h 55 min | Yes |
+| F3 | [Foundation 3: every part of a Kubernetes platform](00-3-foundations-platform-infrastructure.md) | Absolute beginner | 2 h 45 min | Yes, runs locally |
+| 0 | [Set up your account, lab size and cost control](00-setup-accounts-and-cost.md) | Beginner | 3 h 5 min | Yes |
+| 1 | [Containerization](01-containerization.md) | Beginner | 2 h 55 min | Yes, runs locally |
+| 2 | [OCI Container Registry](02-container-registry-ocir.md) | Beginner | 1 h 50 min | Yes |
+| 3 | [Kubernetes basics](03-kubernetes-basics.md) | Beginner | 6 h 15 min | Yes, runs locally |
+| 4 | [Introduction to OKE and managed nodes](04-oke-introduction-managed-nodes.md) | Beginner to intermediate | 3 h 15 min | Yes |
+| 5 | [Cluster access](05-cluster-access.md) | Intermediate | 1 h 55 min | Yes |
+| 6 | [Virtual nodes](06-virtual-nodes.md) | Intermediate | 2 h 20 min | No, enhanced cluster and virtual nodes |
+| 7 | [Self-managed nodes](07-self-managed-nodes.md) | Advanced | Second round | No, enhanced cluster |
+| 8 | [Deployments and load balancing](08-deployments-and-load-balancing.md) | Intermediate | 3 h 25 min | Partly. Add-on, MySQL and GPU labs are paid |
+| 9 | [Storage](09-storage.md) | Intermediate | 1 h 35 min | Partly. File Storage and Ultra High Performance labs are paid |
+| 10 | [Administration and scaling](10-administration-and-scaling.md) | Advanced | 3 h 10 min | Partly. Add-on, autoscaler and Karpenter labs are paid |
+| 11 | [Upgrades and life cycle](11-upgrades.md) | Advanced | 2 h 25 min | Partly. Node cycling is paid |
+| 12 | [Observability](12-observability.md) | Advanced | 3 h 25 min | Yes, but Prometheus is tight |
+| 13 | [Security I: identity and network policy](13-security-access-control.md) | Advanced | 3 h 45 min | Partly. Workload identity is paid |
+| 14 | [Security II: secrets, images, encryption](14-security-images-encryption.md) | Advanced | 2 h 15 min | Partly. Vault CSI and File Storage labs are paid |
+| 15 | [Terraform, CI/CD and GitOps](15-terraform-cicd-gitops.md) | Advanced | 3 h 50 min | Yes |
+| 16 | [Architect design](16-architect-design.md) | Architect | 2 h 50 min | Design work |
+| 17 | [Troubleshooting and break/fix labs](17-troubleshooting.md) | All | 2 h 40 min | Yes |
+| 18 | [Capstone projects](18-capstone-projects.md) | All | 8 h 50 min | Partly |
+| 19 | [Practice exam](19-practice-exam.md) | All | 3 h 10 min | Yes |
+| 20 | [Cheat sheet and glossary](20-cheat-sheet-glossary.md) | All | Look up | Yes |
+| 21 | [MyLearn map and references](21-mylearn-map-and-references.md) | All | Look up | Yes |
 
 **Stage 6: Interview and career**
 
-| # | Module | Level | Possible with the free profile? |
-|---|---|---|---|
-| 22 | [Interview question bank: 200 questions](22-interview-question-bank.md) | Fresher to architect | Yes |
-| 23 | [Scenario questions: 40 cases](23-interview-scenarios.md) | Intermediate to architect | Yes |
-| 24 | [System design interviews: 8 designs](24-system-design-interviews.md) | Senior to architect | Yes |
-| 25 | [Timed hands-on tasks](25-timed-hands-on-tasks.md) | Beginner to advanced | Yes, runs locally |
-| 26 | [Mock interviews: 5 roles](26-mock-interviews.md) | All | Yes |
-| 27 | [Career kit: CV, portfolio, stories](27-career-kit.md) | All | Yes |
-| 28 | [Practice exams and quick quiz](28-practice-exams.md) | All | Yes |
-| 29 | [Kubernetes certifications: CKA, CKAD, CKS](29-kubernetes-certifications.md) | Intermediate to advanced | Yes, runs locally |
-| 30 | [OKE compared with EKS, AKS and GKE](30-oke-vs-eks-aks-gke.md) | Intermediate to architect | Yes |
-| 31 | [Incident stories and runbooks](31-incidents-and-runbooks.md) | Intermediate to architect | Yes |
-| 32 | [Advanced practice: Linux, Helm, Kyverno, Velero, mesh](32-advanced-practice.md) | Advanced | Mostly, runs locally |
-| 33 | [Study plans and revision cards](33-study-plans-revision-cards.md) | All | Yes |
+| # | Module | Level | First round | Possible with the free profile? |
+|---|---|---|---|---|
+| 22 | [Interview question bank: 200 questions](22-interview-question-bank.md) | Fresher to architect | 6 h 50 min | Yes |
+| 23 | [Scenario questions: 40 cases](23-interview-scenarios.md) | Intermediate to architect | 2 h 55 min | Yes |
+| 24 | [System design interviews: 8 designs](24-system-design-interviews.md) | Senior to architect | 2 h | Yes |
+| 25 | [Timed hands-on tasks](25-timed-hands-on-tasks.md) | Beginner to advanced | 2 h 35 min | Yes, runs locally |
+| 26 | [Mock interviews: 5 roles](26-mock-interviews.md) | All | 1 h 25 min | Yes |
+| 27 | [Career kit: CV, portfolio, stories](27-career-kit.md) | All | 7 h | Yes |
+| 28 | [Practice exams and quick quiz](28-practice-exams.md) | All | 3 h | Yes |
+| 29 | [Kubernetes certifications: CKA, CKAD, CKS](29-kubernetes-certifications.md) | Intermediate to advanced | Second round | Yes, runs locally |
+| 30 | [OKE compared with EKS, AKS and GKE](30-oke-vs-eks-aks-gke.md) | Intermediate to architect | 40 min | Yes |
+| 31 | [Incident stories and runbooks](31-incidents-and-runbooks.md) | Intermediate to architect | 1 h 40 min | Yes |
+| 32 | [Advanced practice: Linux, Helm, Kyverno, Velero, mesh](32-advanced-practice.md) | Advanced | 4 h 15 min | Mostly, runs locally |
+| 33 | [Study plans and revision cards](33-study-plans-revision-cards.md) | All | 2 h 25 min | Yes |
 
 "Yes" means the labs can fit the Always Free limits with `LAB_PROFILE=free` if you clean up. It is not a guarantee of zero cost.
 
 ## How each module is built
 
-1. **Learning objectives**: what you can do afterwards.
+1. **Learning objectives**: what you can do afterwards, and a **time plan** with a time for every part.
 2. **Start from zero**: the problem, the idea with an everyday comparison, and all new words. No earlier knowledge except the modules named there.
 3. **Theory in depth**: what the feature is, how it works inside, its limits, and when to choose it. It explains the main points of Oracle's documentation in plain words. For every single parameter, use the linked pages.
 4. **Pictures**: diagrams with a "How to read it" list, and 15 animations that show a process step by step, with the steps as text.
 5. **Labs**: numbered by module, such as Lab 8D, with commands you can copy.
 6. **Key points to remember**, a **skill check** with answers, and links to the official pages.
 
-**On your first reading, you may skip the deep parts.** Read *Start from zero*, do the labs, learn the key points, and go on. Read the theory in depth on the second round. If a word is unknown, look in the [glossary](20-cheat-sheet-glossary.md).
+**On your first reading, you may skip the deep parts.** Read *Start from zero*, do the labs, learn the key points, and go on. Read the theory in depth on the second round. The time plan of each module shows which part belongs to which round. If a word is unknown, look in the [glossary](20-cheat-sheet-glossary.md).
 
 ## Choose your path
 
@@ -109,6 +109,54 @@ New to commands? Read [How to read any command in this course](00-setup-accounts
 | Preparing for an interview | 33 for the plan, then 22 to 27 |
 | Preparing for CKA, CKAD or CKS | 3, 8 to 14, 17, 25, 29, 32 |
 | Checking your knowledge | 19, 28, then the modules you missed |
+
+## How much time you need
+
+Every module starts with a **time plan**, and every section and lab shows its time. The work has three rounds:
+
+| Round | What it is |
+|---|---|
+| **First** | What you need to go on. Do this in order |
+| **Second** | More depth, and other ways to do the same thing. Come back for it later |
+| **Extra cost** | Labs that need more paid resources than the course cluster. Do them if your budget allows |
+
+| Stage | First round | Second round | Extra cost |
+|---|---|---|---|
+| 1. Foundations | 10 h 25 min | – | – |
+| 2. Containers and Kubernetes | 11 h | 50 min | – |
+| 3. OKE core | 12 h 30 min | 4 h 20 min | 7 h 30 min |
+| 4. Production | 21 h 30 min | 6 h | 4 h |
+| 5. Architect | 14 h 50 min | 44 h | 2 h 30 min |
+| 6. Interview and career | 34 h 45 min | 11 h 5 min | – |
+| **All stages** | **105 h** | **66 h 15 min** | **14 h** |
+
+Four of the five capstone projects are in the second round, and need 44 hours of it. Modules 20 and 21 are for looking things up.
+
+### Finish by this week
+
+Choose the hours that you **really** have in a week. The table shows the week in which you finish the first round of each stage:
+
+| Stage | 5 hours a week | 8 hours a week | 12 hours a week |
+|---|---|---|---|
+| 1. Foundations | Week 3 | Week 2 | Week 1 |
+| 2. Containers and Kubernetes | Week 5 | Week 3 | Week 2 |
+| 3. OKE core | Week 7 | Week 5 | Week 3 |
+| 4. Production | Week 12 | Week 7 | Week 5 |
+| 5. Architect | Week 15 | Week 9 | Week 6 |
+| 6. Interview and career | Week 21 | Week 14 | Week 9 |
+
+The browser version calculates your own finish date on its first page. [Module 33](33-study-plans-revision-cards.md) has plans for 90, 60, 30 and 7 days.
+
+### How to keep to your time
+
+1. **Work in sessions.** The time plan divides each module into sessions of up to 90 minutes. A session with a very long lab can take a little over two hours.
+2. **Finish what you start.** Begin a lab only if you have its full time, and 10 minutes more for loading your settings and cleaning up.
+3. **Use the waiting time.** "20 min of it is waiting" means that OCI is working. Read the key points, or repeat the last skill check.
+4. **Set a limit when you are stuck.** After 20 minutes, look at "Common problems" and [Module 17](17-troubleshooting.md). After 40 minutes, write the problem down, clean up, and go on with the next part.
+5. **You are slower than the plan?** That is normal. If you need double the time in the first two modules, double all the others, and change the finish date. Do not skip the labs.
+6. **You are behind?** Leave out the second round, never the first.
+
+The times are estimates from the length of the text and the number of steps, not measured with learners. A break with a deleted cluster costs about one more hour, because you build it again.
 
 ## How to study
 

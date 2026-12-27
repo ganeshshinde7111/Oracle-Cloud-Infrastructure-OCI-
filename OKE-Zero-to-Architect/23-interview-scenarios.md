@@ -14,7 +14,26 @@ After this module you can:
 - Say aloud what you check, why, and what each result means
 - Handle questions about pressure, risk and people
 
+## Time plan
+
+**Total time.** First round: **2 h 55 min** in 2 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| The method: CLEAR | 5 min | First | 1 |
+| Part 1: Pods and applications | 40 min | First | 1 |
+| Part 2: OKE, network and storage | 40 min | First | 1 |
+| Part 3: Upgrades and operations | 40 min | First | 2 |
+| Part 4: Security | 20 min | First | 2 |
+| Part 5: Judgement and people | 20 min | First | 2 |
+| Practise it | 5 min | First | 2 |
+| Key points to remember | 5 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## The method: CLEAR
+
+*Time: about 5 min*
 
 | Step | You say |
 |---|---|
@@ -42,6 +61,8 @@ flowchart LR
 3. The arrow back is normal. A failed attempt gives information. Say what you learned from it.
 
 ## Part 1: Pods and applications
+
+*Time: about 40 min*
 
 ### 1. All new pods are `Pending` since this morning
 
@@ -97,6 +118,8 @@ A CronJob can, in rare cases, start twice or not at all. Set `concurrencyPolicy:
 
 ## Part 2: OKE, network and storage
 
+*Time: about 40 min*
+
 ### 11. New nodes do not join the cluster
 
 1. Work request errors, then the state of the node in the Console.
@@ -143,6 +166,8 @@ First compare the ranges: do they overlap? Then route tables on *both* sides, DR
 
 ## Part 3: Upgrades and operations
 
+*Time: about 40 min*
+
 ### 21. The control plane upgrade is refused
 
 OKE compares the new version with nodes **and** with the version set on each pool. An old or empty pool is enough to stop it. Also: only one minor version at a time.
@@ -187,6 +212,8 @@ The API server must reach these pods or nodes. The new rule probably blocks the 
 
 ## Part 4: Security
 
+*Time: about 20 min*
+
 ### 31. A pod uses much CPU and calls unknown addresses
 
 Suspect a crypto miner. Do **not** delete it at once: isolate it with a network policy, save evidence (logs, image digest, a copy of the disk), and inform the security team. Then find the entrance, change all secrets it could read, replace the node and close the hole.
@@ -208,6 +235,8 @@ Ask what is needed, and give exactly this for this namespace. If it is really ne
 Delete it at once in the user's profile, then create a new one. Look in Audit for use from unknown addresses. Check the images that were pushed since then. Add secret scanning, and replace personal tokens with a technical user.
 
 ## Part 5: Judgement and people
+
+*Time: about 20 min*
 
 ### 36. The release is today. Tests are red, but "it is surely only the test"
 
@@ -231,11 +260,15 @@ Write down the needs. List how each option meets them, with effort and risk. Tes
 
 ## Practise it
 
+*Time: about 5 min*
+
 1. Take a random number. Answer in three minutes, aloud, without reading.
 2. Let a partner add a surprise: "The endpoints are fine." Continue from there.
 3. For five scenarios, build the fault yourself in a test cluster. [Module 17](17-troubleshooting.md) has ten ready labs.
 
 ## Key points to remember
+
+*Time: about 5 min*
 
 - Clarify, limit the harm, examine, act, report.
 - The words "only", "since" and "some" in the question are hints.

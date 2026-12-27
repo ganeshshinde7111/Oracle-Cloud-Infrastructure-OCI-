@@ -13,7 +13,31 @@ After this module you can:
 - Write the IAM policies and design the network
 - Create a cluster with Quick Create, and with full control using your own VCN
 
+## Time plan
+
+**Total time.** First round: **3 h 15 min** in 2 sessions · Second round: **+1 h**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 10 min | First | 1 |
+| 4.1 What OKE is | 10 min | First | 1 |
+| 4.2 Basic and enhanced clusters | 10 min | First | 1 |
+| 4.3 Node types | 10 min | First | 1 |
+| 4.4 Kubernetes versions | 5 min | Second |  |
+| 4.5 IAM policies | 5 min | First | 1 |
+| 4.6 Pod networking: VCN-native or flannel | 10 min | Second |  |
+| 4.7 Network design | 15 min | First | 1 |
+| 4.8 Lab 4A: Quick Create in the Console | 40 min | Second |  |
+| 4.9 Lab 4B: Custom cluster with your own network (CLI) | 2 h | First | 2 |
+| 4.10 After creation: a production checklist | 5 min | Second |  |
+| Key points to remember | 5 min | First | 2 |
+| Skill check | 10 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 10 min*
 
 **Before this module:** [Module 3](03-kubernetes-basics.md) (control plane, node, pod, Service) and [Foundation 2](00-2-foundations-cloud-and-oci.md) (VCN, subnet, gateway, policy).
 
@@ -59,6 +83,8 @@ flowchart LR
 *Quick Create* does steps 2 to 4 for you. *Custom Create* and the CLI let you decide each detail. Do Quick Create first and look at what it made. Then build it yourself.
 
 ## 4.1 What OKE is
+
+*Time: about 10 min*
 
 OCI Kubernetes Engine (OKE) is Oracle's managed Kubernetes service. Older material calls it *Container Engine for Kubernetes*. The Kubernetes itself is standard, so your manifests and skills are portable.
 
@@ -134,6 +160,8 @@ A cluster can be *Active* while all its nodes are broken. The status describes t
 
 ## 4.2 Basic and enhanced clusters
 
+*Time: about 10 min*
+
 | | Basic | Enhanced |
 |---|---|---|
 | Core Kubernetes, managed nodes | Yes | Yes |
@@ -186,6 +214,8 @@ You can upgrade basic to enhanced. **You cannot go back.** Use basic to learn ch
 On the free profile, create an enhanced cluster only for the modules that need it (6, 7 and parts of 8 and 10 to 14), and delete it when you finish.
 
 ## 4.3 Node types
+
+*Time: about 10 min*
 
 | Type | Best for |
 |---|---|
@@ -257,6 +287,8 @@ On x86, 1 OCPU is 2 vCPUs. On Ampere A1, 1 OCPU is one core.
 
 ## 4.4 Kubernetes versions
 
+*Time: about 5 min*
+
 OKE supports three minor versions for new clusters, and keeps a fourth for at least 30 days after a new release. In December 2026 these are 1.37, 1.36 and 1.35. Versions ending in `.0` are previews and not for production.
 
 ```bash
@@ -277,6 +309,8 @@ Always check the [release calendar](https://docs.oracle.com/en-us/iaas/Content/C
 **Version with or without the patch number?** You can write `v1.37.1`, or only `1.37`. With the short form, OKE takes the newest supported patch version, and Oracle recommends this. The labs write the full number, so that you always see which version you run and which image belongs to it.
 
 ## 4.5 IAM policies
+
+*Time: about 5 min*
 
 Administrators need no extra policy. For everyone else, create a group such as `oke-admins`:
 
@@ -339,6 +373,8 @@ Allow any-user to use network-security-groups in compartment <network-compartmen
 ```
 
 ## 4.6 Pod networking: VCN-native or flannel
+
+*Time: about 10 min*
 
 | | OCI VCN-native (NPN) | Flannel overlay |
 |---|---|---|
@@ -412,6 +448,8 @@ flowchart TB
 NPN and flannel do not enforce Kubernetes `NetworkPolicy`. For that you add Calico ([Module 13](13-security-access-control.md)).
 
 ## 4.7 Network design
+
+*Time: about 15 min*
 
 Plan these subnets. Regional subnets are recommended.
 
@@ -528,6 +566,8 @@ The labs use **stateful** rules: the reply to an allowed connection is allowed a
 
 ## 4.8 Lab 4A: Quick Create in the Console
 
+> **Time:** about 40 min, and 15 min of it is waiting
+>
 > **What we do:** You create a cluster with the wizard of the Console.
 >
 > **Why:** You see the result first. In Lab 4B you build the same by hand and understand each part.
@@ -576,6 +616,8 @@ Quick Create builds a VCN, subnets, gateways and rules for you. Open each one an
 
 ## 4.9 Lab 4B: Custom cluster with your own network (CLI)
 
+> **Time:** about 2 h, and 25 min of it is waiting
+>
 > **What we do:** You build network, firewall rules, cluster and nodes yourself, step by step.
 >
 > **Why:** In real projects the wizard is not enough. Most OKE faults are network faults, and you can only find them if you know each rule.
@@ -841,6 +883,8 @@ kubectl delete deployment hello
 
 ## 4.10 After creation: a production checklist
 
+*Time: about 5 min*
+
 The lab uses a public API endpoint so you can start quickly. For real workloads, compare with this list:
 
 | Item | Lab 4B | Production |
@@ -881,6 +925,8 @@ oci ce work-request-error list -c "$COMPARTMENT_ID" --work-request-id <work-requ
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - Oracle runs the control plane. You run nodes, applications, rights and network.
 - Production uses an enhanced cluster, and nodes in private subnets.
 - A node pool is a promise about the number of nodes.
@@ -889,6 +935,8 @@ oci ce work-request-error list -c "$COMPARTMENT_ID" --work-request-id <work-requ
 - If creation fails, read the errors of the work request.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. Who patches the control plane, and who patches managed worker nodes?
 2. Name four features that need an enhanced cluster.

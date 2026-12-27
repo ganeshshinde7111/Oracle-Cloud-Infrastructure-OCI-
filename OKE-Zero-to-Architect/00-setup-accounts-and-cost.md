@@ -15,7 +15,29 @@ After this module you can:
 - Create an OCI account, a compartment, a budget alert and a working CLI
 - Clean up completely after every session
 
+## Time plan
+
+**Total time.** First round: **3 h 5 min** in 2 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| 0.1 Choose how you practice | 5 min | First | 1 |
+| 0.2 Always Free limits that matter for OKE | 5 min | First | 1 |
+| 0.3 What costs money | 10 min | First | 1 |
+| 0.4 Lab 0A: Create the account safely | 30 min | First | 1 |
+| 0.5 Lab 0B: Tools | 40 min | First | 1 |
+| 0.6 Lab 0C: Compartment, budget and the variables file | 45 min | First | 2 |
+| 0.7 The clean-up routine | 20 min | First | 2 |
+| 0.8 Come back after a break | 5 min | First | 2 |
+| 0.9 Finish for good | 10 min | First | 2 |
+| Key points to remember | 5 min | First | 2 |
+| Skill check | 10 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## 0.1 Choose how you practice
+
+*Time: about 5 min*
 
 All labs read their size from one setting, `LAB_PROFILE`.
 
@@ -37,6 +59,8 @@ New to OCI? Do Modules 1 and 3 locally **before** you activate the trial. The tr
 
 ## 0.2 Always Free limits that matter for OKE
 
+*Time: about 5 min*
+
 Taken from Oracle's Always Free page, December 2026. Check the [current page](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) because the limits change.
 
 | Resource | Always Free amount | What it means for OKE |
@@ -56,6 +80,8 @@ Taken from Oracle's Always Free page, December 2026. Check the [current page](ht
 > **"Out of host capacity"** is common for free Arm shapes. Try another availability domain or try again later.
 
 ## 0.3 What costs money
+
+*Time: about 10 min*
 
 | Item | Notes |
 |---|---|
@@ -126,6 +152,8 @@ flowchart LR
 
 ## 0.4 Lab 0A: Create the account safely
 
+> **Time:** about 30 min
+>
 > **What we do:** You open the account and protect it.
 >
 > **Why:** An account with a payment method and no second factor is a real risk.
@@ -140,6 +168,8 @@ flowchart LR
 
 ## 0.5 Lab 0B: Tools
 
+> **Time:** about 40 min, and 10 min of it is waiting
+>
 > **What we do:** You install the tools, or use Cloud Shell, where they already exist.
 >
 > **Why:** All labs talk to OCI with the `oci` command and to Kubernetes with `kubectl`.
@@ -187,6 +217,8 @@ done
 
 ## 0.6 Lab 0C: Compartment, budget and the variables file
 
+> **Time:** about 45 min, and 5 min of it is waiting
+>
 > **What we do:** You create a place for the labs (a compartment), a file with your settings, and a cost alarm.
 >
 > **Why:** With one compartment you can find and delete everything later. With one settings file you never copy an OCID by hand.
@@ -351,6 +383,8 @@ tool      where: which     action   thing   how to show it
 
 ## 0.7 The clean-up routine
 
+*Time: about 20 min*
+
 On a paid account this is the most important habit in the course. Three nodes, a cluster fee, a load balancer and a few volumes keep costing money all night.
 
 | You want to | Do this |
@@ -410,6 +444,8 @@ To pause instead of deleting, scale the node pool to zero: `oci ce node-pool upd
 
 ## 0.8 Come back after a break
 
+*Time: about 5 min*
+
 You deleted the cluster to save money, and now you want to continue with Module 10? This is normal, and takes about half an hour. Your files in `~/oke-course` and the network in OCI are still there.
 
 | Step | What to do |
@@ -426,6 +462,8 @@ You deleted the cluster to save money, and now you want to continue with Module 
 - An old `kubectl` context may still point to the deleted cluster. `kubectl config current-context` shows which one you use.
 
 ## 0.9 Finish for good
+
+*Time: about 10 min*
 
 When you no longer need the course, delete everything. First do the clean-up routine of 0.7. Then ask OCI what is left in your compartment:
 
@@ -457,6 +495,8 @@ At the end, delete your auth token, your Customer Secret Key and your API key in
 
 ## Key points to remember
 
+*Time: about 5 min*
+
 - Set a budget alert and a compartment quota before you create anything.
 - A budget only informs you. A quota stops you.
 - Every lab reads its settings from `env.sh`. If something is empty, run `source ~/oke-course/env.sh` again.
@@ -464,6 +504,8 @@ At the end, delete your auth token, your Customer Secret Key and your API key in
 - Clean up after each session: load balancers, node pools, volumes, then the cluster.
 
 ## Skill check
+
+*Time: about 10 min*
 
 1. How many Ampere OCPUs are Always Free?
 2. Your PVC asks for 5 GB. How much of the 200 GB allowance does it use?

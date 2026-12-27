@@ -14,7 +14,24 @@ After this module you can:
 - Recognise typical chains of causes
 - Use and write runbooks
 
+## Time plan
+
+**Total time.** First round: **1 h 40 min** in 2 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| 31.1 Roles in an incident | 5 min | First | 1 |
+| 31.2 Eight stories | 15 min | First | 1 |
+| 31.3 Runbooks | 10 min | First | 1 |
+| 31.4 The postmortem | 5 min | First | 1 |
+| Practise it | 1 h | First | 2 |
+| Key points to remember | 5 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## 31.1 Roles in an incident
+
+*Time: about 5 min*
 
 | Role | Task |
 |---|---|
@@ -43,6 +60,8 @@ flowchart LR
 4. Without the last two boxes, you will meet the same incident again.
 
 ## 31.2 Eight stories
+
+*Time: about 15 min*
 
 Read the symptoms, stop, and write down your suspicion. Then read on.
 
@@ -190,6 +209,8 @@ Five seconds is a typical DNS timeout. CoreDNS had two copies with a small CPU l
 
 ## 31.3 Runbooks
 
+*Time: about 10 min*
+
 A runbook is for the tired colleague at night. Short, exact, with commands. Copy these and adapt them.
 
 ### Runbook A: Node is `NotReady`
@@ -271,6 +292,8 @@ Last tested:      Date and name
 
 ## 31.4 The postmortem
 
+*Time: about 5 min*
+
 Use the template in [Module 17](17-troubleshooting.md). Ask "why?" several times:
 
 > The shop was down. *Why?* All pods restarted. *Why?* The probe asked the database. *Why?* The template of the platform did it so. *Why did nobody notice?* There was no load test with a slow database.
@@ -281,11 +304,15 @@ The best measure is at the last "why": change the template, so that no team has 
 
 ## Practise it
 
+*Time: about 1 h*
+
 1. Choose a story. Build it in a test cluster. Repair it with a clock running.
 2. Write a postmortem of one page.
 3. Give your runbook to somebody who does not know the system. Each question is a gap in your text.
 
 ## Key points to remember
+
+*Time: about 5 min*
 
 - One leads, and everybody knows who.
 - First stop the harm.

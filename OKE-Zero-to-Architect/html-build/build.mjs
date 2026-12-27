@@ -40,7 +40,9 @@ const mods = stages.flatMap(([, keys], stage) => keys.map((key) => {
   const h1 = src.match(/^# (.*)$/m)[1];
   const id = /^00-\d/.test(key) ? 'foundation-' + key[3] : 'module-' + file.slice(0, 2);
   const num = /^00-\d/.test(key) ? 'F' + key[3] : String(Number(file.slice(0, 2)));
-  return { file, src, stage, id, num, title: h1.replace(/^(Module \d+|Foundation \d): /, '') };
+  const time = src.match(/^\*\*Total time\.\*\* First round: \*\*(?:(\d+) h)? ?(?:(\d+) min)?/m);
+  const min = time ? (time[1] ?? 0) * 60 + Number(time[2] ?? 0) : 0;      // 0: second round or reference
+  return { file, src, stage, id, num, min, title: h1.replace(/^(Module \d+|Foundation \d): /, '') };
 }));
 const missed = files.filter((f) => !mods.some((m) => m.file === f));
 if (missed.length) throw new Error('Not in a stage: ' + missed);
@@ -104,6 +106,7 @@ const render = (m) => {
   let html = md.render(src, { id: m.id, used: new Set() });
   html = html.replace(/<li>\[([ x])\] /g, '<li class="task"><label><input type="checkbox"><span>')
     .replace(/(<li class="task">[\s\S]*?)<\/li>/g, '$1</span></label></li>');
+  html = html.replace(/<td>(?:\d+ h ?)?(?:\d+ min)?<\/td>/g, (s) => s.replace(/(\d) /g, '$1&nbsp;'));      // keep "10 min" on one line
   if (m.num === '22') {        // question bank: tap a question to see its answer
     html = html.replace(/<p><strong>(\d+)\. ([\s\S]*?)<\/strong>\s*([\s\S]*?)<\/p>/g,
       (_, n, q, a) => `<details class="qa"><summary><b>${n}</b><span>${q}</span></summary><p>${a}</p></details>`);
@@ -154,8 +157,11 @@ const draw = (h) => h.replace(/@@DIAGRAM(\d+)@@/g, (_, i) => svgs[i].replace('<s
 
 // ---------- put the page together ----------
 const link = (m) => `<a href="#${m.id}" data-m="${m.id}"><b>${m.num}</b><span>${esc(m.title)}</span></a>`;
+const clock = (x) => [x >= 60 && Math.floor(x / 60) + ' h', x % 60 && (x % 60) + ' min'].filter(Boolean).join(' ');
+const stop = (m) => link(m).replace('</span>', `</span><small>${m.min ? clock(m.min) : m.stage === 6 ? 'Look up' : 'Second round'}</small>`)
+  .replace('<a ', `<a data-min="${m.min}" data-s="${m.stage}" `);
 const nav = stages.map(([name], s) => `<h2>${s < 6 ? `Stage ${s + 1}: ` : ''}${name}</h2>${mods.filter((m) => m.stage === s).map(link).join('')}`).join('');
-const map = stages.map(([name], s) => `<section class="line"><h2>${name}</h2><div class="stops">${mods.filter((m) => m.stage === s).map(link).join('')}</div></section>`).join('');
+const map = stages.map(([name], s) => `<section class="line"><h2>${name}</h2><div class="stops">${mods.filter((m) => m.stage === s).map(stop).join('')}</div></section>`).join('');
 const articles = mods.map((m, i) => {
   const p = mods[i - 1]; const n = mods[i + 1];
   return `<article id="${m.id}" data-t="${esc(m.title)}" data-n="${m.num}" hidden><header><p>${m.num[0] === 'F' ? 'Foundation ' + m.num[1] : 'Module ' + m.num}, ${stages[m.stage][0]}</p><h1 tabindex="-1">${esc(m.title)}</h1></header>

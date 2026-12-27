@@ -6,7 +6,21 @@ Previous: [Module 18: Capstone projects](18-capstone-projects.md) · [Course hom
 
 Fifty original questions in the style of a multiple-choice exam. They are **not** real exam questions. Choose one answer unless the question says otherwise. Aim for 40 or more correct. Two more exams and a quick quiz are in [Module 28](28-practice-exams.md). For each mistake, return to the module in brackets.
 
+## Time plan
+
+**Total time.** First round: **3 h 10 min** in 3 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Questions | 1 h 10 min | First | 1 |
+| Answers | 30 min | First | 2 |
+| Practical test | 1 h 30 min | First | 3 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Questions
+
+*Time: about 1 h 10 min*
 
 **1.** Which component stores the state of a Kubernetes cluster?
 A. kubelet  B. scheduler  C. kube-proxy  D. etcd
@@ -160,6 +174,8 @@ A. The time to restore service  B. The acceptable amount of data loss, measured 
 
 ## Answers
 
+*Time: about 30 min*
+
 <details>
 <summary>Open the answers</summary>
 
@@ -219,6 +235,8 @@ A. The time to restore service  B. The acceptable amount of data loss, measured 
 </details>
 
 ## Practical test
+
+*Time: about 1 h 30 min*
 
 Do this on a clean cluster, with only the documentation open:
 

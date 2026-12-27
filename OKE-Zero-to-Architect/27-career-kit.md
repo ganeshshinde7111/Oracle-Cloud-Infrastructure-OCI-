@@ -13,11 +13,33 @@ After this module you can:
 - Tell five prepared stories with the STAR method
 - Know which role fits you, and what it needs
 
+## Time plan
+
+**Total time.** First round: **7 h** in 5 sessions
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| One rule above all: be honest | 5 min | First | 1 |
+| 27.1 Which role fits? | 5 min | First | 1 |
+| 27.2 The CV | 2 h | First | 2 |
+| 27.3 The portfolio on GitHub | 3 h | First | 3 to 4 |
+| 27.4 Your five stories (STAR) | 1 h 30 min | First | 5 |
+| 27.5 No experience? What helps | 5 min | First | 5 |
+| 27.6 Before, during, after | 5 min | First | 5 |
+| 27.7 Questions to ask them | 5 min | First | 5 |
+| Key points to remember | 5 min | First | 5 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## One rule above all: be honest
+
+*Time: about 5 min*
 
 Never write that a lab was a production system, and never invent an employer or years. Interviewers find it out with two follow-up questions, and then nothing else you say counts. "Personal lab project" is completely respectable, if it is good.
 
 ## 27.1 Which role fits?
+
+*Time: about 5 min*
 
 | Role | Daily work | Most important modules |
 |---|---|---|
@@ -30,6 +52,8 @@ Never write that a lab was a production system, and never invent an employer or 
 | Cloud architect | Needs, design, decisions | All, mainly 16, 24, 30 |
 
 ## 27.2 The CV
+
+*Time: about 2 h*
 
 **Form:** one page up to about five years of experience, two at most after that. No photo or private data unless it is usual in your country. Send a PDF.
 
@@ -56,6 +80,8 @@ Never write that a lab was a production system, and never invent an employer or 
 
 ## 27.3 The portfolio on GitHub
 
+*Time: about 3 h*
+
 One good project is better than ten copied ones. Structure for a capstone from [Module 18](18-capstone-projects.md):
 
 ```text
@@ -77,6 +103,8 @@ oke-shop/
 A short section *"What went wrong and how I repaired it"* is what interviewers like most.
 
 ## 27.4 Your five stories (STAR)
+
+*Time: about 1 h 30 min*
 
 Prepare five stories. They answer almost all behaviour questions.
 
@@ -108,6 +136,8 @@ Use this only as a pattern. Do the exercise, and tell your own result.
 
 ## 27.5 No experience? What helps
 
+*Time: about 5 min*
+
 1. **Finish one capstone** and be able to rebuild it in front of someone.
 2. **Break things on purpose**, and write runbooks.
 3. **Help in open source:** correct documentation, repeat a reported error, answer beginners' questions.
@@ -116,6 +146,8 @@ Use this only as a pattern. Do the exercise, and tell your own result.
 6. **Apply** also if you meet about two thirds of the points. Job adverts are wishes.
 
 ## 27.6 Before, during, after
+
+*Time: about 5 min*
 
 **Before**
 
@@ -142,6 +174,8 @@ Use this only as a pattern. Do the exercise, and tell your own result.
 
 ## 27.7 Questions to ask them
 
+*Time: about 5 min*
+
 | Topic | Question |
 |---|---|
 | Platform | How many clusters, which versions, how do you upgrade? |
@@ -152,6 +186,8 @@ Use this only as a pattern. Do the exercise, and tell your own result.
 | Success | What should be better in six months because of me? |
 
 ## Key points to remember
+
+*Time: about 5 min*
 
 - Honest lab experience is better than invented production experience.
 - Action, object, result in each CV line.

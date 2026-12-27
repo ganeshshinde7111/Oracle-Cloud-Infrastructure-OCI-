@@ -16,7 +16,35 @@ After this module you can:
 - Design for high availability, disaster recovery, scale, security and cost
 - Write a clear architecture decision record
 
+## Time plan
+
+**Total time.** First round: **2 h 50 min** in 2 sessions · Labs with extra cost: **+2 h 30 min**
+
+| Part | Time | Round | Session |
+|---|---|---|---|
+| Start from zero | 5 min | First | 1 |
+| 16.1 Start with questions, not with services | 5 min | First | 1 |
+| 16.2 Reference architecture: production, one region | 5 min | First | 1 |
+| 16.3 High availability | 5 min | First | 1 |
+| 16.4 Disaster recovery | 10 min | First | 1 |
+| Lab 16A: A disaster recovery drill | 2 h 30 min | Extra cost |  |
+| 16.5 IP address planning | 5 min | First | 1 |
+| 16.6 One cluster or many? | 5 min | First | 1 |
+| 16.7 Large scale | 5 min | First | 1 |
+| 16.8 AI and GPU platforms | 5 min | First | 1 |
+| 16.9 Cost design | 5 min | First | 1 |
+| 16.10 Multi-region, hybrid and multicloud | 5 min | First | 1 |
+| 16.11 Landing zone | 5 min | First | 1 |
+| 16.12 Architecture decision record | 5 min | First | 1 |
+| 16.13 Design exercises | 1 h 30 min | First | 2 |
+| 16.14 Design review checklist | 5 min | First | 2 |
+| Key points to remember | 5 min | First | 2 |
+
+The times are estimates for a first try. [How to use them](README.md#how-much-time-you-need).
+
 ## Start from zero
+
+*Time: about 5 min*
 
 **Before this module:** Modules 4 to 14. You know the building blocks. Now you learn to choose.
 
@@ -54,6 +82,8 @@ For each design: write the needs, draw the picture, then point at each box and a
 
 ## 16.1 Start with questions, not with services
 
+*Time: about 5 min*
+
 | Area | Ask |
 |---|---|
 | Business | What does one hour of downtime cost? What is the budget? |
@@ -66,6 +96,8 @@ For each design: write the needs, draw the picture, then point at each box and a
 **Ask whether you need Kubernetes at all.** One small container may fit OCI Container Instances. An event handler may fit OCI Functions. An architect who recommends the simpler service earns trust.
 
 ## 16.2 Reference architecture: production, one region
+
+*Time: about 5 min*
 
 ```mermaid
 flowchart TB
@@ -98,6 +130,8 @@ flowchart TB
 | Delivery | Terraform and GitOps | Repeatable and auditable |
 
 ## 16.3 High availability
+
+*Time: about 5 min*
 
 | Failure | Protection |
 |---|---|
@@ -144,6 +178,8 @@ Details that catch people out:
 **Calculate the whole chain.** Components in series multiply: 99.95% × 99.99% × 99.95% ≈ 99.89%, which is about 9.6 hours of downtime a year. Check each service's current SLA in Oracle's service level documents.
 
 ## 16.4 Disaster recovery
+
+*Time: about 10 min*
 
 | Pattern | Typical RTO | Cost | How |
 |---|---|---|---|
@@ -200,6 +236,8 @@ Watch the last line: what do the users see?
 
 ### Lab 16A: A disaster recovery drill (paid)
 
+> **Time:** about 2 h 30 min, and 50 min of it is waiting
+>
 > **What we do:** You practise the loss of a whole region.
 >
 > **Why:** A plan that nobody has tested is only a hope.
@@ -266,6 +304,8 @@ oci bv volume create -c "$COMPARTMENT_ID" --region "$DR_REGION" --availability-d
 
 ## 16.5 IP address planning
 
+*Time: about 5 min*
+
 VCN-native networking uses many addresses. Work it out before you build.
 
 **Example:** 60 nodes, 31 pods per node.
@@ -277,6 +317,8 @@ VCN-native networking uses many addresses. Work it out before you build.
 A subnet loses three addresses to OCI. If addresses are scarce, use flannel, or a separate CIDR block added to the VCN for pods.
 
 ## 16.6 One cluster or many?
+
+*Time: about 5 min*
 
 | Choose one shared cluster | Choose several clusters |
 |---|---|
@@ -307,6 +349,8 @@ flowchart TD
 
 ## 16.7 Large scale
 
+*Time: about 5 min*
+
 - Enhanced clusters support up to 5,000 nodes with flannel, and up to 20,000 with Oracle's approval. VCN-native clusters support 2,000, and more on request.
 - Add or remove about 10% of nodes or pods at a time.
 - Tune CoreDNS, use NodeLocal DNSCache, and use API Priority and Fairness to protect the API server from noisy clients.
@@ -314,9 +358,13 @@ flowchart TD
 
 ## 16.8 AI and GPU platforms
 
+*Time: about 5 min*
+
 Decide between single-node inference (GPU node pool) and multi-node training (RDMA cluster network with self-managed nodes). Plan for node health checks, topology-aware scheduling, job queues such as [Kueue](https://kueue.sigs.k8s.io/), fast shared storage (Lustre), and image pre-loading. GPU capacity usually decides the region, so secure it before you design the rest.
 
 ## 16.9 Cost design
+
+*Time: about 5 min*
 
 | Lever | Typical effect |
 |---|---|
@@ -332,6 +380,8 @@ Decide between single-node inference (GPU node pool) and multi-node training (RD
 
 ## 16.10 Multi-region, hybrid and multicloud
 
+*Time: about 5 min*
+
 - **DRG** and remote peering connect regions. **FastConnect** or VPN connects data centres.
 - **Oracle Interconnect** gives private links to Azure and Google Cloud in selected regions.
 - Clusters stay independent. Manage them together with GitOps. Avoid one cluster stretched over regions.
@@ -339,9 +389,13 @@ Decide between single-node inference (GPU node pool) and multi-node training (RD
 
 ## 16.11 Landing zone
 
+*Time: about 5 min*
+
 Before the first cluster, agree on: compartments (network, security, platform, applications, per environment), IAM groups from your identity provider, hub-and-spoke network, tags for cost, budgets and quotas, Cloud Guard, central logs, and Vault. Oracle publishes [landing zone Terraform](https://github.com/oci-landing-zones) you can start from.
 
 ## 16.12 Architecture decision record
+
+*Time: about 5 min*
 
 Write one page for each important decision:
 
@@ -356,6 +410,8 @@ Review when:   Free pod addresses fall below 30%.
 ```
 
 ## 16.13 Design exercises
+
+*Time: about 1 h 30 min*
 
 Try each one before opening the answer. There is more than one good solution.
 
@@ -397,6 +453,8 @@ First ask whether OCI Container Instances with a managed database is enough. If 
 
 ## 16.14 Design review checklist
 
+*Time: about 5 min*
+
 - [ ] RTO and RPO agreed in writing, and tested
 - [ ] No single point of failure, or the risk is accepted by name
 - [ ] IP plan covers three years and upgrade surge
@@ -408,6 +466,8 @@ First ask whether OCI Container Instances with a managed database is enough. If 
 - [ ] Backup restored successfully in the last quarter
 
 ## Key points to remember
+
+*Time: about 5 min*
 
 - Needs first, services second.
 - Remove single points of failure, starting with the most probable.
