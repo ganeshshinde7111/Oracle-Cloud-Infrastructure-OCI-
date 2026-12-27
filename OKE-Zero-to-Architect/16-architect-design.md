@@ -4,6 +4,10 @@
 
 Previous: [Module 15: Terraform, CI/CD and GitOps](15-terraform-cicd-gitops.md) · [Course home](README.md) · Next: [Module 17: Troubleshooting](17-troubleshooting.md)
 
+> **Before you start.** You need: only for Lab 16A: the claim `data` from Lab 9A, and the Terraform files from Lab 15A. Everything else is reading and design.
+>
+> First load your settings with `source ~/oke-course/env.sh`. Quick check: `kubectl -n storage get pvc data`. If something is missing, see [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break).
+
 ## Learning objectives
 
 After this module you can:

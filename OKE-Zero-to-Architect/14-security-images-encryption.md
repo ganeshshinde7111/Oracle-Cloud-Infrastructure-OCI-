@@ -4,6 +4,10 @@
 
 Previous: [Module 13: Security I](13-security-access-control.md) · [Course home](README.md) · Next: [Module 15: Terraform, CI/CD and GitOps](15-terraform-cicd-gitops.md)
 
+> **Before you start.** You need: your images in the registry (Module 2), and the namespace `demo` with the Secret `ocirsecret` (Lab 8B).
+>
+> First load your settings with `source ~/oke-course/env.sh`. Quick check: `echo "$IMAGE"; kubectl -n demo get secret ocirsecret`. If something is missing, see [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break).
+
 ## Learning objectives
 
 After this module you can:
@@ -136,7 +140,7 @@ SIGN_KEY_ID=$(oci kms management key create -c "$COMPARTMENT_ID" --display-name 
 The Secrets Store CSI driver mounts Vault secrets as files. With workload identity there is no stored credential.
 
 ```bash
-SECRET_VALUE=$(openssl rand -base64 24 | base64 -w0)
+SECRET_VALUE=$(openssl rand -base64 24 | base64 | tr -d '\n')
 oci vault secret create-base64 -c "$COMPARTMENT_ID" --vault-id "$VAULT_ID" --key-id "$KEY_ID" \
   --secret-name demo-db-password --secret-content-content "$SECRET_VALUE"
 unset SECRET_VALUE
@@ -147,7 +151,7 @@ helm install oci-provider oci-provider/oci-secrets-store-csi-driver-provider -n 
 
 **What each line does**
 
-- `SECRET_VALUE=$(openssl rand -base64 24 | base64 -w0)`: a random password. The second `base64` is the form that OCI wants. `-w0` means "all in one line".
+- `SECRET_VALUE=$(openssl rand -base64 24 | base64 | tr -d '\n')`: a random password. The second `base64` is the form that OCI wants. `tr -d '\n'` removes the line ends, so that all is in one line.
 - `oci vault secret create-base64 ...`: puts it into the Vault, encrypted with your key.
 - `unset SECRET_VALUE`: removes it from your terminal.
 - `helm repo add ...`, `helm install oci-provider ... -n kube-system`: installs the driver and the OCI part on all nodes.
@@ -559,7 +563,7 @@ yum-config-manager --enable ol8_developer
 yum install -y oci-fss-utils
 INIT
 oci ce node-pool update --node-pool-id "$NODE_POOL_ID" --force \
-  --node-metadata "{\"user_data\":\"$(base64 -w0 fss-init.sh)\"}"
+  --node-metadata "{\"user_data\":\"$(base64 < fss-init.sh | tr -d '\n')\"}"
 ```
 
 **What each line does**

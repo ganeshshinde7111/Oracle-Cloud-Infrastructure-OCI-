@@ -250,13 +250,15 @@ summary{padding:12px 16px;font-weight:600;cursor:pointer}details>:not(summary){m
 <h2 id="home-before-you-start">Before you start</h2>
 <ul>
 <li>You need a computer with internet access. Linux skills are taught in Foundation 1.</li>
-<li>Commands are written for Bash. On Windows, use WSL or OCI Cloud Shell.</li>
+<li>Commands are written for Bash. On Windows use WSL, and on a Mac type <code>bash</code> first. <a href="#foundation-1-prepare-your-computer">Foundation 1</a> shows how.</li>
+<li>Run commands one after the other, and do not paste a whole block. <a href="#module-00-how-to-read-any-command-in-this-course">This is why</a>.</li>
+<li>You had a break and deleted the cluster? <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>. You are done? <a href="#module-00-09-finish-for-good">Finish for good</a>.</li>
 <li>Values in <code>&lt;angle brackets&gt;</code> and names such as <code>REPLACE_WITH_...</code> are for you to fill in.</li>
 <li>Blocks marked <code># fragment</code> are parts of a larger manifest and cannot be applied alone.</li>
 <li>Never commit auth tokens, passwords, private keys, kubeconfig files or Terraform state to Git.</li>
 </ul>
 <h2 id="home-accuracy">Accuracy</h2>
-<p>The whole course was reviewed again at the end of December 2026. Facts were checked against Oracle's documentation in <strong>December 2026</strong>. Standard Kubernetes manifests were checked against the Kubernetes schemas (custom resources only for valid YAML), CLI command names and options against OCI CLI 3.99.1, and the Terraform code with <code>terraform validate</code>. The Helm chart and the Kyverno policy in Module 32 were tested with their command line tools. The labs of Modules 1, 3, 25 and 29 and the Helm and Kustomize labs of Module 32 were run with Docker and a <em>kind</em> cluster (Kubernetes 1.34), and so were most parts of Modules 8, 10, 13 and 17 that need no OCI service. One result could not be confirmed there: that the network policies really block traffic. The labs that use OCI were <strong>not</strong> run on a live tenancy, so expect small differences and please report them. Cloud services change often. When this course and <a href="https://docs.oracle.com/en-us/iaas/Content/ContEng/home.htm" target="_blank" rel="noopener">Oracle's documentation</a> disagree, follow Oracle.</p>
+<p>The whole course was reviewed again at the end of December 2026. Facts were checked against Oracle's documentation in <strong>December 2026</strong>. Standard Kubernetes manifests were checked against the Kubernetes schemas (custom resources only for valid YAML), CLI command names and options against OCI CLI 3.99.1, and the Terraform code with <code>terraform validate</code>. The labs of Modules 1, 3, 25 and 29 and the Helm and Kustomize labs of Module 32 were run with Docker and a <em>kind</em> cluster (Kubernetes 1.34), and so were most parts of Modules 8, 10, 13 and 17 that need no OCI service. The network policies were tested with Calico, and the Kyverno and Velero labs were run too, with Velero saving to a local S3 test server. The labs that use OCI were <strong>not</strong> run on a live tenancy, so expect small differences and please report them. Cloud services change often. When this course and <a href="https://docs.oracle.com/en-us/iaas/Content/ContEng/home.htm" target="_blank" rel="noopener">Oracle's documentation</a> disagree, follow Oracle.</p>
 <p>This is an independent community course. It is not affiliated with or endorsed by Oracle. Oracle, MyLearn and OCI are trademarks of Oracle.</p>
 </div>
 </article>
@@ -320,7 +322,38 @@ summary{padding:12px 16px;font-weight:600;cursor:pointer}details>:not(summary){m
 <figure class="diagram"><svg role="img" aria-label="Diagram" id="dgm0" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: 276px; min-width: 276px;" viewBox="0 0 276 421" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#dgm0{font-family:Inter,sans-serif;font-size:15px;fill:#0b1020;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#dgm0 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#dgm0 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#dgm0 .error-icon{fill:#eef2ff;}#dgm0 .error-text{fill:#110d00;stroke:#110d00;}#dgm0 .edge-thickness-normal{stroke-width:1px;}#dgm0 .edge-thickness-thick{stroke-width:3.5px;}#dgm0 .edge-pattern-solid{stroke-dasharray:0;}#dgm0 .edge-thickness-invisible{stroke-width:0;fill:none;}#dgm0 .edge-pattern-dashed{stroke-dasharray:3;}#dgm0 .edge-pattern-dotted{stroke-dasharray:2;}#dgm0 .marker{fill:#3d4660;stroke:#3d4660;}#dgm0 .marker.cross{stroke:#3d4660;}#dgm0 svg{font-family:Inter,sans-serif;font-size:15px;}#dgm0 p{margin:0;}#dgm0 .label{font-family:Inter,sans-serif;color:#0b1020;}#dgm0 .cluster-label text{fill:#110d00;}#dgm0 .cluster-label span{color:#110d00;}#dgm0 .cluster-label span p{background-color:transparent;}#dgm0 .label text,#dgm0 span{fill:#0b1020;color:#0b1020;}#dgm0 .node rect,#dgm0 .node circle,#dgm0 .node ellipse,#dgm0 .node polygon,#dgm0 .node path{fill:#ffffff;stroke:#1240e0;stroke-width:1px;}#dgm0 .rough-node .label text,#dgm0 .node .label text,#dgm0 .image-shape .label,#dgm0 .icon-shape .label{text-anchor:middle;}#dgm0 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#dgm0 .rough-node .label,#dgm0 .node .label,#dgm0 .image-shape .label,#dgm0 .icon-shape .label{text-align:center;}#dgm0 .node.clickable{cursor:pointer;}#dgm0 .root .anchor path{fill:#3d4660!important;stroke-width:0;stroke:#3d4660;}#dgm0 .arrowheadPath{fill:#0b0b0b;}#dgm0 .edgePaths .path{stroke:#3d4660;stroke-width:1px;}#dgm0 .flowchart-link{stroke:#3d4660;fill:none;}#dgm0 .edgeLabel{background-color:#ffffff;text-align:center;}#dgm0 .edgeLabel p{background-color:#ffffff;}#dgm0 .edgeLabel rect{opacity:0.5;background-color:#ffffff;fill:#ffffff;}#dgm0 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#dgm0 .cluster rect{fill:#eef2ff;stroke:#9fb2f5;stroke-width:1px;}#dgm0 .cluster text{fill:#110d00;}#dgm0 .cluster span{color:#110d00;}#dgm0 .node .collapsed-indicator{fill:#9fb2f5;stroke:none;opacity:0.6;}#dgm0 .node .collapsed-separator{stroke:#9fb2f5;stroke-width:0.75px;}#dgm0 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:Inter,sans-serif;font-size:12px;background:#eef2ff;border:1px solid hsl(225.8823529412, 60%, 86.6666666667%);border-radius:2px;pointer-events:none;z-index:100;}#dgm0 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#0b1020;}#dgm0 rect.text{fill:none;stroke-width:0;}#dgm0 .icon-shape,#dgm0 .image-shape{background-color:#ffffff;text-align:center;}#dgm0 .icon-shape p,#dgm0 .image-shape p{background-color:#ffffff;padding:2px;}#dgm0 .icon-shape .label rect,#dgm0 .image-shape .label rect{opacity:0.5;background-color:#ffffff;fill:#ffffff;}#dgm0 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#dgm0 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#dgm0 .node .neo-node{stroke:#1240e0;}#dgm0 [data-look="neo"].node rect,#dgm0 [data-look="neo"].cluster rect,#dgm0 [data-look="neo"].node polygon{stroke:url(#dgm0-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm0 [data-look="neo"].swimlane.cluster rect{filter:none;}#dgm0 [data-look="neo"].node path{stroke:url(#dgm0-gradient);stroke-width:1px;}#dgm0 [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm0 [data-look="neo"].node .neo-line path{stroke:#1240e0;filter:none;}#dgm0 [data-look="neo"].node circle{stroke:url(#dgm0-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm0 [data-look="neo"].node circle .state-start{fill:#000000;}#dgm0 [data-look="neo"].icon-shape .icon{fill:url(#dgm0-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm0 [data-look="neo"].icon-shape .icon-neo path{stroke:url(#dgm0-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm0 :root{--mermaid-font-family:Inter,sans-serif;}</style><g><marker id="dgm0_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="dgm0_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="dgm0_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></path></marker><marker id="dgm0_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></polygon></marker><marker id="dgm0_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="dgm0_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="dgm0_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="dgm0_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="dgm0_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="dgm0_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="dgm0_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5;"></path></marker><marker id="dgm0_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"></g><g class="edgePaths"><path d="M138,83L138,87.167C138,91.333,138,99.667,138,107.333C138,115,138,122,138,125.5L138,129" id="dgm0-L_A_B_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_A_B_0" data-points="W3sieCI6MTM4LCJ5Ijo4M30seyJ4IjoxMzgsInkiOjEwOH0seyJ4IjoxMzgsInkiOjEzM31d" data-look="classic" marker-end="url(#dgm0_flowchart-v2-pointEnd)"></path><path d="M138,185.5L138,189.667C138,193.833,138,202.167,138,209.833C138,217.5,138,224.5,138,228L138,231.5" id="dgm0-L_B_C_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_B_C_0" data-points="W3sieCI6MTM4LCJ5IjoxODUuNX0seyJ4IjoxMzgsInkiOjIxMC41fSx7IngiOjEzOCwieSI6MjM1LjV9XQ==" data-look="classic" marker-end="url(#dgm0_flowchart-v2-pointEnd)"></path><path d="M138,288L138,292.167C138,296.333,138,304.667,138,312.333C138,320,138,327,138,330.5L138,334" id="dgm0-L_C_D_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_C_D_0" data-points="W3sieCI6MTM4LCJ5IjoyODh9LHsieCI6MTM4LCJ5IjozMTN9LHsieCI6MTM4LCJ5IjozMzh9XQ==" data-look="classic" marker-end="url(#dgm0_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel"><g class="label" data-id="L_A_B_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_B_C_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_C_D_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g></g><g class="nodes"><g class="node default" id="dgm0-flowchart-A-0" data-look="classic" transform="translate(138, 45.5)"><rect class="basic label-container" style="" x="-130" y="-37.5" width="260" height="75"></rect><g class="label" style="" transform="translate(-100, -22.5)"><rect></rect><foreignObject width="200" height="45"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 200px; text-align: center; width: 200px;"><span class="nodeLabel"><p>Your program, for example a web server</p></span></div></foreignObject></g></g><g class="node default" id="dgm0-flowchart-B-1" data-look="classic" transform="translate(138, 159.25)"><rect class="basic label-container" style="" x="-60.734375" y="-26.25" width="121.46875" height="52.5"></rect><g class="label" style="" transform="translate(-30.734375, -11.25)"><rect></rect><foreignObject width="61.46875" height="22.5"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Libraries</p></span></div></foreignObject></g></g><g class="node default" id="dgm0-flowchart-C-3" data-look="classic" transform="translate(138, 261.75)"><rect class="basic label-container" style="" x="-52.6796875" y="-26.25" width="105.359375" height="52.5"></rect><g class="label" style="" transform="translate(-22.6796875, -11.25)"><rect></rect><foreignObject width="45.359375" height="22.5"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Kernel</p></span></div></foreignObject></g></g><g class="node default" id="dgm0-flowchart-D-5" data-look="classic" transform="translate(138, 375.5)"><rect class="basic label-container" style="" x="-130" y="-37.5" width="260" height="75"></rect><g class="label" style="" transform="translate(-100, -22.5)"><rect></rect><foreignObject width="200" height="45"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 200px; text-align: center; width: 200px;"><span class="nodeLabel"><p>Hardware: CPU, memory, disk, network</p></span></div></foreignObject></g></g></g></g></g><defs><filter id="dgm0-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="dgm0-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><linearGradient id="dgm0-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#1240e0" stop-opacity="1"></stop><stop offset="100%" stop-color="hsl(226.875, 60%, 83.7254901961%)" stop-opacity="1"></stop></linearGradient></svg></figure>
 <h2 id="foundation-1-f1-2-the-linux-command-line">F1.2 The Linux command line</h2>
 <p>You will type commands in this course. The program that reads them is the <strong>shell</strong>. The most common one is <strong>Bash</strong>.</p>
-<p><strong>Where can you practise?</strong> On Linux or macOS, open <em>Terminal</em>. On Windows, install <em>WSL</em> (Windows Subsystem for Linux). Or use <em>Cloud Shell</em> in the OCI Console after you have an account.</p>
+<h3 id="foundation-1-prepare-your-computer">Prepare your computer</h3>
+<p>All commands in this course are written for Bash. Do this once:</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Your computer</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Windows</strong></td>
+<td>Open <em>PowerShell</em> as administrator and run <code>wsl --install</code>. Restart the computer, open the program <em>Ubuntu</em> and choose a user name and a password. Type all commands of this course there, and <strong>not</strong> in PowerShell</td>
+</tr>
+<tr>
+<td><strong>macOS</strong></td>
+<td>Open <em>Terminal</em> and type <code>bash</code> first, in every new window. The Mac normally uses a different shell (<code>zsh</code>), and some commands of this course do not work there. Tools are easy to install with <a href="https://brew.sh" target="_blank" rel="noopener">Homebrew</a>, for example <code>brew install jq</code></td>
+</tr>
+<tr>
+<td><strong>Linux</strong></td>
+<td>Open <em>Terminal</em></td>
+</tr>
+<tr>
+<td><strong>No installation possible</strong></td>
+<td>Use <em>Cloud Shell</em> in the OCI Console after you have an account</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Test it:</strong> type <code>echo $BASH_VERSION</code>. If you see a number, you are in Bash. If the line is empty, you are not: type <code>bash</code>.</p>
+<blockquote>
+<p><strong>While you type a password, you see nothing</strong>, not even stars. This is normal. Type it and press Enter.</p>
+</blockquote>
 <h3 id="foundation-1-how-a-command-is-built">How a command is built</h3>
 <div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code>ls       -l         /home
 command  option     argument
@@ -2534,7 +2567,7 @@ git revert <span class="hljs-attr">--no-edit</span> HEAD     <span class="hljs-c
 </ul>
 <p>You have just done what GitOps does with a cluster: change, review, merge, revert.</p>
 <p><strong>Picture: two branches in Git</strong></p>
-<figure class="diagram"><svg role="img" aria-label="Diagram" id="dgm20" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 367.908203125px; min-width: 320px;" viewBox="-159.908203125 -21.5 367.908203125 175.2158203125" role="graphics-document document" aria-roledescription="gitGraph"><style>#dgm20{font-family:Inter,sans-serif;font-size:15px;fill:#0b1020;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#dgm20 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#dgm20 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#dgm20 .error-icon{fill:#eef2ff;}#dgm20 .error-text{fill:#110d00;stroke:#110d00;}#dgm20 .edge-thickness-normal{stroke-width:1px;}#dgm20 .edge-thickness-thick{stroke-width:3.5px;}#dgm20 .edge-pattern-solid{stroke-dasharray:0;}#dgm20 .edge-thickness-invisible{stroke-width:0;fill:none;}#dgm20 .edge-pattern-dashed{stroke-dasharray:3;}#dgm20 .edge-pattern-dotted{stroke-dasharray:2;}#dgm20 .marker{fill:#3d4660;stroke:#3d4660;}#dgm20 .marker.cross{stroke:#3d4660;}#dgm20 svg{font-family:Inter,sans-serif;font-size:15px;}#dgm20 p{margin:0;}#dgm20 .commit-id,#dgm20 .commit-msg,#dgm20 .branch-label{fill:lightgrey;color:lightgrey;font-family:'trebuchet ms',verdana,arial,sans-serif;font-family:var(--mermaid-font-family);}#dgm20 .branch-label0{fill:#0b1020;}#dgm20 .commit0{stroke:hsl(0, 0%, 75%);fill:hsl(0, 0%, 75%);}#dgm20 .commit-highlight0{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label0{fill:hsl(0, 0%, 75%);}#dgm20 .arrow0{stroke:hsl(0, 0%, 75%);}#dgm20 .branch-label1{fill:#0b1020;}#dgm20 .commit1{stroke:hsl(226.875, 100%, 68.7254901961%);fill:hsl(226.875, 100%, 68.7254901961%);}#dgm20 .commit-highlight1{stroke:rgb(159.4999999999, 124.6093749999, 0);fill:rgb(159.4999999999, 124.6093749999, 0);}#dgm20 .label1{fill:hsl(226.875, 100%, 68.7254901961%);}#dgm20 .arrow1{stroke:hsl(226.875, 100%, 68.7254901961%);}#dgm20 .branch-label2{fill:#0b1020;}#dgm20 .commit2{stroke:hsl(225.8823529412, 100%, 71.6666666667%);fill:hsl(225.8823529412, 100%, 71.6666666667%);}#dgm20 .commit-highlight2{stroke:rgb(144.4999999998, 110.4999999999, 0);fill:rgb(144.4999999998, 110.4999999999, 0);}#dgm20 .label2{fill:hsl(225.8823529412, 100%, 71.6666666667%);}#dgm20 .arrow2{stroke:hsl(225.8823529412, 100%, 71.6666666667%);}#dgm20 .branch-label3{fill:#0b1020;}#dgm20 .commit3{stroke:hsl(-30, 0%, 75%);fill:hsl(-30, 0%, 75%);}#dgm20 .commit-highlight3{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label3{fill:hsl(-30, 0%, 75%);}#dgm20 .arrow3{stroke:hsl(-30, 0%, 75%);}#dgm20 .branch-label4{fill:#0b1020;}#dgm20 .commit4{stroke:hsl(-60, 0%, 75%);fill:hsl(-60, 0%, 75%);}#dgm20 .commit-highlight4{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label4{fill:hsl(-60, 0%, 75%);}#dgm20 .arrow4{stroke:hsl(-60, 0%, 75%);}#dgm20 .branch-label5{fill:#0b1020;}#dgm20 .commit5{stroke:hsl(-90, 0%, 75%);fill:hsl(-90, 0%, 75%);}#dgm20 .commit-highlight5{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label5{fill:hsl(-90, 0%, 75%);}#dgm20 .arrow5{stroke:hsl(-90, 0%, 75%);}#dgm20 .branch-label6{fill:#0b1020;}#dgm20 .commit6{stroke:hsl(60, 0%, 75%);fill:hsl(60, 0%, 75%);}#dgm20 .commit-highlight6{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label6{fill:hsl(60, 0%, 75%);}#dgm20 .arrow6{stroke:hsl(60, 0%, 75%);}#dgm20 .branch-label7{fill:#0b1020;}#dgm20 .commit7{stroke:hsl(120, 0%, 75%);fill:hsl(120, 0%, 75%);}#dgm20 .commit-highlight7{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label7{fill:hsl(120, 0%, 75%);}#dgm20 .arrow7{stroke:hsl(120, 0%, 75%);}#dgm20 .branch-label8{fill:#0b1020;}#dgm20 .commit8{stroke:hsl(0, 0%, 75%);fill:hsl(0, 0%, 75%);}#dgm20 .commit-highlight8{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label8{fill:hsl(0, 0%, 75%);}#dgm20 .arrow8{stroke:hsl(0, 0%, 75%);}#dgm20 .branch-label9{fill:#0b1020;}#dgm20 .commit9{stroke:hsl(226.875, 100%, 68.7254901961%);fill:hsl(226.875, 100%, 68.7254901961%);}#dgm20 .commit-highlight9{stroke:rgb(159.4999999999, 124.6093749999, 0);fill:rgb(159.4999999999, 124.6093749999, 0);}#dgm20 .label9{fill:hsl(226.875, 100%, 68.7254901961%);}#dgm20 .arrow9{stroke:hsl(226.875, 100%, 68.7254901961%);}#dgm20 .branch-label10{fill:#0b1020;}#dgm20 .commit10{stroke:hsl(225.8823529412, 100%, 71.6666666667%);fill:hsl(225.8823529412, 100%, 71.6666666667%);}#dgm20 .commit-highlight10{stroke:rgb(144.4999999998, 110.4999999999, 0);fill:rgb(144.4999999998, 110.4999999999, 0);}#dgm20 .label10{fill:hsl(225.8823529412, 100%, 71.6666666667%);}#dgm20 .arrow10{stroke:hsl(225.8823529412, 100%, 71.6666666667%);}#dgm20 .branch-label11{fill:#0b1020;}#dgm20 .commit11{stroke:hsl(-30, 0%, 75%);fill:hsl(-30, 0%, 75%);}#dgm20 .commit-highlight11{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label11{fill:hsl(-30, 0%, 75%);}#dgm20 .arrow11{stroke:hsl(-30, 0%, 75%);}#dgm20 .branch{stroke-width:1;stroke:#3d4660;stroke-dasharray:2;}#dgm20 .commit-label{font-size:10px;fill:#201900;}#dgm20 .commit-label-bkg{font-size:10px;fill:#dfe6ff;opacity:0.5;}#dgm20 .tag-label{font-size:10px;fill:#0b1020;}#dgm20 .tag-label-bkg{fill:#ffffff;stroke:#1240e0;}#dgm20 .tag-hole{fill:#0b1020;}#dgm20 .commit-merge{stroke:#ffffff;fill:#ffffff;}#dgm20 .commit-reverse{stroke:#ffffff;fill:#ffffff;stroke-width:3;}#dgm20 .commit-highlight-inner{stroke:#ffffff;fill:#ffffff;}#dgm20 .arrow{stroke-width:8;stroke-linecap:round;fill:none;}#dgm20 .gitTitleText{text-anchor:middle;font-size:18px;fill:#0b1020;}#dgm20 .node .neo-node{stroke:#1240e0;}#dgm20 [data-look="neo"].node rect,#dgm20 [data-look="neo"].cluster rect,#dgm20 [data-look="neo"].node polygon{stroke:url(#dgm20-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm20 [data-look="neo"].swimlane.cluster rect{filter:none;}#dgm20 [data-look="neo"].node path{stroke:url(#dgm20-gradient);stroke-width:1px;}#dgm20 [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm20 [data-look="neo"].node .neo-line path{stroke:#1240e0;filter:none;}#dgm20 [data-look="neo"].node circle{stroke:url(#dgm20-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm20 [data-look="neo"].node circle .state-start{fill:#000000;}#dgm20 [data-look="neo"].icon-shape .icon{fill:url(#dgm20-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm20 [data-look="neo"].icon-shape .icon-neo path{stroke:url(#dgm20-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm20 :root{--mermaid-font-family:Inter,sans-serif;}</style><g></g><defs><linearGradient id="dgm20-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#1240e0" stop-opacity="1"></stop><stop offset="100%" stop-color="hsl(226.875, 60%, 83.7254901961%)" stop-opacity="1"></stop></linearGradient></defs><g class="commit-bullets"></g><g class="commit-labels"></g><g><line x1="0" y1="-2" x2="200" y2="-2" class="branch branch0"></line><rect class="branchLabelBkg label0" style="" rx="4" ry="4" x="-68.0625" y="0.5" width="52.0625" height="23" transform="translate(-19, -14)"></rect><g class="branchLabel"><g class="label branch-label0" transform="translate(-78.0625, -13.5)"><text><tspan xml:space="preserve" dy="1em" x="0" class="row">main</tspan></text></g></g><line x1="0" y1="88" x2="200" y2="88" class="branch branch1"></line><rect class="branchLabelBkg label1" style="" rx="4" ry="4" x="-132.908203125" y="0.5" width="116.908203125" height="23" transform="translate(-19, 76)"></rect><g class="branchLabel"><g class="label branch-label1" transform="translate(-142.908203125, 76.5)"><text><tspan xml:space="preserve" dy="1em" x="0" class="row">more-replicas</tspan></text></g></g></g><g class="commit-arrows"><path d="M 10 -2 L 10 68 A 20 20, 0, 0, 0, 30 88 L 60 88" class="arrow arrow1"></path><path d="M 10 -2 L 110 -2" class="arrow arrow0"></path><path d="M 60 88 L 90 88 A 20 20, 0, 0, 0, 110 68 L 110 -2" class="arrow arrow1"></path><path d="M 110 -2 L 160 -2" class="arrow arrow0"></path></g><g class="commit-bullets"><circle cx="10" cy="-2" r="10" class="commit 2 replicas commit0"></circle><circle cx="60" cy="88" r="10" class="commit 5 replicas commit1"></circle><circle cx="110" cy="-2" r="10" class="commit 2-360e2d3 commit0"></circle><circle cx="110" cy="-2" r="6" class="commit commit-merge 2-360e2d3 commit0"></circle><circle cx="160" cy="-2" r="10" class="commit revert to 2 commit0"></circle></g><g class="commit-labels"><g transform="translate(-28.7859375, 25.6453125) rotate(-45, 0, -2)"><rect class="commit-label-bkg" x="-15.0078125" y="11.5" width="50.015625" height="17"></rect><text x="-13.0078125" y="23" class="commit-label">2 replicas</text></g><g transform="translate(-28.7265625, 25.5921875) rotate(-45, 50, 88)"><rect class="commit-label-bkg" x="35.0703125" y="101.5" width="49.859375" height="17"></rect><text x="37.0703125" y="113" class="commit-label">5 replicas</text></g><g transform="translate(-29.759687500000002, 26.5165625) rotate(-45, 150, -2)"><rect class="commit-label-bkg" x="133.7109375" y="11.5" width="52.578125" height="16"></rect><text x="135.7109375" y="23" class="commit-label">revert to 2</text></g></g></svg></figure>
+<figure class="diagram"><svg role="img" aria-label="Diagram" id="dgm20" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 367.908203125px; min-width: 320px;" viewBox="-159.908203125 -21.5 367.908203125 175.2158203125" role="graphics-document document" aria-roledescription="gitGraph"><style>#dgm20{font-family:Inter,sans-serif;font-size:15px;fill:#0b1020;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#dgm20 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#dgm20 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#dgm20 .error-icon{fill:#eef2ff;}#dgm20 .error-text{fill:#110d00;stroke:#110d00;}#dgm20 .edge-thickness-normal{stroke-width:1px;}#dgm20 .edge-thickness-thick{stroke-width:3.5px;}#dgm20 .edge-pattern-solid{stroke-dasharray:0;}#dgm20 .edge-thickness-invisible{stroke-width:0;fill:none;}#dgm20 .edge-pattern-dashed{stroke-dasharray:3;}#dgm20 .edge-pattern-dotted{stroke-dasharray:2;}#dgm20 .marker{fill:#3d4660;stroke:#3d4660;}#dgm20 .marker.cross{stroke:#3d4660;}#dgm20 svg{font-family:Inter,sans-serif;font-size:15px;}#dgm20 p{margin:0;}#dgm20 .commit-id,#dgm20 .commit-msg,#dgm20 .branch-label{fill:lightgrey;color:lightgrey;font-family:'trebuchet ms',verdana,arial,sans-serif;font-family:var(--mermaid-font-family);}#dgm20 .branch-label0{fill:#0b1020;}#dgm20 .commit0{stroke:hsl(0, 0%, 75%);fill:hsl(0, 0%, 75%);}#dgm20 .commit-highlight0{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label0{fill:hsl(0, 0%, 75%);}#dgm20 .arrow0{stroke:hsl(0, 0%, 75%);}#dgm20 .branch-label1{fill:#0b1020;}#dgm20 .commit1{stroke:hsl(226.875, 100%, 68.7254901961%);fill:hsl(226.875, 100%, 68.7254901961%);}#dgm20 .commit-highlight1{stroke:rgb(159.4999999999, 124.6093749999, 0);fill:rgb(159.4999999999, 124.6093749999, 0);}#dgm20 .label1{fill:hsl(226.875, 100%, 68.7254901961%);}#dgm20 .arrow1{stroke:hsl(226.875, 100%, 68.7254901961%);}#dgm20 .branch-label2{fill:#0b1020;}#dgm20 .commit2{stroke:hsl(225.8823529412, 100%, 71.6666666667%);fill:hsl(225.8823529412, 100%, 71.6666666667%);}#dgm20 .commit-highlight2{stroke:rgb(144.4999999998, 110.4999999999, 0);fill:rgb(144.4999999998, 110.4999999999, 0);}#dgm20 .label2{fill:hsl(225.8823529412, 100%, 71.6666666667%);}#dgm20 .arrow2{stroke:hsl(225.8823529412, 100%, 71.6666666667%);}#dgm20 .branch-label3{fill:#0b1020;}#dgm20 .commit3{stroke:hsl(-30, 0%, 75%);fill:hsl(-30, 0%, 75%);}#dgm20 .commit-highlight3{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label3{fill:hsl(-30, 0%, 75%);}#dgm20 .arrow3{stroke:hsl(-30, 0%, 75%);}#dgm20 .branch-label4{fill:#0b1020;}#dgm20 .commit4{stroke:hsl(-60, 0%, 75%);fill:hsl(-60, 0%, 75%);}#dgm20 .commit-highlight4{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label4{fill:hsl(-60, 0%, 75%);}#dgm20 .arrow4{stroke:hsl(-60, 0%, 75%);}#dgm20 .branch-label5{fill:#0b1020;}#dgm20 .commit5{stroke:hsl(-90, 0%, 75%);fill:hsl(-90, 0%, 75%);}#dgm20 .commit-highlight5{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label5{fill:hsl(-90, 0%, 75%);}#dgm20 .arrow5{stroke:hsl(-90, 0%, 75%);}#dgm20 .branch-label6{fill:#0b1020;}#dgm20 .commit6{stroke:hsl(60, 0%, 75%);fill:hsl(60, 0%, 75%);}#dgm20 .commit-highlight6{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label6{fill:hsl(60, 0%, 75%);}#dgm20 .arrow6{stroke:hsl(60, 0%, 75%);}#dgm20 .branch-label7{fill:#0b1020;}#dgm20 .commit7{stroke:hsl(120, 0%, 75%);fill:hsl(120, 0%, 75%);}#dgm20 .commit-highlight7{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label7{fill:hsl(120, 0%, 75%);}#dgm20 .arrow7{stroke:hsl(120, 0%, 75%);}#dgm20 .branch-label8{fill:#0b1020;}#dgm20 .commit8{stroke:hsl(0, 0%, 75%);fill:hsl(0, 0%, 75%);}#dgm20 .commit-highlight8{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label8{fill:hsl(0, 0%, 75%);}#dgm20 .arrow8{stroke:hsl(0, 0%, 75%);}#dgm20 .branch-label9{fill:#0b1020;}#dgm20 .commit9{stroke:hsl(226.875, 100%, 68.7254901961%);fill:hsl(226.875, 100%, 68.7254901961%);}#dgm20 .commit-highlight9{stroke:rgb(159.4999999999, 124.6093749999, 0);fill:rgb(159.4999999999, 124.6093749999, 0);}#dgm20 .label9{fill:hsl(226.875, 100%, 68.7254901961%);}#dgm20 .arrow9{stroke:hsl(226.875, 100%, 68.7254901961%);}#dgm20 .branch-label10{fill:#0b1020;}#dgm20 .commit10{stroke:hsl(225.8823529412, 100%, 71.6666666667%);fill:hsl(225.8823529412, 100%, 71.6666666667%);}#dgm20 .commit-highlight10{stroke:rgb(144.4999999998, 110.4999999999, 0);fill:rgb(144.4999999998, 110.4999999999, 0);}#dgm20 .label10{fill:hsl(225.8823529412, 100%, 71.6666666667%);}#dgm20 .arrow10{stroke:hsl(225.8823529412, 100%, 71.6666666667%);}#dgm20 .branch-label11{fill:#0b1020;}#dgm20 .commit11{stroke:hsl(-30, 0%, 75%);fill:hsl(-30, 0%, 75%);}#dgm20 .commit-highlight11{stroke:rgb(63.75, 63.75, 63.75);fill:rgb(63.75, 63.75, 63.75);}#dgm20 .label11{fill:hsl(-30, 0%, 75%);}#dgm20 .arrow11{stroke:hsl(-30, 0%, 75%);}#dgm20 .branch{stroke-width:1;stroke:#3d4660;stroke-dasharray:2;}#dgm20 .commit-label{font-size:10px;fill:#201900;}#dgm20 .commit-label-bkg{font-size:10px;fill:#dfe6ff;opacity:0.5;}#dgm20 .tag-label{font-size:10px;fill:#0b1020;}#dgm20 .tag-label-bkg{fill:#ffffff;stroke:#1240e0;}#dgm20 .tag-hole{fill:#0b1020;}#dgm20 .commit-merge{stroke:#ffffff;fill:#ffffff;}#dgm20 .commit-reverse{stroke:#ffffff;fill:#ffffff;stroke-width:3;}#dgm20 .commit-highlight-inner{stroke:#ffffff;fill:#ffffff;}#dgm20 .arrow{stroke-width:8;stroke-linecap:round;fill:none;}#dgm20 .gitTitleText{text-anchor:middle;font-size:18px;fill:#0b1020;}#dgm20 .node .neo-node{stroke:#1240e0;}#dgm20 [data-look="neo"].node rect,#dgm20 [data-look="neo"].cluster rect,#dgm20 [data-look="neo"].node polygon{stroke:url(#dgm20-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm20 [data-look="neo"].swimlane.cluster rect{filter:none;}#dgm20 [data-look="neo"].node path{stroke:url(#dgm20-gradient);stroke-width:1px;}#dgm20 [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm20 [data-look="neo"].node .neo-line path{stroke:#1240e0;filter:none;}#dgm20 [data-look="neo"].node circle{stroke:url(#dgm20-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm20 [data-look="neo"].node circle .state-start{fill:#000000;}#dgm20 [data-look="neo"].icon-shape .icon{fill:url(#dgm20-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm20 [data-look="neo"].icon-shape .icon-neo path{stroke:url(#dgm20-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#dgm20 :root{--mermaid-font-family:Inter,sans-serif;}</style><g></g><defs><linearGradient id="dgm20-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#1240e0" stop-opacity="1"></stop><stop offset="100%" stop-color="hsl(226.875, 60%, 83.7254901961%)" stop-opacity="1"></stop></linearGradient></defs><g class="commit-bullets"></g><g class="commit-labels"></g><g><line x1="0" y1="-2" x2="200" y2="-2" class="branch branch0"></line><rect class="branchLabelBkg label0" style="" rx="4" ry="4" x="-68.0625" y="0.5" width="52.0625" height="23" transform="translate(-19, -14)"></rect><g class="branchLabel"><g class="label branch-label0" transform="translate(-78.0625, -13.5)"><text><tspan xml:space="preserve" dy="1em" x="0" class="row">main</tspan></text></g></g><line x1="0" y1="88" x2="200" y2="88" class="branch branch1"></line><rect class="branchLabelBkg label1" style="" rx="4" ry="4" x="-132.908203125" y="0.5" width="116.908203125" height="23" transform="translate(-19, 76)"></rect><g class="branchLabel"><g class="label branch-label1" transform="translate(-142.908203125, 76.5)"><text><tspan xml:space="preserve" dy="1em" x="0" class="row">more-replicas</tspan></text></g></g></g><g class="commit-arrows"><path d="M 10 -2 L 10 68 A 20 20, 0, 0, 0, 30 88 L 60 88" class="arrow arrow1"></path><path d="M 10 -2 L 110 -2" class="arrow arrow0"></path><path d="M 60 88 L 90 88 A 20 20, 0, 0, 0, 110 68 L 110 -2" class="arrow arrow1"></path><path d="M 110 -2 L 160 -2" class="arrow arrow0"></path></g><g class="commit-bullets"><circle cx="10" cy="-2" r="10" class="commit 2 replicas commit0"></circle><circle cx="60" cy="88" r="10" class="commit 5 replicas commit1"></circle><circle cx="110" cy="-2" r="10" class="commit 2-fa56cdf commit0"></circle><circle cx="110" cy="-2" r="6" class="commit commit-merge 2-fa56cdf commit0"></circle><circle cx="160" cy="-2" r="10" class="commit revert to 2 commit0"></circle></g><g class="commit-labels"><g transform="translate(-28.7859375, 25.6453125) rotate(-45, 0, -2)"><rect class="commit-label-bkg" x="-15.0078125" y="11.5" width="50.015625" height="17"></rect><text x="-13.0078125" y="23" class="commit-label">2 replicas</text></g><g transform="translate(-28.7265625, 25.5921875) rotate(-45, 50, 88)"><rect class="commit-label-bkg" x="35.0703125" y="101.5" width="49.859375" height="17"></rect><text x="37.0703125" y="113" class="commit-label">5 replicas</text></g><g transform="translate(-29.759687500000002, 26.5165625) rotate(-45, 150, -2)"><rect class="commit-label-bkg" x="133.7109375" y="11.5" width="52.578125" height="16"></rect><text x="135.7109375" y="23" class="commit-label">revert to 2</text></g></g></svg></figure>
 <p><strong>How to read it</strong></p>
 <ol>
 <li>Each dot is a saved state, a commit. Time goes to the right.</li>
@@ -3141,7 +3174,17 @@ oci iam region list <span class="hljs-attr">--output</span> table  <span class="
 <li><code>cat ~/.oci/oci_api_key_public.pem</code>: shows the <em>public</em> key. Copy it to your profile in the Console. OCI then trusts requests that are signed with the private key.</li>
 <li><code>oci iam region list --output table</code>: a harmless request. If it works, address, key and rights are all correct.</li>
 </ul>
-<p>Install <a href="https://kubernetes.io/docs/tasks/tools/" target="_blank" rel="noopener">kubectl</a>, <a href="https://helm.sh/docs/intro/install/" target="_blank" rel="noopener">Helm</a> and <code>jq</code>. Keep kubectl within one minor version of the cluster.</p>
+<p>Install <a href="https://kubernetes.io/docs/tasks/tools/" target="_blank" rel="noopener">kubectl</a>, <a href="https://helm.sh/docs/intro/install/" target="_blank" rel="noopener">Helm</a> and <code>jq</code> (<code>sudo apt install jq</code> on Ubuntu and WSL, <code>brew install jq</code> on a Mac). Keep kubectl within one minor version of the cluster. Terraform is needed only from Module 15.</p>
+<p><strong>Check all tools at once:</strong></p>
+<div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code><span class="hljs-keyword">for</span> T <span class="hljs-keyword">in</span> git python3 curl openssl jq docker oci kubectl helm; <span class="hljs-keyword">do</span>
+  <span class="hljs-built_in">command</span> <span class="hljs-attr">-v</span> <span class="hljs-string">&quot;<span class="hljs-variable">$T</span>&quot;</span> &gt;/dev/null &amp;&amp; <span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;ok       <span class="hljs-variable">$T</span>&quot;</span> || <span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;MISSING  <span class="hljs-variable">$T</span>&quot;</span>
+<span class="hljs-keyword">done</span>
+</code></pre></div>
+<p><strong>What each line does</strong></p>
+<ul>
+<li><code>for T in ...; do ... done</code>: does the same for each name in the list.</li>
+<li><code>command -v &quot;$T&quot; &gt;/dev/null &amp;&amp; echo &quot;ok&quot; || echo &quot;MISSING&quot;</code>: asks the shell if it knows this program. If a line says <code>MISSING</code>, install it before you go on. If you use Podman, a missing <code>docker</code> is fine.</li>
+</ul>
 <h2 id="module-00-0-6-lab-0c-compartment-budget-and-the-variables-file">0.6 Lab 0C: Compartment, budget and the variables file</h2>
 <blockquote>
 <p><strong>What we do:</strong> You create a place for the labs (a compartment), a file with your settings, and a cost alarm.</p>
@@ -3163,7 +3206,7 @@ oci iam region list <span class="hljs-attr">--output</span> table  <span class="
 export TENANCY_ID=&quot;$TENANCY_ID&quot;
 export COMPARTMENT_ID=&quot;$COMPARTMENT_ID&quot;
 export REGION=&quot;CHANGE_ME&quot;          # for example ap-mumbai-1
-export K8S_VERSION=&quot;v1.37.1&quot;       # see Module 4 to list supported versions
+export K8S_VERSION=&quot;v1.36.6&quot;       # one behind the newest, so that Module 11 has something to upgrade
 export OCIR_NS=&quot;$(oci os ns get --query data --raw-output)&quot;
 ENV</span>
 
@@ -3200,6 +3243,7 @@ ENV
 <li><code>LAB_PROFILE ... if ... else ... fi</code>: chooses small free machines or normal paid ones for all later labs.</li>
 <li><code>oke_image() { ... }</code>: a function, which means a command of your own. It asks OCI for all node images and picks the newest one for a version and a processor.</li>
 </ul>
+<p><strong>Why not the newest Kubernetes version?</strong> In December 2026 the newest one is <code>v1.37.1</code>. You start one minor version lower on purpose, because you practise the upgrade in Module 11. Versions change every few months. After your first <code>source</code>, look which ones exist with <code>oci ce cluster-options get --cluster-option-id all --query 'data.&quot;kubernetes-versions&quot;'</code>. Choose the highest patch of the <strong>second newest</strong> minor version, and never one that ends in <code>.0</code>.</p>
 <p><code>oke_image</code> needs <code>jq</code>. Images ending in <code>-878</code> are skipped because Oracle says not to use them for self-managed nodes. For a cheaper paid lab, set <code>NODE_COUNT=2</code>. If E5 is not offered in your region, use <code>VM.Standard.E4.Flex</code>.</p>
 <p>Edit <code>env.sh</code>, set your region, then load it. Do this at the start of every session:</p>
 <div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code><span class="hljs-built_in">source</span> ~/oke-course/env.sh
@@ -3209,8 +3253,11 @@ ENV
 <li><code>source ~/oke-course/env.sh</code>: runs the file in <em>this</em> terminal, so its variables and the function <code>oke_image</code> exist here. A new terminal knows nothing, so load it each time.</li>
 </ul>
 <p>Create a budget with an email alert. Set the amount to what you are willing to spend in a month, in your account's currency. A budget <strong>warns</strong> you. It does not stop spending.</p>
+<p><strong>Run the next line alone</strong>, type your answer and press Enter:</p>
 <div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code><span class="hljs-built_in">read</span> <span class="hljs-attr">-rp</span> <span class="hljs-string">&quot;Alert email: &quot;</span> ALERT_EMAIL
-BUDGET_ID=$(oci budgets budget budget create \
+</code></pre></div>
+<p>Then go on:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code>BUDGET_ID=$(oci budgets budget budget create \
   <span class="hljs-attr">--compartment-id</span> <span class="hljs-string">&quot;<span class="hljs-variable">$TENANCY_ID</span>&quot;</span> <span class="hljs-attr">--amount</span> 50 <span class="hljs-attr">--reset-period</span> MONTHLY \
   <span class="hljs-attr">--target-type</span> COMPARTMENT <span class="hljs-attr">--targets</span> <span class="hljs-string">&quot;[\&quot;<span class="hljs-variable">$COMPARTMENT_ID</span>\&quot;]&quot;</span> \
   <span class="hljs-attr">--display-name</span> oke-course-budget <span class="hljs-attr">--query</span> <span class="hljs-string">&#x27;data.id&#x27;</span> <span class="hljs-attr">--raw-output</span>)
@@ -3359,6 +3406,13 @@ tool      where: which     action   thing   how to show it
 </tr>
 </tbody>
 </table></div>
+<p><strong>How to copy commands safely</strong></p>
+<ol>
+<li><strong>Do not paste a whole block at once.</strong> Run one command, look at the result, and then take the next one. A command that ends with <code>\</code> continues in the next line, so copy these lines together. The same is true from <code>cat &gt; file &lt;&lt;...</code> to its end word.</li>
+<li><strong>Some commands wait for you.</strong> <code>read</code> asks a question, and <code>-w</code>, <code>port-forward</code> and <code>logs -f</code> run until you press Ctrl+C. If you paste more lines behind them, these lines can get lost, or are taken as your answer.</li>
+<li><strong>An empty variable is the most common mistake.</strong> If a command complains about a missing ID, look at the variable, for example <code>echo &quot;$CLUSTER_ID&quot;</code>. If it is empty, load <code>env.sh</code> again.</li>
+<li>If the terminal shows only <code>&gt;</code> and waits, a quote or an end word is missing. Press Ctrl+C and start this command again.</li>
+</ol>
 <p><strong>Four questions before each command:</strong> What does it change? In which cluster and compartment? What do I expect to see? How do I undo it?</p>
 <h2 id="module-00-0-7-the-clean-up-routine">0.7 The clean-up routine</h2>
 <p>On a paid account this is the most important habit in the course. Three nodes, a cluster fee, a load balancer and a few volumes keep costing money all night.</p>
@@ -3422,6 +3476,103 @@ oci compute instance list <span class="hljs-attr">-c</span> <span class="hljs-st
 <li>A controller <em>inside</em> the cluster does this deletion. If you delete the cluster first, nobody is left to remove load balancers and volumes, and you keep paying.</li>
 </ol>
 <p>To pause instead of deleting, scale the node pool to zero: <code>oci ce node-pool update --node-pool-id &lt;id&gt; --size 0 --force</code>. You still pay for an enhanced control plane, load balancers and volumes.</p>
+<h2 id="module-00-0-8-come-back-after-a-break">0.8 Come back after a break</h2>
+<p>You deleted the cluster to save money, and now you want to continue with Module 10? This is normal, and takes about half an hour. Your files in <code>~/oke-course</code> and the network in OCI are still there.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>source ~/oke-course/env.sh</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Only <strong>steps 5, 6 and 7</strong> of <a href="#module-04">Lab 4B</a>: cluster, node pool, access. Do the steps 1 to 4 again only if you deleted the network too</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>source ~/oke-course/env.sh</code> again. The new OCIDs were added at the end of the file, and the last value wins</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Your application, if the next module needs it: <a href="#module-08">Lab 8B</a> (the application <code>demo</code>), and Lab 8A (<code>shop</code>) for the network policies of Module 13</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Look at the box <strong>Before you start</strong> at the beginning of the module</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Two traps:</strong></p>
+<ul>
+<li>The new cluster has a <strong>new OCID</strong>. IAM policies that contain the old one (labs 8G, 10F, 13E and 14B) no longer match. Delete them and create them again.</li>
+<li>An old <code>kubectl</code> context may still point to the deleted cluster. <code>kubectl config current-context</code> shows which one you use.</li>
+</ul>
+<h2 id="module-00-0-9-finish-for-good">0.9 Finish for good</h2>
+<p>When you no longer need the course, delete everything. First do the clean-up routine of 0.7. Then ask OCI what is left in your compartment:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code><span class="hljs-built_in">source</span> ~/oke-course/env.sh
+oci search resource structured-search \
+  <span class="hljs-attr">--query-text</span> <span class="hljs-string">&quot;query all resources where compartmentId = &#x27;<span class="hljs-variable">$COMPARTMENT_ID</span>&#x27;&quot;</span> \
+  <span class="hljs-attr">--query</span> <span class="hljs-string">&#x27;data.items[].{type:&quot;resource-type&quot;,name:&quot;display-name&quot;,state:&quot;lifecycle-state&quot;}&#x27;</span> <span class="hljs-attr">--output</span> table
+</code></pre></div>
+<p><strong>What each line does</strong></p>
+<ul>
+<li><code>oci search resource structured-search</code>: searches through all services at once, in your region.</li>
+<li><code>--query-text &quot;query all resources where compartmentId = ...&quot;</code>: only things that are directly in your course compartment. Entries with the state <code>TERMINATED</code> or <code>DELETED</code> disappear by themselves later.</li>
+</ul>
+<p>Delete what you see, from top to bottom:</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where it came from</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Instances, databases, file systems and mount targets, volumes, <strong>backups</strong></td>
+<td>Modules 7, 8, 9, 16</td>
+<td>These cost money. Look also in the second region if you did Lab 16A</td>
+</tr>
+<tr>
+<td>Bastion, log groups, alarms, topics, capacity reservations</td>
+<td>Modules 5, 10, 12</td>
+<td></td>
+</tr>
+<tr>
+<td>Images in the registry, buckets</td>
+<td>Modules 2, 13, 32</td>
+<td>A bucket must be empty before you can delete it</td>
+</tr>
+<tr>
+<td>Vault</td>
+<td>Module 14</td>
+<td>OCI deletes a vault only after a waiting time of at least 7 days. Data that was encrypted with its keys is lost</td>
+</tr>
+<tr>
+<td>VCN</td>
+<td>Lab 4B</td>
+<td>The Console can delete the VCN together with its subnets and gateways</td>
+</tr>
+<tr>
+<td>Policies in this compartment, dynamic groups and the budget</td>
+<td>Modules 0, 7, 8, 9, 14</td>
+<td>Dynamic groups and the budget are in the root compartment</td>
+</tr>
+<tr>
+<td>The compartment <code>oke-course</code></td>
+<td>Module 0</td>
+<td>Possible only when it is empty</td>
+</tr>
+</tbody>
+</table></div>
+<p>At the end, delete your auth token, your Customer Secret Key and your API key in the Console, if you made them only for this course. Look at <strong>Billing &amp; Cost Management &gt; Cost Analysis</strong> after two days: the costs of the compartment must be zero.</p>
 <h2 id="module-00-key-points-to-remember">Key points to remember</h2>
 <ul>
 <li>Set a budget alert and a compartment quota before you create anything.</li>
@@ -7892,6 +8043,10 @@ oci ce work-request-error list <span class="hljs-attr">-c</span> <span class="hl
 <nav class="turn" aria-label="Previous and next module"><a href="#module-03"><small>Previous</small>Kubernetes Basics</a><a href="#module-05"><small>Next</small>Setting Up Cluster Access</a></nav></div></article>
 <article id="module-05" data-t="Setting Up Cluster Access" data-n="5" hidden><header><p>Module 5, OKE core</p><h1 tabindex="-1">Setting Up Cluster Access</h1></header>
 <div class="body"><p><strong>Level:</strong> Intermediate · <strong>Cost:</strong> Bastion is free · <strong>MyLearn module covered:</strong> 5</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: the cluster from Lab 4B, with running nodes.</p>
+<p>First load your settings with <code>source ~/oke-course/env.sh</code>. Quick check: <code>kubectl get nodes</code>. If something is missing, see <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>.</p>
+</blockquote>
 <h2 id="module-05-learning-objectives">Learning objectives</h2>
 <p>After this module you can:</p>
 <ul>
@@ -8404,6 +8559,10 @@ ssh <span class="hljs-attr">-i</span> ~/.ssh/id_rsa <span class="hljs-attr">-p</
 <nav class="turn" aria-label="Previous and next module"><a href="#module-04"><small>Previous</small>Introduction to OKE and Managed Nodes</a><a href="#module-06"><small>Next</small>Virtual Nodes</a></nav></div></article>
 <article id="module-06" data-t="Virtual Nodes" data-n="6" hidden><header><p>Module 6, OKE core</p><h1 tabindex="-1">Virtual Nodes</h1></header>
 <div class="body"><p><strong>Level:</strong> Intermediate · <strong>Cost:</strong> Paid (enhanced cluster, virtual nodes and pod resources) · <strong>MyLearn module covered:</strong> 6</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: the network from Lab 4B, and an <em>enhanced</em> cluster.</p>
+<p>First load your settings with <code>source ~/oke-course/env.sh</code>. Quick check: <code>echo &quot;$CLUSTER_TYPE&quot;</code>. If something is missing, see <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>.</p>
+</blockquote>
 <h2 id="module-06-learning-objectives">Learning objectives</h2>
 <p>After this module you can:</p>
 <ul>
@@ -9044,6 +9203,10 @@ oci ce virtual-node-pool delete <span class="hljs-attr">--virtual-node-pool-id</
 <nav class="turn" aria-label="Previous and next module"><a href="#module-05"><small>Previous</small>Setting Up Cluster Access</a><a href="#module-08"><small>Next</small>Deploying Applications and Load Balancing</a></nav></div></article>
 <article id="module-08" data-t="Deploying Applications and Load Balancing" data-n="8" hidden><header><p>Module 8, OKE core</p><h1 tabindex="-1">Deploying Applications and Load Balancing</h1></header>
 <div class="body"><p><strong>Level:</strong> Intermediate to advanced · <strong>Cost:</strong> Load balancers are billed per hour and by bandwidth. MySQL and GPU labs are the most expensive in the course. One 10 Mbps load balancer fits Always Free · <strong>MyLearn module covered:</strong> 8</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: the cluster from Lab 4B. For Lab 8B also your images <code>1.0</code> and <code>2.0</code> in the registry (Module 2).</p>
+<p>First load your settings with <code>source ~/oke-course/env.sh</code>. Quick check: <code>kubectl get nodes; echo &quot;$IMAGE&quot;</code>. If something is missing, see <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>.</p>
+</blockquote>
 <h2 id="module-08-learning-objectives">Learning objectives</h2>
 <p>After this module you can:</p>
 <ul>
@@ -9332,9 +9495,12 @@ kubectl <span class="hljs-attr">-n</span> shop port-forward svc/web 8080:80     
 </blockquote>
 <p>Kubernetes needs a registry secret, in the <strong>same namespace</strong> as the pod.</p>
 <div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code>kubectl create namespace demo
-<span class="hljs-built_in">read</span> <span class="hljs-attr">-rp</span> <span class="hljs-string">&quot;OCIR username (without the namespace): &quot;</span> OCIR_USER
-<span class="hljs-built_in">read</span> <span class="hljs-attr">-rsp</span> <span class="hljs-string">&quot;Auth token: &quot;</span> OCIR_TOKEN; <span class="hljs-built_in">echo</span>
-kubectl <span class="hljs-attr">-n</span> demo create secret docker-registry ocirsecret \
+</code></pre></div>
+<p><strong>Run the next line alone</strong>, and answer both questions. You see nothing while you type the token:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code><span class="hljs-built_in">read</span> <span class="hljs-attr">-rp</span> <span class="hljs-string">&quot;OCIR username (without the namespace): &quot;</span> OCIR_USER; <span class="hljs-built_in">read</span> <span class="hljs-attr">-rsp</span> <span class="hljs-string">&quot;Auth token: &quot;</span> OCIR_TOKEN; <span class="hljs-built_in">echo</span>
+</code></pre></div>
+<p>Then go on:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code>kubectl <span class="hljs-attr">-n</span> demo create secret docker-registry ocirsecret \
   <span class="hljs-attr">--docker-server</span>=<span class="hljs-string">&quot;<span class="hljs-variable">$OCIR_HOST</span>&quot;</span> <span class="hljs-attr">--docker-username</span>=<span class="hljs-string">&quot;<span class="hljs-variable">$OCIR_NS</span>/<span class="hljs-variable">$OCIR_USER</span>&quot;</span> <span class="hljs-attr">--docker-password</span>=<span class="hljs-string">&quot;<span class="hljs-variable">$OCIR_TOKEN</span>&quot;</span>
 <span class="hljs-built_in">unset</span> OCIR_TOKEN
 </code></pre></div>
@@ -11168,6 +11334,10 @@ kubectl <span class="hljs-attr">-n</span> demo delete svc demo-lb demo-nlb <span
 <nav class="turn" aria-label="Previous and next module"><a href="#module-06"><small>Previous</small>Virtual Nodes</a><a href="#module-09"><small>Next</small>Storage</a></nav></div></article>
 <article id="module-09" data-t="Storage" data-n="9" hidden><header><p>Module 9, OKE core</p><h1 tabindex="-1">Storage</h1></header>
 <div class="body"><p><strong>Level:</strong> Intermediate · <strong>Cost:</strong> Volumes and file systems are billed by size, performance and time. On the free profile, two 50 GB volumes fit beside two 50 GB boot volumes · <strong>MyLearn module covered:</strong> 9</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: the cluster from Lab 4B. The labs do not need the applications of Module 8.</p>
+<p>First load your settings with <code>source ~/oke-course/env.sh</code>. Quick check: <code>kubectl get nodes</code>. If something is missing, see <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>.</p>
+</blockquote>
 <h2 id="module-09-learning-objectives">Learning objectives</h2>
 <p>After this module you can:</p>
 <ul>
@@ -11748,7 +11918,7 @@ oci ce node-pool create <span class="hljs-attr">-c</span> <span class="hljs-stri
   <span class="hljs-attr">--placement-configs</span> <span class="hljs-string">&quot;[{\&quot;availabilityDomain\&quot;:\&quot;<span class="hljs-variable">$AD</span>\&quot;,\&quot;subnetId\&quot;:\&quot;<span class="hljs-variable">$WRK_SUBNET</span>\&quot;}]&quot;</span> \
   <span class="hljs-attr">--cni-type</span> OCI_VCN_IP_NATIVE <span class="hljs-attr">--pod-subnet-ids</span> <span class="hljs-string">&quot;[\&quot;<span class="hljs-variable">$POD_SUBNET</span>\&quot;]&quot;</span> <span class="hljs-attr">--max-pods-per-node</span> 31 \
   <span class="hljs-attr">--initial-node-labels</span> <span class="hljs-string">&#x27;[{&quot;key&quot;:&quot;uhp&quot;,&quot;value&quot;:&quot;supported&quot;}]&#x27;</span> \
-  <span class="hljs-attr">--node-metadata</span> <span class="hljs-string">&quot;{\&quot;user_data\&quot;:\&quot;<span class="hljs-subst">$(base64 -w0 uhp-init.sh)</span>\&quot;}&quot;</span> \
+  <span class="hljs-attr">--node-metadata</span> <span class="hljs-string">&quot;{\&quot;user_data\&quot;:\&quot;<span class="hljs-subst">$(base64 &lt; uhp-init.sh | tr -d &#x27;\n&#x27;)</span>\&quot;}&quot;</span> \
   <span class="hljs-attr">--wait-for-state</span> SUCCEEDED <span class="hljs-attr">--wait-for-state</span> FAILED
 </code></pre></div>
 <p><strong>What each line does</strong></p>
@@ -12341,6 +12511,10 @@ kubectl get pv
 <nav class="turn" aria-label="Previous and next module"><a href="#module-08"><small>Previous</small>Deploying Applications and Load Balancing</a><a href="#module-07"><small>Next</small>Self-Managed Nodes</a></nav></div></article>
 <article id="module-07" data-t="Self-Managed Nodes" data-n="7" hidden><header><p>Module 7, Production</p><h1 tabindex="-1">Self-Managed Nodes</h1></header>
 <div class="body"><p><strong>Level:</strong> Advanced · <strong>Cost:</strong> Paid (enhanced cluster), plus a compute instance · <strong>MyLearn module covered:</strong> 7</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: an <em>enhanced</em> cluster from Lab 4B, and your SSH key.</p>
+<p>First load your settings with <code>source ~/oke-course/env.sh</code>. Quick check: <code>kubectl get nodes</code>. If something is missing, see <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>.</p>
+</blockquote>
 <h2 id="module-07-learning-objectives">Learning objectives</h2>
 <p>After this module you can:</p>
 <ul>
@@ -12642,6 +12816,10 @@ oci compute instance terminate <span class="hljs-attr">--instance-id</span> &lt;
 <nav class="turn" aria-label="Previous and next module"><a href="#module-09"><small>Previous</small>Storage</a><a href="#module-10"><small>Next</small>Cluster Administration and Scaling</a></nav></div></article>
 <article id="module-10" data-t="Cluster Administration and Scaling" data-n="10" hidden><header><p>Module 10, Production</p><h1 tabindex="-1">Cluster Administration and Scaling</h1></header>
 <div class="body"><p><strong>Level:</strong> Intermediate to advanced · <strong>Cost:</strong> Extra nodes created by the scaling labs are billed. Add-on, autoscaler and Karpenter labs need an enhanced cluster · <strong>MyLearn module covered:</strong> 10 (administration, capacity, scaling, DNS)</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: the cluster from Lab 4B, and the application <code>demo</code> from Lab 8B for the autoscaling and quota labs.</p>
+<p>First load your settings with <code>source ~/oke-course/env.sh</code>. Quick check: <code>kubectl -n demo get deploy demo</code>. If something is missing, see <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>.</p>
+</blockquote>
 <h2 id="module-10-learning-objectives">Learning objectives</h2>
 <p>After this module you can:</p>
 <ul>
@@ -13020,7 +13198,7 @@ bash /var/run/oke-init.sh <span class="hljs-attr">--kubelet-extra-args</span> <s
 /usr/libexec/oci-growfs <span class="hljs-attr">-y</span>
 INIT
 oci ce node-pool update <span class="hljs-attr">--node-pool-id</span> <span class="hljs-string">&quot;<span class="hljs-variable">$NODE_POOL_ID</span>&quot;</span> <span class="hljs-attr">--force</span> \
-  <span class="hljs-attr">--node-metadata</span> <span class="hljs-string">&quot;{\&quot;user_data\&quot;:\&quot;<span class="hljs-subst">$(base64 -w0 cloud-init.sh)</span>\&quot;}&quot;</span>
+  <span class="hljs-attr">--node-metadata</span> <span class="hljs-string">&quot;{\&quot;user_data\&quot;:\&quot;<span class="hljs-subst">$(base64 &lt; cloud-init.sh | tr -d &#x27;\n&#x27;)</span>\&quot;}&quot;</span>
 </code></pre></div>
 <p><strong>What each line does</strong></p>
 <ul>
@@ -13801,6 +13979,10 @@ oci ce cluster disable-addon <span class="hljs-attr">--cluster-id</span> <span c
 <nav class="turn" aria-label="Previous and next module"><a href="#module-07"><small>Previous</small>Self-Managed Nodes</a><a href="#module-11"><small>Next</small>Upgrades and Life Cycle</a></nav></div></article>
 <article id="module-11" data-t="Upgrades and Life Cycle" data-n="11" hidden><header><p>Module 11, Production</p><h1 tabindex="-1">Upgrades and Life Cycle</h1></header>
 <div class="body"><p><strong>Level:</strong> Advanced · <strong>Cost:</strong> Works on a basic cluster. Node cycling needs an enhanced cluster · <strong>MyLearn module covered:</strong> 10 (upgrading control plane and worker nodes)</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: a cluster that is <strong>not</strong> on the newest version, so that there is something to upgrade. Best with the application <code>demo</code> from Lab 8B, so that you can see that it keeps running.</p>
+<p>First load your settings with <code>source ~/oke-course/env.sh</code>. Quick check: <code>kubectl version</code>. If something is missing, see <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>.</p>
+</blockquote>
 <h2 id="module-11-learning-objectives">Learning objectives</h2>
 <p>After this module you can:</p>
 <ul>
@@ -13938,7 +14120,7 @@ kubectl get pdb <span class="hljs-attr">-A</span>
 <p><strong>How:</strong> One command. Oracle replaces its own machines one after the other.</p>
 <p><strong>You are done when:</strong> <code>kubectl version</code> shows the new server version, and your application never stopped.</p>
 </blockquote>
-<p>To practise, create a cluster one version behind the newest, using <code>K8S_VERSION</code> in Lab 4B.</p>
+<p>Your <code>env.sh</code> from Module 0 starts one version behind the newest, so there is something to upgrade. If the list in 11.2 shows no available upgrade, your cluster is already on the newest version. Then read the labs now, and do them when OKE releases the next one, or build a test cluster with an older <code>K8S_VERSION</code>.</p>
 <div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code><span class="hljs-built_in">export</span> NEW=&lt;one-of-the-available-upgrades&gt;     <span class="hljs-comment"># for example v1.37.1</span>
 oci ce cluster update <span class="hljs-attr">--cluster-id</span> <span class="hljs-string">&quot;<span class="hljs-variable">$CLUSTER_ID</span>&quot;</span> <span class="hljs-attr">--kubernetes-version</span> <span class="hljs-string">&quot;<span class="hljs-variable">$NEW</span>&quot;</span> \
   <span class="hljs-attr">--wait-for-state</span> SUCCEEDED <span class="hljs-attr">--wait-for-state</span> FAILED
@@ -14321,6 +14503,10 @@ oci ce cluster complete-credential-rotation <span class="hljs-attr">--cluster-id
 <nav class="turn" aria-label="Previous and next module"><a href="#module-10"><small>Previous</small>Cluster Administration and Scaling</a><a href="#module-12"><small>Next</small>Observability</a></nav></div></article>
 <article id="module-12" data-t="Observability" data-n="12" hidden><header><p>Module 12, Production</p><h1 tabindex="-1">Observability</h1></header>
 <div class="body"><p><strong>Level:</strong> Intermediate to advanced · <strong>Cost:</strong> OCI metrics for OKE are included. Logging has a free monthly allowance · <strong>MyLearn module covered:</strong> 10 (observing Kubernetes clusters)</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: the cluster from Lab 4B, and the application <code>demo</code> from Lab 8B.</p>
+<p>First load your settings with <code>source ~/oke-course/env.sh</code>. Quick check: <code>kubectl -n demo get deploy demo</code>. If something is missing, see <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>.</p>
+</blockquote>
 <h2 id="module-12-learning-objectives">Learning objectives</h2>
 <p>After this module you can:</p>
 <ul>
@@ -14580,9 +14766,12 @@ metric name            interval  filter by dimension  statistic  trigger
 <div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code>oci monitoring metric list <span class="hljs-attr">-c</span> <span class="hljs-string">&quot;<span class="hljs-variable">$COMPARTMENT_ID</span>&quot;</span> <span class="hljs-attr">--namespace</span> oci_oke <span class="hljs-attr">--query</span> <span class="hljs-string">&#x27;data[].name&#x27;</span> | <span class="hljs-built_in">sort</span> <span class="hljs-attr">-u</span>
 oci monitoring metric-data summarize-metrics-data <span class="hljs-attr">-c</span> <span class="hljs-string">&quot;<span class="hljs-variable">$COMPARTMENT_ID</span>&quot;</span> <span class="hljs-attr">--namespace</span> oci_oke \
   <span class="hljs-attr">--query-text</span> <span class="hljs-string">&#x27;UnschedulablePods[1m].max()&#x27;</span>
-
-<span class="hljs-built_in">read</span> <span class="hljs-attr">-rp</span> <span class="hljs-string">&quot;Alert email: &quot;</span> ALERT_EMAIL
-TOPIC=$(oci ons topic create <span class="hljs-attr">-c</span> <span class="hljs-string">&quot;<span class="hljs-variable">$COMPARTMENT_ID</span>&quot;</span> <span class="hljs-attr">--name</span> oke-alerts <span class="hljs-attr">--query</span> <span class="hljs-string">&#x27;data.&quot;topic-id&quot;&#x27;</span> <span class="hljs-attr">--raw-output</span>)
+</code></pre></div>
+<p><strong>Run the next line alone</strong>, type your answer and press Enter:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code><span class="hljs-built_in">read</span> <span class="hljs-attr">-rp</span> <span class="hljs-string">&quot;Alert email: &quot;</span> ALERT_EMAIL
+</code></pre></div>
+<p>Then go on:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code>TOPIC=$(oci ons topic create <span class="hljs-attr">-c</span> <span class="hljs-string">&quot;<span class="hljs-variable">$COMPARTMENT_ID</span>&quot;</span> <span class="hljs-attr">--name</span> oke-alerts <span class="hljs-attr">--query</span> <span class="hljs-string">&#x27;data.&quot;topic-id&quot;&#x27;</span> <span class="hljs-attr">--raw-output</span>)
 oci ons subscription create <span class="hljs-attr">-c</span> <span class="hljs-string">&quot;<span class="hljs-variable">$COMPARTMENT_ID</span>&quot;</span> <span class="hljs-attr">--topic-id</span> <span class="hljs-string">&quot;<span class="hljs-variable">$TOPIC</span>&quot;</span> <span class="hljs-attr">--protocol</span> EMAIL <span class="hljs-attr">--subscription-endpoint</span> <span class="hljs-string">&quot;<span class="hljs-variable">$ALERT_EMAIL</span>&quot;</span>
 oci monitoring alarm create <span class="hljs-attr">-c</span> <span class="hljs-string">&quot;<span class="hljs-variable">$COMPARTMENT_ID</span>&quot;</span> <span class="hljs-attr">--metric-compartment-id</span> <span class="hljs-string">&quot;<span class="hljs-variable">$COMPARTMENT_ID</span>&quot;</span> \
   <span class="hljs-attr">--display-name</span> oke-unschedulable-pods <span class="hljs-attr">--namespace</span> oci_oke \
@@ -14890,6 +15079,10 @@ oci ons topic delete <span class="hljs-attr">--topic-id</span> <span class="hljs
 <nav class="turn" aria-label="Previous and next module"><a href="#module-11"><small>Previous</small>Upgrades and Life Cycle</a><a href="#module-13"><small>Next</small>Security I: Identity, Access and Network Policy</a></nav></div></article>
 <article id="module-13" data-t="Security I: Identity, Access and Network Policy" data-n="13" hidden><header><p>Module 13, Production</p><h1 tabindex="-1">Security I: Identity, Access and Network Policy</h1></header>
 <div class="body"><p><strong>Level:</strong> Advanced · <strong>Cost:</strong> RBAC and pod security labs run on any cluster, even <code>kind</code>. Workload identity needs an enhanced cluster · <strong>MyLearn module covered:</strong> 11 (service account token, access control, RBAC)</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: the namespace <code>demo</code> from Lab 8B. For Lab 13G also the application <code>shop</code> from Lab 8A.</p>
+<p>First load your settings with <code>source ~/oke-course/env.sh</code>. Quick check: <code>kubectl get ns demo shop</code>. If something is missing, see <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>.</p>
+</blockquote>
 <h2 id="module-13-learning-objectives">Learning objectives</h2>
 <p>After this module you can:</p>
 <ul>
@@ -15753,6 +15946,10 @@ oci os bucket delete <span class="hljs-attr">--bucket-name</span> oke-lab-bucket
 <nav class="turn" aria-label="Previous and next module"><a href="#module-12"><small>Previous</small>Observability</a><a href="#module-14"><small>Next</small>Security II: Secrets, Images and Encryption</a></nav></div></article>
 <article id="module-14" data-t="Security II: Secrets, Images and Encryption" data-n="14" hidden><header><p>Module 14, Production</p><h1 tabindex="-1">Security II: Secrets, Images and Encryption</h1></header>
 <div class="body"><p><strong>Level:</strong> Advanced · <strong>Cost:</strong> Software-protected keys and up to 150 secrets are Always Free. Virtual private vaults are paid · <strong>MyLearn module covered:</strong> 11 (secrets, image security, encryption)</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: your images in the registry (Module 2), and the namespace <code>demo</code> with the Secret <code>ocirsecret</code> (Lab 8B).</p>
+<p>First load your settings with <code>source ~/oke-course/env.sh</code>. Quick check: <code>echo &quot;$IMAGE&quot;; kubectl -n demo get secret ocirsecret</code>. If something is missing, see <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>.</p>
+</blockquote>
 <h2 id="module-14-learning-objectives">Learning objectives</h2>
 <p>After this module you can:</p>
 <ul>
@@ -15958,7 +16155,7 @@ SIGN_KEY_ID=$(oci kms management key create <span class="hljs-attr">-c</span> <s
 <p><strong>You are done when:</strong> The log shows a number, the length of the password.</p>
 </blockquote>
 <p>The Secrets Store CSI driver mounts Vault secrets as files. With workload identity there is no stored credential.</p>
-<div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code>SECRET_VALUE=$(openssl rand <span class="hljs-attr">-base64</span> 24 | <span class="hljs-built_in">base64</span> <span class="hljs-attr">-w0</span>)
+<div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code>SECRET_VALUE=$(openssl rand <span class="hljs-attr">-base64</span> 24 | <span class="hljs-built_in">base64</span> | <span class="hljs-built_in">tr</span> <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;\n&#x27;</span>)
 oci vault secret create-base64 <span class="hljs-attr">-c</span> <span class="hljs-string">&quot;<span class="hljs-variable">$COMPARTMENT_ID</span>&quot;</span> <span class="hljs-attr">--vault-id</span> <span class="hljs-string">&quot;<span class="hljs-variable">$VAULT_ID</span>&quot;</span> <span class="hljs-attr">--key-id</span> <span class="hljs-string">&quot;<span class="hljs-variable">$KEY_ID</span>&quot;</span> \
   <span class="hljs-attr">--secret-name</span> demo-db-password <span class="hljs-attr">--secret-content-content</span> <span class="hljs-string">&quot;<span class="hljs-variable">$SECRET_VALUE</span>&quot;</span>
 <span class="hljs-built_in">unset</span> SECRET_VALUE
@@ -15968,7 +16165,7 @@ helm install oci-provider oci-provider/oci-secrets-store-csi-driver-provider <sp
 </code></pre></div>
 <p><strong>What each line does</strong></p>
 <ul>
-<li><code>SECRET_VALUE=$(openssl rand -base64 24 | base64 -w0)</code>: a random password. The second <code>base64</code> is the form that OCI wants. <code>-w0</code> means &quot;all in one line&quot;.</li>
+<li><code>SECRET_VALUE=$(openssl rand -base64 24 | base64 | tr -d '\n')</code>: a random password. The second <code>base64</code> is the form that OCI wants. <code>tr -d '\n'</code> removes the line ends, so that all is in one line.</li>
 <li><code>oci vault secret create-base64 ...</code>: puts it into the Vault, encrypted with your key.</li>
 <li><code>unset SECRET_VALUE</code>: removes it from your terminal.</li>
 <li><code>helm repo add ...</code>, <code>helm install oci-provider ... -n kube-system</code>: installs the driver and the OCI part on all nodes.</li>
@@ -16341,7 +16538,7 @@ yum-config-manager <span class="hljs-attr">--enable</span> ol8_developer
 yum install <span class="hljs-attr">-y</span> oci-fss-utils
 INIT
 oci ce node-pool update <span class="hljs-attr">--node-pool-id</span> <span class="hljs-string">&quot;<span class="hljs-variable">$NODE_POOL_ID</span>&quot;</span> <span class="hljs-attr">--force</span> \
-  <span class="hljs-attr">--node-metadata</span> <span class="hljs-string">&quot;{\&quot;user_data\&quot;:\&quot;<span class="hljs-subst">$(base64 -w0 fss-init.sh)</span>\&quot;}&quot;</span>
+  <span class="hljs-attr">--node-metadata</span> <span class="hljs-string">&quot;{\&quot;user_data\&quot;:\&quot;<span class="hljs-subst">$(base64 &lt; fss-init.sh | tr -d &#x27;\n&#x27;)</span>\&quot;}&quot;</span>
 </code></pre></div>
 <p><strong>What each line does</strong></p>
 <ul>
@@ -16459,6 +16656,10 @@ kubectl <span class="hljs-attr">-n</span> secure-fss logs secure
 <nav class="turn" aria-label="Previous and next module"><a href="#module-13"><small>Previous</small>Security I: Identity, Access and Network Policy</a><a href="#module-15"><small>Next</small>Terraform, CI/CD and GitOps</a></nav></div></article>
 <article id="module-15" data-t="Terraform, CI/CD and GitOps" data-n="15" hidden><header><p>Module 15, Production</p><h1 tabindex="-1">Terraform, CI/CD and GitOps</h1></header>
 <div class="body"><p><strong>Level:</strong> Advanced · <strong>Cost:</strong> Paid with the default values. The free profile values are shown in Lab 15A · <strong>MyLearn module covered:</strong> Beyond the course outline. Needed for real jobs</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: Terraform for Lab 15A, a GitHub account for Lab 15B, and a cluster with the namespace <code>demo</code> (Lab 8B) for Lab 15C. Lab 15A builds a <strong>second</strong> platform, so you pay for both while they run.</p>
+<p>First load your settings with <code>source ~/oke-course/env.sh</code>. Quick check: <code>terraform version</code>. If something is missing, see <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>.</p>
+</blockquote>
 <h2 id="module-15-learning-objectives">Learning objectives</h2>
 <p>After this module you can:</p>
 <ul>
@@ -17119,6 +17320,10 @@ deploy/overlays/prod/     kustomization.yaml: image tag, 3 replicas, PDB, HPA
 <nav class="turn" aria-label="Previous and next module"><a href="#module-14"><small>Previous</small>Security II: Secrets, Images and Encryption</a><a href="#module-17"><small>Next</small>Troubleshooting and Break/Fix Labs</a></nav></div></article>
 <article id="module-17" data-t="Troubleshooting and Break/Fix Labs" data-n="17" hidden><header><p>Module 17, Production</p><h1 tabindex="-1">Troubleshooting and Break/Fix Labs</h1></header>
 <div class="body"><p><strong>Level:</strong> All levels · <strong>Cost:</strong> Most scenarios run on <code>kind</code> or any cluster · <strong>MyLearn module covered:</strong> Skills used across all modules</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: any cluster. A local <em>kind</em> cluster (Module 3) is enough, except for the scenarios marked <em>OKE</em>.</p>
+<p>Quick check: <code>kubectl get nodes</code>.</p>
+</blockquote>
 <h2 id="module-17-start-from-zero">Start from zero</h2>
 <p><strong>Before this module:</strong> <a href="#module-03">Module 3</a> at least. Later cases use the module with the same topic.</p>
 <p>Troubleshooting is not magic, and not memory. It is asking small questions that divide the problem in half.</p>
@@ -17502,6 +17707,10 @@ Actions:     owner and date for each. At least one that prevents and one that de
 <nav class="turn" aria-label="Previous and next module"><a href="#module-15"><small>Previous</small>Terraform, CI/CD and GitOps</a><a href="#module-16"><small>Next</small>Thinking Like an OKE Architect</a></nav></div></article>
 <article id="module-16" data-t="Thinking Like an OKE Architect" data-n="16" hidden><header><p>Module 16, Architect</p><h1 tabindex="-1">Thinking Like an OKE Architect</h1></header>
 <div class="body"><p><strong>Level:</strong> Architect · <strong>Cost:</strong> Design work, free · <strong>MyLearn module covered:</strong> Beyond the course outline</p>
+<blockquote>
+<p><strong>Before you start.</strong> You need: only for Lab 16A: the claim <code>data</code> from Lab 9A, and the Terraform files from Lab 15A. Everything else is reading and design.</p>
+<p>First load your settings with <code>source ~/oke-course/env.sh</code>. Quick check: <code>kubectl -n storage get pvc data</code>. If something is missing, see <a href="#module-00-08-come-back-after-a-break">Come back after a break</a>.</p>
+</blockquote>
 <h2 id="module-16-learning-objectives">Learning objectives</h2>
 <p>After this module you can:</p>
 <ul>
@@ -18189,56 +18398,56 @@ Review when:   Free pod addresses fall below 30%.
 <div class="body"><p><strong>Level:</strong> All levels · <strong>Cost:</strong> Free</p>
 <p>Fifty original questions in the style of a multiple-choice exam. They are <strong>not</strong> real exam questions. Choose one answer unless the question says otherwise. Aim for 40 or more correct. Two more exams and a quick quiz are in <a href="#module-28">Module 28</a>. For each mistake, return to the module in brackets.</p>
 <h2 id="module-19-questions">Questions</h2>
-<fieldset class="quiz" data-a="D"><legend><b>1.</b> Which component stores the state of a Kubernetes cluster?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>kubelet</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>scheduler</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>kube-proxy</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>etcd</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="D"><legend><b>2.</b> What must you use as the password for <code>docker login</code> to OCIR?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Console password</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>API key</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Customer secret key</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Auth token</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="C"><legend><b>3.</b> Which path is a valid OCIR image name?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span><code>ocir.uk-london-1.oci.oraclecloud.com/web:1</code></span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span><code>oracle.com/web:1</code></span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span><code>ocir.uk-london-1.oci.oraclecloud.com/&lt;namespace&gt;/web:1</code></span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span><code>&lt;tenancy-name&gt;/uk-london-1/web</code></span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="A"><legend><b>4.</b> Which verb lets a group pull images but not push?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>read repos</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>inspect repos</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>use repos</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>manage repos</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="D"><legend><b>5.</b> Who manages the OKE control plane?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Customer</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>A partner</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Shared, 50/50</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Oracle</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="A"><legend><b>6.</b> Which feature needs an enhanced cluster?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Workload identity</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>LoadBalancer services</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Managed nodes</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Block volume PVCs</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="D"><legend><b>7.</b> You created an enhanced cluster and want to save money. What is true?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Convert it to basic in the Console</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Convert it with the CLI</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Basic is more expensive</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>It cannot be converted. Create a new basic cluster</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>8.</b> Which pod network do virtual nodes need?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Flannel</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>VCN-native</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Calico</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Any</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="C"><legend><b>9.</b> With VCN-native networking in the standard setup, a shape with 3 VNICs supports how many pods per node?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>31</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>93</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>62</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>110</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="A"><legend><b>10.</b> Which port do worker nodes use, besides 6443, to reach the control plane?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>12250</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>8080</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>2379</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>22</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="A"><legend><b>11.</b> <code>kubectl get pods</code> works, but <code>kubectl logs</code> times out. Which rule is missing?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>API endpoint to workers on 10250</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Workers to API on 6443</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>LB to workers on 30000-32767</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Pods to internet on 443</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="C"><legend><b>12.</b> Private nodes must pull from OCIR without internet access. What do you add?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Internet gateway</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>DRG</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Service gateway</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Local peering</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="A"><legend><b>13.</b> A default OKE kubeconfig authenticates by</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Running the OCI CLI for a short-lived token</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>A client certificate</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>A stored password</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>SSH</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>14.</b> You have a private endpoint and no VPN. What is the recommended access method?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Public IP on every node</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>OCI Bastion port forwarding</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Open 6443 to all</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Telnet</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>15.</b> Which user do you use for SSH to Oracle Linux nodes?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>root</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>opc</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>oracle</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>ubuntu</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="A"><legend><b>16.</b> Which workload can <strong>not</strong> run on virtual nodes?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>DaemonSet</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Job</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Stateless web app</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Deployment with HTTP probes</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>17.</b> On virtual nodes, which replaces <code>kubectl port-forward</code>?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>kubectl exec</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>kubectl proxy</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>SSH tunnel</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>kubectl attach</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="C"><legend><b>18.</b> Which IAM permission does a self-managed node need?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>CLUSTER_ADMIN</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>NODE_CREATE</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>CLUSTER_JOIN</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>INSTANCE_READ</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="A"><legend><b>19.</b> What must custom cloud-init for a managed node do?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Run the OKE init script</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Install Docker</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Reboot</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Disable the firewall</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>20.</b> From Kubernetes 1.34, the image name <code>nginx</code> on OKE nodes</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Works as before</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Is rejected because short names are enforced</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Pulls from OCIR</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Needs a license</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="D"><legend><b>21.</b> An image pull secret must be</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>In kube-system</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>On every node</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>In the default namespace</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>In the same namespace as the pod</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="C"><legend><b>22.</b> Which annotation creates a network load balancer?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span><code>kubernetes.io/ingress.class: nlb</code></span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span><code>service.kubernetes.io/nlb: &quot;yes&quot;</code></span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span><code>oci.oraclecloud.com/load-balancer-type: &quot;nlb&quot;</code></span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span><code>oci-lb: network</code></span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="A"><legend><b>23.</b> Which settings keep a load balancer inside Always Free?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Flexible 10/10 Mbps</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>100/100 Mbps</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>400 Mbps fixed</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Any NLB with TLS</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>24.</b> An administrator edits an OKE-created load balancer in the Console. What happens?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>The change is permanent</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>The controller can overwrite it</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>The cluster is deleted</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>The service becomes ClusterIP</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="AC"><legend><b>25.</b> Which is a good replacement for the retired ingress-nginx? (Choose two)</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>OCI Native Ingress Controller</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Tiller</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>A Gateway API implementation</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Kubernetes Dashboard</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="D"><legend><b>26.</b> Which object splits traffic 90/10 in the Gateway API?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Gateway</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>GatewayClass</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>EndpointSlice</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>HTTPRoute</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="A"><legend><b>27.</b> Which label helps you spread pods in a region with one availability domain?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span><code>oci.oraclecloud.com/fault-domain</code></span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span><code>topology.kubernetes.io/region</code></span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span><code>kubernetes.io/os</code></span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span><code>beta.kubernetes.io/arch</code></span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="C"><legend><b>28.</b> What is the smallest block volume OKE provisions for a PVC?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>1 GB</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>10 GB</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>50 GB</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>100 GB</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="D"><legend><b>29.</b> Several pods on different nodes must write to the same files. Which storage?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Block Volume with ext4</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Boot volume</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>emptyDir</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>File Storage</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>30.</b> Which <code>vpusPerGB</code> value means Balanced?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>0</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>10</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>20</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>120</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="A"><legend><b>31.</b> A PVC with <code>oci-bv</code> is <code>Pending</code>, and no pod uses it. What is wrong?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Nothing. It waits for the first consumer</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>The quota is full</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>The class is broken</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>The node is down</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="C"><legend><b>32.</b> Which operation on a PVC is not possible?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Expand</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Snapshot</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Shrink</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Clone</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="D"><legend><b>33.</b> HPA shows <code>&lt;unknown&gt;/50%</code>. What is the most likely cause?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Too many replicas</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>VPA in Off mode</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Wrong load balancer</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Metrics Server or CPU requests missing</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="C"><legend><b>34.</b> Which tool adds nodes to an existing node pool when pods are Pending?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>HPA</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>VPA</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Cluster Autoscaler</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>CoreDNS</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="C"><legend><b>35.</b> Which combination should you avoid?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>HPA and Cluster Autoscaler</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>HPA and PDB</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>HPA on CPU and VPA changing CPU on the same workload</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>VPA in Off mode and HPA</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="D"><legend><b>36.</b> Which nodes can OCI take back at any time?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Reserved</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Dedicated</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Bare metal</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Preemptible</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>37.</b> What is the correct upgrade order?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Workers, then control plane</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Control plane, then workers</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Both together</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Any order</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="C"><legend><b>38.</b> The control plane upgrade caused a problem. What can you do?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Downgrade it</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Restore a snapshot of the control plane</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Fix forward, or move to another cluster</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Delete etcd</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>39.</b> You changed the image of a node pool. Which nodes use it?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>All, at once</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>New or cycled nodes only</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>None, ever</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>The oldest node</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="A"><legend><b>40.</b> Which cycling mode keeps the same compute instances?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>BOOT_VOLUME_REPLACE</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>INSTANCE_REPLACE</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>SURGE</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>RECREATE</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="D"><legend><b>41.</b> Which ConfigMap adds custom DNS forwarding?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>coredns</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>dns-forward</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>kube-dns-extra</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>coredns-custom</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>42.</b> In which metric namespace are OKE metrics?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>oci_kubernetes</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>oci_oke</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>oke_metrics</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>oci_containers</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="D"><legend><b>43.</b> A user has <code>manage clusters</code> in IAM and no RBAC role. What can the user do in the cluster?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Nothing</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Only read</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Only create namespaces</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Everything</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="C"><legend><b>44.</b> In a RoleBinding, an OCI group is identified by its</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Name</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Email</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>OCID</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Compartment</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="C"><legend><b>45.</b> What is the best way for a pod to read Object Storage?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>API key in the image</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Instance principal</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Workload identity</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Public bucket</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="A"><legend><b>46.</b> NetworkPolicy objects exist, but traffic is not blocked on a VCN-native cluster. Why?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>No policy engine such as Calico is installed</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Policies need a reboot</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>NSGs disable them</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>They work only on services</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="D"><legend><b>47.</b> What does a cluster with image verification accept?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Any image in OCIR</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Public images only</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Images under 100 MB</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Images signed with a listed key</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>48.</b> When can you select your own Vault key for Kubernetes secrets in etcd?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>At any time</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>At cluster creation</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>After an upgrade</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Never</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>49.</b> Which attachment type supports in-transit encryption for block volumes?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>iSCSI</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Paravirtualized</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>NFS</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>SCSI passthrough</span></button><p class="why" hidden></p></fieldset>
-<fieldset class="quiz" data-a="B"><legend><b>50.</b> RPO is</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>The time to restore service</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>The acceptable amount of data loss, measured in time</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>The cost of downtime</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>The number of replicas</span></button><p class="why" hidden></p></fieldset>
+<fieldset class="quiz" data-a="D"><legend><b>1.</b> Which component stores the state of a Kubernetes cluster?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>kubelet</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>scheduler</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>kube-proxy</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>etcd</span></button><p class="why" hidden>etcd is the only memory of the cluster.</p></fieldset>
+<fieldset class="quiz" data-a="D"><legend><b>2.</b> What must you use as the password for <code>docker login</code> to OCIR?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Console password</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>API key</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Customer secret key</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Auth token</span></button><p class="why" hidden>OCIR does not accept your Console password.</p></fieldset>
+<fieldset class="quiz" data-a="C"><legend><b>3.</b> Which path is a valid OCIR image name?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span><code>ocir.uk-london-1.oci.oraclecloud.com/web:1</code></span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span><code>oracle.com/web:1</code></span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span><code>ocir.uk-london-1.oci.oraclecloud.com/&lt;namespace&gt;/web:1</code></span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span><code>&lt;tenancy-name&gt;/uk-london-1/web</code></span></button><p class="why" hidden>Region, then namespace, then the name of the image.</p></fieldset>
+<fieldset class="quiz" data-a="A"><legend><b>4.</b> Which verb lets a group pull images but not push?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>read repos</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>inspect repos</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>use repos</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>manage repos</span></button><p class="why" hidden><code>inspect</code> only shows lists, and <code>use</code> adds the right to push.</p></fieldset>
+<fieldset class="quiz" data-a="D"><legend><b>5.</b> Who manages the OKE control plane?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Customer</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>A partner</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Shared, 50/50</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Oracle</span></button><p class="why" hidden>Oracle runs it, and you manage the workers and your applications.</p></fieldset>
+<fieldset class="quiz" data-a="A"><legend><b>6.</b> Which feature needs an enhanced cluster?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Workload identity</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>LoadBalancer services</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Managed nodes</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Block volume PVCs</span></button><p class="why" hidden>Managed nodes, load balancers and volumes work in both types.</p></fieldset>
+<fieldset class="quiz" data-a="D"><legend><b>7.</b> You created an enhanced cluster and want to save money. What is true?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Convert it to basic in the Console</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Convert it with the CLI</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Basic is more expensive</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>It cannot be converted. Create a new basic cluster</span></button><p class="why" hidden>The upgrade to enhanced goes only in one direction.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>8.</b> Which pod network do virtual nodes need?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Flannel</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>VCN-native</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Calico</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Any</span></button><p class="why" hidden>Each pod gets an address from your network.</p></fieldset>
+<fieldset class="quiz" data-a="C"><legend><b>9.</b> With VCN-native networking in the standard setup, a shape with 3 VNICs supports how many pods per node?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>31</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>93</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>62</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>110</span></button><p class="why" hidden>One VNIC is for the node: (3 − 1) × 31.</p></fieldset>
+<fieldset class="quiz" data-a="A"><legend><b>10.</b> Which port do worker nodes use, besides 6443, to reach the control plane?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>12250</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>8080</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>2379</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>22</span></button><p class="why" hidden>6443 is the API, and 12250 is used by the node to report to the control plane.</p></fieldset>
+<fieldset class="quiz" data-a="A"><legend><b>11.</b> <code>kubectl get pods</code> works, but <code>kubectl logs</code> times out. Which rule is missing?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>API endpoint to workers on 10250</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Workers to API on 6443</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>LB to workers on 30000-32767</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Pods to internet on 443</span></button><p class="why" hidden>For logs, the API server must call the kubelet on the node.</p></fieldset>
+<fieldset class="quiz" data-a="C"><legend><b>12.</b> Private nodes must pull from OCIR without internet access. What do you add?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Internet gateway</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>DRG</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Service gateway</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Local peering</span></button><p class="why" hidden>It leads to Oracle services without the internet.</p></fieldset>
+<fieldset class="quiz" data-a="A"><legend><b>13.</b> A default OKE kubeconfig authenticates by</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Running the OCI CLI for a short-lived token</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>A client certificate</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>A stored password</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>SSH</span></button><p class="why" hidden>So no long-lived password is in the file.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>14.</b> You have a private endpoint and no VPN. What is the recommended access method?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Public IP on every node</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>OCI Bastion port forwarding</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Open 6443 to all</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Telnet</span></button><p class="why" hidden>Nothing is opened to the internet, and the session ends by itself.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>15.</b> Which user do you use for SSH to Oracle Linux nodes?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>root</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>opc</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>oracle</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>ubuntu</span></button><p class="why" hidden><code>opc</code> is the normal user, and becomes root with <code>sudo</code>.</p></fieldset>
+<fieldset class="quiz" data-a="A"><legend><b>16.</b> Which workload can <strong>not</strong> run on virtual nodes?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>DaemonSet</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Job</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Stateless web app</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Deployment with HTTP probes</span></button><p class="why" hidden>You do not manage the host, so nothing can run &quot;on each node&quot;.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>17.</b> On virtual nodes, which replaces <code>kubectl port-forward</code>?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>kubectl exec</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>kubectl proxy</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>SSH tunnel</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>kubectl attach</span></button><p class="why" hidden><code>port-forward</code> is not supported there.</p></fieldset>
+<fieldset class="quiz" data-a="C"><legend><b>18.</b> Which IAM permission does a self-managed node need?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>CLUSTER_ADMIN</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>NODE_CREATE</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>CLUSTER_JOIN</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>INSTANCE_READ</span></button><p class="why" hidden>The dynamic group gets this one right in a policy.</p></fieldset>
+<fieldset class="quiz" data-a="A"><legend><b>19.</b> What must custom cloud-init for a managed node do?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Run the OKE init script</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Install Docker</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Reboot</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Disable the firewall</span></button><p class="why" hidden>Without the script, the node never joins the cluster.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>20.</b> From Kubernetes 1.34, the image name <code>nginx</code> on OKE nodes</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Works as before</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Is rejected because short names are enforced</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Pulls from OCIR</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Needs a license</span></button><p class="why" hidden>Write the full name <code>docker.io/library/nginx</code>.</p></fieldset>
+<fieldset class="quiz" data-a="D"><legend><b>21.</b> An image pull secret must be</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>In kube-system</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>On every node</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>In the default namespace</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>In the same namespace as the pod</span></button><p class="why" hidden>A pod can read only Secrets of its own namespace.</p></fieldset>
+<fieldset class="quiz" data-a="C"><legend><b>22.</b> Which annotation creates a network load balancer?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span><code>kubernetes.io/ingress.class: nlb</code></span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span><code>service.kubernetes.io/nlb: &quot;yes&quot;</code></span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span><code>oci.oraclecloud.com/load-balancer-type: &quot;nlb&quot;</code></span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span><code>oci-lb: network</code></span></button><p class="why" hidden>Without it, you get the OCI Load Balancer.</p></fieldset>
+<fieldset class="quiz" data-a="A"><legend><b>23.</b> Which settings keep a load balancer inside Always Free?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Flexible 10/10 Mbps</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>100/100 Mbps</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>400 Mbps fixed</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Any NLB with TLS</span></button><p class="why" hidden>The free load balancer has 10 Mbps, minimum and maximum.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>24.</b> An administrator edits an OKE-created load balancer in the Console. What happens?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>The change is permanent</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>The controller can overwrite it</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>The cluster is deleted</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>The service becomes ClusterIP</span></button><p class="why" hidden>It always restores what the Service says. Change the Service.</p></fieldset>
+<fieldset class="quiz" data-a="AC"><legend><b>25.</b> Which is a good replacement for the retired ingress-nginx? (Choose two)</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>OCI Native Ingress Controller</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Tiller</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>A Gateway API implementation</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Kubernetes Dashboard</span></button><p class="why" hidden>Both are maintained. Tiller is a removed part of Helm 2.</p></fieldset>
+<fieldset class="quiz" data-a="D"><legend><b>26.</b> Which object splits traffic 90/10 in the Gateway API?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Gateway</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>GatewayClass</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>EndpointSlice</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>HTTPRoute</span></button><p class="why" hidden>It lists the targets with weights.</p></fieldset>
+<fieldset class="quiz" data-a="A"><legend><b>27.</b> Which label helps you spread pods in a region with one availability domain?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span><code>oci.oraclecloud.com/fault-domain</code></span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span><code>topology.kubernetes.io/region</code></span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span><code>kubernetes.io/os</code></span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span><code>beta.kubernetes.io/arch</code></span></button><p class="why" hidden>Such a region has only one zone, but three fault domains.</p></fieldset>
+<fieldset class="quiz" data-a="C"><legend><b>28.</b> What is the smallest block volume OKE provisions for a PVC?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>1 GB</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>10 GB</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>50 GB</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>100 GB</span></button><p class="why" hidden>Smaller requests become 50 GB.</p></fieldset>
+<fieldset class="quiz" data-a="D"><legend><b>29.</b> Several pods on different nodes must write to the same files. Which storage?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Block Volume with ext4</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Boot volume</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>emptyDir</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>File Storage</span></button><p class="why" hidden>It is a network file system, so many nodes can use it.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>30.</b> Which <code>vpusPerGB</code> value means Balanced?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>0</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>10</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>20</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>120</span></button><p class="why" hidden>0 is Lower Cost, 20 is Higher Performance.</p></fieldset>
+<fieldset class="quiz" data-a="A"><legend><b>31.</b> A PVC with <code>oci-bv</code> is <code>Pending</code>, and no pod uses it. What is wrong?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Nothing. It waits for the first consumer</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>The quota is full</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>The class is broken</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>The node is down</span></button><p class="why" hidden>The class waits, so that the disk is made in the right availability domain.</p></fieldset>
+<fieldset class="quiz" data-a="C"><legend><b>32.</b> Which operation on a PVC is not possible?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Expand</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Snapshot</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Shrink</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Clone</span></button><p class="why" hidden>Make a new, smaller volume and copy the data.</p></fieldset>
+<fieldset class="quiz" data-a="D"><legend><b>33.</b> HPA shows <code>&lt;unknown&gt;/50%</code>. What is the most likely cause?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Too many replicas</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>VPA in Off mode</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Wrong load balancer</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Metrics Server or CPU requests missing</span></button><p class="why" hidden>Without a measured value <em>and</em> a request there is no percentage.</p></fieldset>
+<fieldset class="quiz" data-a="C"><legend><b>34.</b> Which tool adds nodes to an existing node pool when pods are Pending?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>HPA</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>VPA</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Cluster Autoscaler</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>CoreDNS</span></button><p class="why" hidden>HPA and VPA change pods, not nodes.</p></fieldset>
+<fieldset class="quiz" data-a="C"><legend><b>35.</b> Which combination should you avoid?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>HPA and Cluster Autoscaler</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>HPA and PDB</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>HPA on CPU and VPA changing CPU on the same workload</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>VPA in Off mode and HPA</span></button><p class="why" hidden>Both would react to the same number and disturb each other.</p></fieldset>
+<fieldset class="quiz" data-a="D"><legend><b>36.</b> Which nodes can OCI take back at any time?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Reserved</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Dedicated</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Bare metal</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Preemptible</span></button><p class="why" hidden>They are cheap for this reason.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>37.</b> What is the correct upgrade order?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Workers, then control plane</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Control plane, then workers</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Both together</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Any order</span></button><p class="why" hidden>Workers may be older than the control plane, but never newer.</p></fieldset>
+<fieldset class="quiz" data-a="C"><legend><b>38.</b> The control plane upgrade caused a problem. What can you do?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Downgrade it</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Restore a snapshot of the control plane</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Fix forward, or move to another cluster</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Delete etcd</span></button><p class="why" hidden>There is no way back. Test before on another cluster.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>39.</b> You changed the image of a node pool. Which nodes use it?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>All, at once</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>New or cycled nodes only</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>None, ever</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>The oldest node</span></button><p class="why" hidden>Existing nodes keep their old image.</p></fieldset>
+<fieldset class="quiz" data-a="A"><legend><b>40.</b> Which cycling mode keeps the same compute instances?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>BOOT_VOLUME_REPLACE</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>INSTANCE_REPLACE</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>SURGE</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>RECREATE</span></button><p class="why" hidden>Only the system disk is replaced.</p></fieldset>
+<fieldset class="quiz" data-a="D"><legend><b>41.</b> Which ConfigMap adds custom DNS forwarding?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>coredns</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>dns-forward</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>kube-dns-extra</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>coredns-custom</span></button><p class="why" hidden>OKE manages <code>coredns</code> itself, and would overwrite your changes there.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>42.</b> In which metric namespace are OKE metrics?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>oci_kubernetes</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>oci_oke</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>oke_metrics</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>oci_containers</span></button><p class="why" hidden>You choose it in the Metrics Explorer.</p></fieldset>
+<fieldset class="quiz" data-a="D"><legend><b>43.</b> A user has <code>manage clusters</code> in IAM and no RBAC role. What can the user do in the cluster?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Nothing</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Only read</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Only create namespaces</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Everything</span></button><p class="why" hidden>IAM <code>manage clusters</code> gives full rights inside the cluster too.</p></fieldset>
+<fieldset class="quiz" data-a="C"><legend><b>44.</b> In a RoleBinding, an OCI group is identified by its</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Name</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Email</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>OCID</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Compartment</span></button><p class="why" hidden>A name can change or exist twice. An OCID cannot.</p></fieldset>
+<fieldset class="quiz" data-a="C"><legend><b>45.</b> What is the best way for a pod to read Object Storage?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>API key in the image</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Instance principal</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Workload identity</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Public bucket</span></button><p class="why" hidden>Only this one service account gets the right, and no key is stored.</p></fieldset>
+<fieldset class="quiz" data-a="A"><legend><b>46.</b> NetworkPolicy objects exist, but traffic is not blocked on a VCN-native cluster. Why?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>No policy engine such as Calico is installed</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Policies need a reboot</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>NSGs disable them</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>They work only on services</span></button><p class="why" hidden>The objects are only wishes. Somebody must enforce them.</p></fieldset>
+<fieldset class="quiz" data-a="D"><legend><b>47.</b> What does a cluster with image verification accept?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>Any image in OCIR</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Public images only</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>Images under 100 MB</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Images signed with a listed key</span></button><p class="why" hidden>The signature belongs to the digest, and is checked with the key.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>48.</b> When can you select your own Vault key for Kubernetes secrets in etcd?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>At any time</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>At cluster creation</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>After an upgrade</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>Never</span></button><p class="why" hidden>Later you cannot change it.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>49.</b> Which attachment type supports in-transit encryption for block volumes?</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>iSCSI</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>Paravirtualized</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>NFS</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>SCSI passthrough</span></button><p class="why" hidden>Choose it in the StorageClass.</p></fieldset>
+<fieldset class="quiz" data-a="B"><legend><b>50.</b> RPO is</legend><button type="button" data-l="A" aria-pressed="false"><b>A</b><span>The time to restore service</span></button><button type="button" data-l="B" aria-pressed="false"><b>B</b><span>The acceptable amount of data loss, measured in time</span></button><button type="button" data-l="C" aria-pressed="false"><b>C</b><span>The cost of downtime</span></button><button type="button" data-l="D" aria-pressed="false"><b>D</b><span>The number of replicas</span></button><p class="why" hidden>RTO is the time until the service works again.</p></fieldset>
 <h2 id="module-19-answers">Answers</h2>
 <details>
 <summary>Open the answers</summary>
@@ -18246,238 +18455,310 @@ Review when:   Free pod addresses fall below 30%.
 <thead>
 <tr>
 <th>Q</th>
-<th>A</th>
-<th>Module</th>
-<th></th>
-<th>Q</th>
-<th>A</th>
+<th>Answer</th>
+<th>Why</th>
 <th>Module</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>1</td>
-<td>D</td>
+<td><strong>D</strong></td>
+<td>etcd is the only memory of the cluster.</td>
 <td>3</td>
-<td></td>
-<td>26</td>
-<td>D</td>
-<td>8</td>
 </tr>
 <tr>
 <td>2</td>
-<td>D</td>
+<td><strong>D</strong></td>
+<td>OCIR does not accept your Console password.</td>
 <td>2</td>
-<td></td>
-<td>27</td>
-<td>A</td>
-<td>8</td>
 </tr>
 <tr>
 <td>3</td>
-<td>C</td>
+<td><strong>C</strong></td>
+<td>Region, then namespace, then the name of the image.</td>
 <td>2</td>
-<td></td>
-<td>28</td>
-<td>C</td>
-<td>9</td>
 </tr>
 <tr>
 <td>4</td>
-<td>A</td>
+<td><strong>A</strong></td>
+<td><code>inspect</code> only shows lists, and <code>use</code> adds the right to push.</td>
 <td>2</td>
-<td></td>
-<td>29</td>
-<td>D</td>
-<td>9</td>
 </tr>
 <tr>
 <td>5</td>
-<td>D</td>
+<td><strong>D</strong></td>
+<td>Oracle runs it, and you manage the workers and your applications.</td>
 <td>4</td>
-<td></td>
-<td>30</td>
-<td>B</td>
-<td>9</td>
 </tr>
 <tr>
 <td>6</td>
-<td>A</td>
+<td><strong>A</strong></td>
+<td>Managed nodes, load balancers and volumes work in both types.</td>
 <td>4, 13</td>
-<td></td>
-<td>31</td>
-<td>A</td>
-<td>9</td>
 </tr>
 <tr>
 <td>7</td>
-<td>D</td>
+<td><strong>D</strong></td>
+<td>The upgrade to enhanced goes only in one direction.</td>
 <td>4</td>
-<td></td>
-<td>32</td>
-<td>C</td>
-<td>9</td>
 </tr>
 <tr>
 <td>8</td>
-<td>B</td>
+<td><strong>B</strong></td>
+<td>Each pod gets an address from your network.</td>
 <td>6</td>
-<td></td>
-<td>33</td>
-<td>D</td>
-<td>10</td>
 </tr>
 <tr>
 <td>9</td>
-<td>C</td>
+<td><strong>C</strong></td>
+<td>One VNIC is for the node: (3 − 1) × 31.</td>
 <td>4</td>
-<td></td>
-<td>34</td>
-<td>C</td>
-<td>10</td>
 </tr>
 <tr>
 <td>10</td>
-<td>A</td>
+<td><strong>A</strong></td>
+<td>6443 is the API, and 12250 is used by the node to report to the control plane.</td>
 <td>4</td>
-<td></td>
-<td>35</td>
-<td>C</td>
-<td>10</td>
 </tr>
 <tr>
 <td>11</td>
-<td>A</td>
+<td><strong>A</strong></td>
+<td>For logs, the API server must call the kubelet on the node.</td>
 <td>4, 17</td>
-<td></td>
-<td>36</td>
-<td>D</td>
-<td>10</td>
 </tr>
 <tr>
 <td>12</td>
-<td>C</td>
+<td><strong>C</strong></td>
+<td>It leads to Oracle services without the internet.</td>
 <td>4</td>
-<td></td>
-<td>37</td>
-<td>B</td>
-<td>11</td>
 </tr>
 <tr>
 <td>13</td>
-<td>A</td>
+<td><strong>A</strong></td>
+<td>So no long-lived password is in the file.</td>
 <td>5</td>
-<td></td>
-<td>38</td>
-<td>C</td>
-<td>11</td>
 </tr>
 <tr>
 <td>14</td>
-<td>B</td>
+<td><strong>B</strong></td>
+<td>Nothing is opened to the internet, and the session ends by itself.</td>
 <td>5</td>
-<td></td>
-<td>39</td>
-<td>B</td>
-<td>10</td>
 </tr>
 <tr>
 <td>15</td>
-<td>B</td>
+<td><strong>B</strong></td>
+<td><code>opc</code> is the normal user, and becomes root with <code>sudo</code>.</td>
 <td>5</td>
-<td></td>
-<td>40</td>
-<td>A</td>
-<td>11</td>
 </tr>
 <tr>
 <td>16</td>
-<td>A</td>
+<td><strong>A</strong></td>
+<td>You do not manage the host, so nothing can run &quot;on each node&quot;.</td>
 <td>6</td>
-<td></td>
-<td>41</td>
-<td>D</td>
-<td>10</td>
 </tr>
 <tr>
 <td>17</td>
-<td>B</td>
+<td><strong>B</strong></td>
+<td><code>port-forward</code> is not supported there.</td>
 <td>6</td>
-<td></td>
-<td>42</td>
-<td>B</td>
-<td>12</td>
 </tr>
 <tr>
 <td>18</td>
-<td>C</td>
+<td><strong>C</strong></td>
+<td>The dynamic group gets this one right in a policy.</td>
 <td>7</td>
-<td></td>
-<td>43</td>
-<td>D</td>
-<td>13</td>
 </tr>
 <tr>
 <td>19</td>
-<td>A</td>
+<td><strong>A</strong></td>
+<td>Without the script, the node never joins the cluster.</td>
 <td>10</td>
-<td></td>
-<td>44</td>
-<td>C</td>
-<td>13</td>
 </tr>
 <tr>
 <td>20</td>
-<td>B</td>
+<td><strong>B</strong></td>
+<td>Write the full name <code>docker.io/library/nginx</code>.</td>
 <td>4, 8</td>
-<td></td>
-<td>45</td>
-<td>C</td>
-<td>13</td>
 </tr>
 <tr>
 <td>21</td>
-<td>D</td>
+<td><strong>D</strong></td>
+<td>A pod can read only Secrets of its own namespace.</td>
 <td>8</td>
-<td></td>
-<td>46</td>
-<td>A</td>
-<td>13</td>
 </tr>
 <tr>
 <td>22</td>
-<td>C</td>
+<td><strong>C</strong></td>
+<td>Without it, you get the OCI Load Balancer.</td>
 <td>8</td>
-<td></td>
-<td>47</td>
-<td>D</td>
-<td>14</td>
 </tr>
 <tr>
 <td>23</td>
-<td>A</td>
+<td><strong>A</strong></td>
+<td>The free load balancer has 10 Mbps, minimum and maximum.</td>
 <td>0, 8</td>
-<td></td>
-<td>48</td>
-<td>B</td>
-<td>14</td>
 </tr>
 <tr>
 <td>24</td>
-<td>B</td>
+<td><strong>B</strong></td>
+<td>It always restores what the Service says. Change the Service.</td>
 <td>8</td>
-<td></td>
-<td>49</td>
-<td>B</td>
-<td>14</td>
 </tr>
 <tr>
 <td>25</td>
-<td>A, C</td>
+<td><strong>A, C</strong></td>
+<td>Both are maintained. Tiller is a removed part of Helm 2.</td>
 <td>8</td>
-<td></td>
+</tr>
+<tr>
+<td>26</td>
+<td><strong>D</strong></td>
+<td>It lists the targets with weights.</td>
+<td>8</td>
+</tr>
+<tr>
+<td>27</td>
+<td><strong>A</strong></td>
+<td>Such a region has only one zone, but three fault domains.</td>
+<td>8</td>
+</tr>
+<tr>
+<td>28</td>
+<td><strong>C</strong></td>
+<td>Smaller requests become 50 GB.</td>
+<td>9</td>
+</tr>
+<tr>
+<td>29</td>
+<td><strong>D</strong></td>
+<td>It is a network file system, so many nodes can use it.</td>
+<td>9</td>
+</tr>
+<tr>
+<td>30</td>
+<td><strong>B</strong></td>
+<td>0 is Lower Cost, 20 is Higher Performance.</td>
+<td>9</td>
+</tr>
+<tr>
+<td>31</td>
+<td><strong>A</strong></td>
+<td>The class waits, so that the disk is made in the right availability domain.</td>
+<td>9</td>
+</tr>
+<tr>
+<td>32</td>
+<td><strong>C</strong></td>
+<td>Make a new, smaller volume and copy the data.</td>
+<td>9</td>
+</tr>
+<tr>
+<td>33</td>
+<td><strong>D</strong></td>
+<td>Without a measured value <em>and</em> a request there is no percentage.</td>
+<td>10</td>
+</tr>
+<tr>
+<td>34</td>
+<td><strong>C</strong></td>
+<td>HPA and VPA change pods, not nodes.</td>
+<td>10</td>
+</tr>
+<tr>
+<td>35</td>
+<td><strong>C</strong></td>
+<td>Both would react to the same number and disturb each other.</td>
+<td>10</td>
+</tr>
+<tr>
+<td>36</td>
+<td><strong>D</strong></td>
+<td>They are cheap for this reason.</td>
+<td>10</td>
+</tr>
+<tr>
+<td>37</td>
+<td><strong>B</strong></td>
+<td>Workers may be older than the control plane, but never newer.</td>
+<td>11</td>
+</tr>
+<tr>
+<td>38</td>
+<td><strong>C</strong></td>
+<td>There is no way back. Test before on another cluster.</td>
+<td>11</td>
+</tr>
+<tr>
+<td>39</td>
+<td><strong>B</strong></td>
+<td>Existing nodes keep their old image.</td>
+<td>10</td>
+</tr>
+<tr>
+<td>40</td>
+<td><strong>A</strong></td>
+<td>Only the system disk is replaced.</td>
+<td>11</td>
+</tr>
+<tr>
+<td>41</td>
+<td><strong>D</strong></td>
+<td>OKE manages <code>coredns</code> itself, and would overwrite your changes there.</td>
+<td>10</td>
+</tr>
+<tr>
+<td>42</td>
+<td><strong>B</strong></td>
+<td>You choose it in the Metrics Explorer.</td>
+<td>12</td>
+</tr>
+<tr>
+<td>43</td>
+<td><strong>D</strong></td>
+<td>IAM <code>manage clusters</code> gives full rights inside the cluster too.</td>
+<td>13</td>
+</tr>
+<tr>
+<td>44</td>
+<td><strong>C</strong></td>
+<td>A name can change or exist twice. An OCID cannot.</td>
+<td>13</td>
+</tr>
+<tr>
+<td>45</td>
+<td><strong>C</strong></td>
+<td>Only this one service account gets the right, and no key is stored.</td>
+<td>13</td>
+</tr>
+<tr>
+<td>46</td>
+<td><strong>A</strong></td>
+<td>The objects are only wishes. Somebody must enforce them.</td>
+<td>13</td>
+</tr>
+<tr>
+<td>47</td>
+<td><strong>D</strong></td>
+<td>The signature belongs to the digest, and is checked with the key.</td>
+<td>14</td>
+</tr>
+<tr>
+<td>48</td>
+<td><strong>B</strong></td>
+<td>Later you cannot change it.</td>
+<td>14</td>
+</tr>
+<tr>
+<td>49</td>
+<td><strong>B</strong></td>
+<td>Choose it in the StorageClass.</td>
+<td>14</td>
+</tr>
+<tr>
 <td>50</td>
-<td>B</td>
+<td><strong>B</strong></td>
+<td>RTO is the time until the service works again.</td>
 <td>16</td>
 </tr>
 </tbody>
@@ -23025,8 +23306,12 @@ kubectl delete pod bad &amp;&amp; kubectl apply <span class="hljs-attr">-f</span
 <p><strong>1. Bucket and key.</strong> Velero speaks the S3 protocol, which OCI Object Storage also understands. For this it needs a <em>Customer Secret Key</em>. Create it in your user profile, best for a technical user with rights only for this bucket.</p>
 <div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code><span class="hljs-built_in">source</span> ~/oke-course/env.sh
 oci os bucket create <span class="hljs-attr">-c</span> <span class="hljs-string">&quot;<span class="hljs-variable">$COMPARTMENT_ID</span>&quot;</span> <span class="hljs-attr">--name</span> velero
-<span class="hljs-built_in">read</span> <span class="hljs-attr">-rp</span> <span class="hljs-string">&quot;Access key: &quot;</span> ACCESS_KEY; <span class="hljs-built_in">read</span> <span class="hljs-attr">-rsp</span> <span class="hljs-string">&quot;Secret key: &quot;</span> SECRET_KEY; <span class="hljs-built_in">echo</span>
-<span class="hljs-built_in">umask</span> 077
+</code></pre></div>
+<p><strong>Run the next line alone</strong>, and answer both questions:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code><span class="hljs-built_in">read</span> <span class="hljs-attr">-rp</span> <span class="hljs-string">&quot;Access key: &quot;</span> ACCESS_KEY; <span class="hljs-built_in">read</span> <span class="hljs-attr">-rsp</span> <span class="hljs-string">&quot;Secret key: &quot;</span> SECRET_KEY; <span class="hljs-built_in">echo</span>
+</code></pre></div>
+<p>Then go on:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre tabindex="0"><code><span class="hljs-built_in">umask</span> 077
 <span class="hljs-built_in">cat</span> &gt; velero-credentials &lt;&lt;<span class="hljs-string">EOT
 [default]
 aws_access_key_id=$ACCESS_KEY

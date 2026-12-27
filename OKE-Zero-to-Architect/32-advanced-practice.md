@@ -524,7 +524,17 @@ It does not replace the backup of a database. A copy of files while the database
 ```bash
 source ~/oke-course/env.sh
 oci os bucket create -c "$COMPARTMENT_ID" --name velero
+```
+
+**Run the next line alone**, and answer both questions:
+
+```bash
 read -rp "Access key: " ACCESS_KEY; read -rsp "Secret key: " SECRET_KEY; echo
+```
+
+Then go on:
+
+```bash
 umask 077
 cat > velero-credentials <<EOT
 [default]

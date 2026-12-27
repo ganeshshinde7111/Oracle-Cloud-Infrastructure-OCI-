@@ -163,33 +163,58 @@ A. The time to restore service  B. The acceptable amount of data loss, measured 
 <details>
 <summary>Open the answers</summary>
 
-| Q | A | Module | | Q | A | Module |
-|---|---|---|---|---|---|---|
-| 1 | D | 3 | | 26 | D | 8 |
-| 2 | D | 2 | | 27 | A | 8 |
-| 3 | C | 2 | | 28 | C | 9 |
-| 4 | A | 2 | | 29 | D | 9 |
-| 5 | D | 4 | | 30 | B | 9 |
-| 6 | A | 4, 13 | | 31 | A | 9 |
-| 7 | D | 4 | | 32 | C | 9 |
-| 8 | B | 6 | | 33 | D | 10 |
-| 9 | C | 4 | | 34 | C | 10 |
-| 10 | A | 4 | | 35 | C | 10 |
-| 11 | A | 4, 17 | | 36 | D | 10 |
-| 12 | C | 4 | | 37 | B | 11 |
-| 13 | A | 5 | | 38 | C | 11 |
-| 14 | B | 5 | | 39 | B | 10 |
-| 15 | B | 5 | | 40 | A | 11 |
-| 16 | A | 6 | | 41 | D | 10 |
-| 17 | B | 6 | | 42 | B | 12 |
-| 18 | C | 7 | | 43 | D | 13 |
-| 19 | A | 10 | | 44 | C | 13 |
-| 20 | B | 4, 8 | | 45 | C | 13 |
-| 21 | D | 8 | | 46 | A | 13 |
-| 22 | C | 8 | | 47 | D | 14 |
-| 23 | A | 0, 8 | | 48 | B | 14 |
-| 24 | B | 8 | | 49 | B | 14 |
-| 25 | A, C | 8 | | 50 | B | 16 |
+| Q | Answer | Why | Module |
+|---|---|---|---|
+| 1 | **D** | etcd is the only memory of the cluster. | 3 |
+| 2 | **D** | OCIR does not accept your Console password. | 2 |
+| 3 | **C** | Region, then namespace, then the name of the image. | 2 |
+| 4 | **A** | `inspect` only shows lists, and `use` adds the right to push. | 2 |
+| 5 | **D** | Oracle runs it, and you manage the workers and your applications. | 4 |
+| 6 | **A** | Managed nodes, load balancers and volumes work in both types. | 4, 13 |
+| 7 | **D** | The upgrade to enhanced goes only in one direction. | 4 |
+| 8 | **B** | Each pod gets an address from your network. | 6 |
+| 9 | **C** | One VNIC is for the node: (3 − 1) × 31. | 4 |
+| 10 | **A** | 6443 is the API, and 12250 is used by the node to report to the control plane. | 4 |
+| 11 | **A** | For logs, the API server must call the kubelet on the node. | 4, 17 |
+| 12 | **C** | It leads to Oracle services without the internet. | 4 |
+| 13 | **A** | So no long-lived password is in the file. | 5 |
+| 14 | **B** | Nothing is opened to the internet, and the session ends by itself. | 5 |
+| 15 | **B** | `opc` is the normal user, and becomes root with `sudo`. | 5 |
+| 16 | **A** | You do not manage the host, so nothing can run "on each node". | 6 |
+| 17 | **B** | `port-forward` is not supported there. | 6 |
+| 18 | **C** | The dynamic group gets this one right in a policy. | 7 |
+| 19 | **A** | Without the script, the node never joins the cluster. | 10 |
+| 20 | **B** | Write the full name `docker.io/library/nginx`. | 4, 8 |
+| 21 | **D** | A pod can read only Secrets of its own namespace. | 8 |
+| 22 | **C** | Without it, you get the OCI Load Balancer. | 8 |
+| 23 | **A** | The free load balancer has 10 Mbps, minimum and maximum. | 0, 8 |
+| 24 | **B** | It always restores what the Service says. Change the Service. | 8 |
+| 25 | **A, C** | Both are maintained. Tiller is a removed part of Helm 2. | 8 |
+| 26 | **D** | It lists the targets with weights. | 8 |
+| 27 | **A** | Such a region has only one zone, but three fault domains. | 8 |
+| 28 | **C** | Smaller requests become 50 GB. | 9 |
+| 29 | **D** | It is a network file system, so many nodes can use it. | 9 |
+| 30 | **B** | 0 is Lower Cost, 20 is Higher Performance. | 9 |
+| 31 | **A** | The class waits, so that the disk is made in the right availability domain. | 9 |
+| 32 | **C** | Make a new, smaller volume and copy the data. | 9 |
+| 33 | **D** | Without a measured value *and* a request there is no percentage. | 10 |
+| 34 | **C** | HPA and VPA change pods, not nodes. | 10 |
+| 35 | **C** | Both would react to the same number and disturb each other. | 10 |
+| 36 | **D** | They are cheap for this reason. | 10 |
+| 37 | **B** | Workers may be older than the control plane, but never newer. | 11 |
+| 38 | **C** | There is no way back. Test before on another cluster. | 11 |
+| 39 | **B** | Existing nodes keep their old image. | 10 |
+| 40 | **A** | Only the system disk is replaced. | 11 |
+| 41 | **D** | OKE manages `coredns` itself, and would overwrite your changes there. | 10 |
+| 42 | **B** | You choose it in the Metrics Explorer. | 12 |
+| 43 | **D** | IAM `manage clusters` gives full rights inside the cluster too. | 13 |
+| 44 | **C** | A name can change or exist twice. An OCID cannot. | 13 |
+| 45 | **C** | Only this one service account gets the right, and no key is stored. | 13 |
+| 46 | **A** | The objects are only wishes. Somebody must enforce them. | 13 |
+| 47 | **D** | The signature belongs to the digest, and is checked with the key. | 14 |
+| 48 | **B** | Later you cannot change it. | 14 |
+| 49 | **B** | Choose it in the StorageClass. | 14 |
+| 50 | **B** | RTO is the time until the service works again. | 16 |
 
 </details>
 

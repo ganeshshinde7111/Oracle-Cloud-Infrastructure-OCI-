@@ -4,6 +4,10 @@
 
 Previous: [Module 16: Architect design](16-architect-design.md) · [Course home](README.md) · Next: [Module 18: Capstone projects](18-capstone-projects.md)
 
+> **Before you start.** You need: any cluster. A local *kind* cluster (Module 3) is enough, except for the scenarios marked *OKE*.
+>
+> Quick check: `kubectl get nodes`.
+
 ## Start from zero
 
 **Before this module:** [Module 3](03-kubernetes-basics.md) at least. Later cases use the module with the same topic.

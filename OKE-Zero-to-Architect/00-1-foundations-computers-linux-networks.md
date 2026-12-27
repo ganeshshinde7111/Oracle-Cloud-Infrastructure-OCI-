@@ -54,7 +54,20 @@ flowchart TB
 
 You will type commands in this course. The program that reads them is the **shell**. The most common one is **Bash**.
 
-**Where can you practise?** On Linux or macOS, open *Terminal*. On Windows, install *WSL* (Windows Subsystem for Linux). Or use *Cloud Shell* in the OCI Console after you have an account.
+### Prepare your computer
+
+All commands in this course are written for Bash. Do this once:
+
+| Your computer | What to do |
+|---|---|
+| **Windows** | Open *PowerShell* as administrator and run `wsl --install`. Restart the computer, open the program *Ubuntu* and choose a user name and a password. Type all commands of this course there, and **not** in PowerShell |
+| **macOS** | Open *Terminal* and type `bash` first, in every new window. The Mac normally uses a different shell (`zsh`), and some commands of this course do not work there. Tools are easy to install with [Homebrew](https://brew.sh), for example `brew install jq` |
+| **Linux** | Open *Terminal* |
+| **No installation possible** | Use *Cloud Shell* in the OCI Console after you have an account |
+
+**Test it:** type `echo $BASH_VERSION`. If you see a number, you are in Bash. If the line is empty, you are not: type `bash`.
+
+> **While you type a password, you see nothing**, not even stars. This is normal. Type it and press Enter.
 
 ### How a command is built
 

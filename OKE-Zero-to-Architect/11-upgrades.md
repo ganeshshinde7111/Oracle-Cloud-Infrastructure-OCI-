@@ -4,6 +4,10 @@
 
 Previous: [Module 10: Administration and scaling](10-administration-and-scaling.md) · [Course home](README.md) · Next: [Module 12: Observability](12-observability.md)
 
+> **Before you start.** You need: a cluster that is **not** on the newest version, so that there is something to upgrade. Best with the application `demo` from Lab 8B, so that you can see that it keeps running.
+>
+> First load your settings with `source ~/oke-course/env.sh`. Quick check: `kubectl version`. If something is missing, see [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break).
+
 ## Learning objectives
 
 After this module you can:
@@ -128,7 +132,7 @@ Also try [pluto](https://github.com/FairwindsOps/pluto) or [kubent](https://gith
 >
 > **You are done when:** `kubectl version` shows the new server version, and your application never stopped.
 
-To practise, create a cluster one version behind the newest, using `K8S_VERSION` in Lab 4B.
+Your `env.sh` from Module 0 starts one version behind the newest, so there is something to upgrade. If the list in 11.2 shows no available upgrade, your cluster is already on the newest version. Then read the labs now, and do them when OKE releases the next one, or build a test cluster with an older `K8S_VERSION`.
 
 ```bash
 export NEW=<one-of-the-available-upgrades>     # for example v1.37.1

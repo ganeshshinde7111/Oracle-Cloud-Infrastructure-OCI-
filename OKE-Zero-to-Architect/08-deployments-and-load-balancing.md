@@ -4,6 +4,10 @@
 
 Previous: [Module 7: Self-managed nodes](07-self-managed-nodes.md) · [Course home](README.md) · Next: [Module 9: Storage](09-storage.md)
 
+> **Before you start.** You need: the cluster from Lab 4B. For Lab 8B also your images `1.0` and `2.0` in the registry (Module 2).
+>
+> First load your settings with `source ~/oke-course/env.sh`. Quick check: `kubectl get nodes; echo "$IMAGE"`. If something is missing, see [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break).
+
 ## Learning objectives
 
 After this module you can:
@@ -264,8 +268,17 @@ Kubernetes needs a registry secret, in the **same namespace** as the pod.
 
 ```bash
 kubectl create namespace demo
-read -rp "OCIR username (without the namespace): " OCIR_USER
-read -rsp "Auth token: " OCIR_TOKEN; echo
+```
+
+**Run the next line alone**, and answer both questions. You see nothing while you type the token:
+
+```bash
+read -rp "OCIR username (without the namespace): " OCIR_USER; read -rsp "Auth token: " OCIR_TOKEN; echo
+```
+
+Then go on:
+
+```bash
 kubectl -n demo create secret docker-registry ocirsecret \
   --docker-server="$OCIR_HOST" --docker-username="$OCIR_NS/$OCIR_USER" --docker-password="$OCIR_TOKEN"
 unset OCIR_TOKEN

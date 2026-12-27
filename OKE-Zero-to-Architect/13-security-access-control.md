@@ -4,6 +4,10 @@
 
 Previous: [Module 12: Observability](12-observability.md) · [Course home](README.md) · Next: [Module 14: Security II](14-security-images-encryption.md)
 
+> **Before you start.** You need: the namespace `demo` from Lab 8B. For Lab 13G also the application `shop` from Lab 8A.
+>
+> First load your settings with `source ~/oke-course/env.sh`. Quick check: `kubectl get ns demo shop`. If something is missing, see [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break).
+
 ## Learning objectives
 
 After this module you can:

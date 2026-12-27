@@ -4,6 +4,10 @@
 
 Previous: [Module 6: Virtual nodes](06-virtual-nodes.md) · [Course home](README.md) · Next: [Module 8: Deployments and load balancing](08-deployments-and-load-balancing.md)
 
+> **Before you start.** You need: an *enhanced* cluster from Lab 4B, and your SSH key.
+>
+> First load your settings with `source ~/oke-course/env.sh`. Quick check: `kubectl get nodes`. If something is missing, see [Come back after a break](00-setup-accounts-and-cost.md#08-come-back-after-a-break).
+
 ## Learning objectives
 
 After this module you can:
