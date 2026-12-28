@@ -254,7 +254,7 @@ My shop
 | Source | You write | Fix the version with |
 |---|---|---|
 | Local folder | `source = "./modules/website"` | Not possible. It is part of your repository |
-| Public registry | `source = "oracle-terraform-modules/vcn/oci"` | `version = "~> 3.6"` |
+| Public registry | `source = "oracle-terraform-modules/vcn/oci"` | |
 | Private registry | `source = "app.terraform.io/my-org/vcn/oci"` | `version` |
 | Git over HTTPS | `source = "git::https://example.com/net.git//modules/vcn?ref=v1.2.0"` | `?ref=` with a tag or a commit |
 | Git over SSH | `source = "git::ssh://git@example.com/net.git?ref=v1.2.0"` | `?ref=` |

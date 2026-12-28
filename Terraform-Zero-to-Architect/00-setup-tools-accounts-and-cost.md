@@ -245,11 +245,11 @@ You need this for Stage 4. An OCI account has two kinds of free offers:
 | Offer | What you get |
 |---|---|
 | **Free Trial** | A credit for 30 days, for almost all services |
-| **Always Free** | Small resources without a time limit: Arm and AMD micro servers, two small Autonomous Databases, 200 GB block storage, Object Storage, a small load balancer |
+| **Always Free** | Small resources without a time limit: Arm servers with together 2 OCPUs and 12 GB, two AMD micro servers, two small Autonomous Databases, one small MySQL HeatWave, 200 GB block storage, 20 GB Object Storage, a load balancer with 10 Mbps, and 150 secrets |
 
 After the trial, an account without upgrade keeps the Always Free resources. A **Pay As You Go** account also has the Always Free amounts, and pays only for more. The exact limits change, so read the [Always Free page](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm).
 
-**Where this course needs more than Always Free:** NAT gateway, OKE nodes with the default size, and the HeatWave MySQL example. The time plan marks these labs as *Extra cost*.
+**Where this course needs more than Always Free:** a NAT gateway needs a paid account, although it has no price of its own. OKE nodes with the default size, and larger servers, cost money. The time plan marks labs with real cost as *Extra cost*.
 
 1. Go to [oracle.com/cloud/free](https://www.oracle.com/cloud/free/) and register. The home region cannot be changed later. Always Free compute works only there.
 2. Switch on multi-factor authentication for your user.

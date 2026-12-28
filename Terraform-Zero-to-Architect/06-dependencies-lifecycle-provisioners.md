@@ -83,6 +83,7 @@ flowchart LR
 ```hcl
 # fragment
 resource "docker_container" "web" {
+  name  = "web"
   image = docker_image.nginx.image_id
 }
 ```
