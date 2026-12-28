@@ -59,10 +59,10 @@ export const scenes = {
     edges: [['a', 's'], ['b', 's'], ['s', 'l']],
     steps: [
       { t: 'Anna starts apply. Terraform writes a lock.', before: { a: hot }, move: [['a', 's'], ['s', 'l']], after: { l: { c: 'hot', l: 'Lock\nAnna' } } },
-      { t: 'Ben starts apply, too. He finds the lock.', before: { b: { c: 'hot', l: 'Ben\napply' } }, move: [['b', 's']], after: { b: { c: 'bad', l: 'Ben\nmust wait' } } },
+      { t: 'Ben starts apply, too, and finds the lock.', before: { b: { c: 'hot', l: 'Ben\napply' } }, move: [['b', 's']], after: { b: { c: 'bad', l: 'Ben\nmust wait' } } },
       { t: 'Anna is finished. The new state is saved as version 8.', move: [['a', 's']], after: { s: { c: 'ok', l: 'Remote state\nversion 8' }, a: { c: 'ok', l: 'Anna\nfinished' } } },
       { t: 'The lock is removed.', after: { l: { c: 'off', l: 'Lock\nfree' } } },
-      { t: 'Ben tries again. He reads version 8, and works with the new truth.', move: [['s', 'b']], after: { b: { c: 'hot', l: 'Ben\napply' }, l: { c: 'hot', l: 'Lock\nBen' } } },
+      { t: 'Ben tries again, reads version 8, and works with the new truth.', move: [['s', 'b']], after: { b: { c: 'hot', l: 'Ben\napply' }, l: { c: 'hot', l: 'Lock\nBen' } } },
       { t: 'No change is lost.', after: { s: { c: 'ok', l: 'Remote state\nversion 9' }, b: { c: 'ok', l: 'Ben\nfinished' }, l: { c: 'off', l: 'Lock\nfree' } } } ] },
   pipeline: { title: 'A Terraform pipeline',
     nodes: { d: { x: 105, y: 190, w: 150, l: 'Developer' }, p: { x: 330, y: 190, w: 160, l: 'Pull request' }, c: { x: 560, y: 190, w: 160, l: 'Checks\nfmt, lint, test' }, l: { x: 800, y: 190, w: 160, l: 'Plan' }, r: { x: 330, y: 380, w: 160, l: 'Colleague' }, m: { x: 560, y: 380, w: 160, l: 'main' }, a: { x: 800, y: 380, w: 160, l: 'Cloud' } },

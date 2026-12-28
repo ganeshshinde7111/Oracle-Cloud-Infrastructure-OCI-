@@ -64,7 +64,7 @@ flowchart LR
   C["Terraform Core"] --> P1["Provider oci"] --> A1["Oracle Cloud API"]
   C --> P2["Provider docker"] --> A2["Docker on<br/>your computer"]
   C --> P3["Provider github"] --> A3["GitHub API"]
-  R["Registry"] -.->|init downloads| P1
+  R["Registry"] -.-> P1
   R -.-> P2
   R -.-> P3
 ```
@@ -72,7 +72,7 @@ flowchart LR
 **How to read it**
 
 1. Core knows no cloud. All knowledge of a cloud is in the provider.
-2. `init` gets the providers from the registry.
+2. The dotted lines: `init` downloads the providers from the registry.
 3. One configuration can use several providers at the same time. This is the *multi-cloud* that the exam asks about.
 
 ## 4.1 Source address and version

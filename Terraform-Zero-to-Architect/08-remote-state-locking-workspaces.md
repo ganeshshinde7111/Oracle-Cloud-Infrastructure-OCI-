@@ -42,7 +42,7 @@ The times are estimates for a first try. [How to use them](README.md#how-much-ti
 
 ### The problem
 
-Anna and Ben work on the same network. The state is on Anna's laptop. Ben has no state, so his Terraform wants to create everything again. They send the file by mail. Then both apply at the same time, and one state overwrites the other. Now three servers are in nobody's notebook.
+Anna and Ben work on the same network. The state is on Anna's laptop. Ben has no state, so Terraform wants to create everything again there. They send the file by mail. Then both apply at the same time, and one state overwrites the other. Now three servers are in nobody's notebook.
 
 ### The idea
 
@@ -60,7 +60,7 @@ Put the notebook in **one place** that everybody can reach, and put a **lock** o
 ![Two people apply at the same time: the lock makes one of them wait](images/lock.gif)
 
 1. Anna starts `apply`. Terraform writes a lock.
-2. Ben starts `apply`. He sees the lock, and gets an error or waits.
+2. Ben starts `apply`, sees the lock, and gets an error or waits.
 3. Anna's changes are done. The new state is saved.
 4. The lock is removed.
 5. Ben tries again, and reads the **new** state.

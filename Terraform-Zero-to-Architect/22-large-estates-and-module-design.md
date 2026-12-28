@@ -71,8 +71,8 @@ flowchart TD
 
 **How to read it**
 
-1. **Layers:** below are the things that change rarely and carry everything. Above are the quick ones.
-2. A layer may use outputs of the layer below, never of the layer above.
+1. **Layers:** on the left are the things that change rarely and carry everything. On the right are the quick ones.
+2. A layer may use outputs of the layers to its left, never of those to its right.
 3. The second direction is not in the picture: each layer is divided again by **environment**, **region** and **team**.
 
 A state is then one crossing: `network / prod / frankfurt`.

@@ -52,7 +52,7 @@ const mods = stages.flatMap(([, keys], stage) => keys.map((key) => {
   const num = /^00-\d/.test(key) ? 'F' + key[3] : String(Number(file.slice(0, 2)));
   const time = src.match(/^\*\*Total time\.\*\* First round: \*\*(?:(\d+) h)? ?(?:(\d+) min)?/m);
   const min = time ? (time[1] ?? 0) * 60 + Number(time[2] ?? 0) : 0;      // 0: second round or reference
-  return { file, src, stage, id, num, min, title: h1.replace(/^(Module \d+|Foundation \d): /, '') };
+  return { file, src, stage, id, num, min, title: h1.replace(/^(Module \d+|Foundation \d): /, '').replace(/^./, (c) => c.toUpperCase()) };
 }));
 const missed = files.filter((f) => !mods.some((m) => m.file === f));
 if (missed.length) throw new Error('Not in a stage: ' + missed);

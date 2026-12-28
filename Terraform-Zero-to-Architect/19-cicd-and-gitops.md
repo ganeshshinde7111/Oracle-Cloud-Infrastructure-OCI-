@@ -41,7 +41,7 @@ The times are estimates for a first try. [How to use them](README.md#how-much-ti
 
 ### The problem
 
-Anna applies from her laptop with version 1.16. Ben uses 1.17. Clara applies code that is not in Git yet. On Monday, nobody knows what production looks like.
+Anna applies from a laptop with version 1.16. Ben uses 1.17. Clara applies code that is not in Git yet. On Monday, nobody knows what production looks like.
 
 ### The idea
 
