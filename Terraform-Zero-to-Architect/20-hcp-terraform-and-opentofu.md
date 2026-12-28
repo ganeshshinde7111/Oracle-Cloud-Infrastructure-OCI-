@@ -390,7 +390,7 @@ terraform_data.server
 ```
 
 - `tofu state list`: with the passphrase, everything works.
-- `terraform plan`: Terraform cannot read the encrypted state. So after encryption, the way back needs one more step: decrypt first.
+- `terraform plan`: says `Unsupported state file format`. Terraform cannot read the encrypted state. So after encryption, the way back needs one more step: decrypt first.
 - `rm`: the backups from before still contain the plain text. An encryption with an open copy beside it is worth nothing.
 
 > **If you lose the passphrase, the state is lost.** Store it in a vault, not only in a head.
