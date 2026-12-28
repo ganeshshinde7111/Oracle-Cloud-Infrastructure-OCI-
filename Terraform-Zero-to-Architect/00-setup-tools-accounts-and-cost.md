@@ -122,6 +122,8 @@ The available commands for execution are listed below.
 - `terraform version`: prints the version. Later it also prints the versions of the providers in the current folder.
 - `terraform -help | head -20`: the main commands. `terraform plan -help` shows the options of one command.
 
+> **News, December 2026.** HashiCorp reported unauthorised access to its build systems and to HCP Terraform (bulletin **HCSEC-2026-64**, first published on 7 December 2026). According to the reports that we could read, HashiCorp found no evidence that published releases were changed, and advised against automatic upgrades until its checks are finished. Before you install, read the [current state of the bulletin](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-17-2026/78844). This course was tested with version 1.17.3, published on 2 December 2026. [Module 20](20-hcp-terraform-and-opentofu.md#201-first-the-security-news) has more.
+
 **Several versions on one computer.** At work, each project can need another version. Tools such as [tfenv](https://github.com/tfutils/tfenv) and [mise](https://mise.jdx.dev/) install them side by side. You do not need this now.
 
 ## Lab 0B: Editor and shell comfort
