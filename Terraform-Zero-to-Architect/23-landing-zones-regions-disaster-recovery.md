@@ -427,7 +427,7 @@ A plan that was never tried is a story. Hold an exercise twice a year:
 
 ## References
 
-- [OCI landing zones](https://docs.oracle.com/en/solutions/oci-landing-zone-guide/index.html)
+- [OCI Cloud Adoption Framework, with landing zones](https://docs.oracle.com/en-us/iaas/Content/cloud-adoption-framework/home.htm)
 - [CIS OCI Foundations Benchmark](https://www.cisecurity.org/benchmark/oracle_cloud)
 - [Full Stack Disaster Recovery](https://docs.oracle.com/en-us/iaas/disaster-recovery/index.html)
 - [Remote VCN peering through a DRG](https://docs.oracle.com/en-us/iaas/Content/Network/Tasks/scenario_e.htm)

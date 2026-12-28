@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Terraform: Zero to Architect</title>
+<meta name="claude:search" content="A complete self-study course for Terraform and OpenTofu, from the first command line steps through HCL, state, modules, tests, pipelines and Oracle Cloud (OCI) to architecture, the Terraform Associate exam and job interviews. The reader opens modules from a course map, searches all lessons, answers quizzes, ticks off finished modules, sees the study time and finish date and copies lab commands. Looks like a violet and white technical handbook. Also: infrastructure as code tutorial, e-learning site, study guide.">
+<style>
+/*FONTS*/
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0a18);--ink:light-dark(#0b1020,#e6eaf6);--soft:light-dark(#4a536b,#a3adc6);--zone:light-dark(#f3efff,#1b1530);--line:light-dark(#dcd2f5,#3a3057);--link:light-dark(#5b2bd9,#b9a2ff);--blue:#5b2bd9;--ok:light-dark(#0b6b3a,#6fd39b);--bad:light-dark(#b3261e,#ff9b92);--str:light-dark(#0b6b3a,#8fd9ae);--num:light-dark(#9a3412,#ffb38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.2;text-wrap:balance}
+a{color:var(--link)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+[hidden]{display:none!important}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;color:#000;padding:8px;z-index:9}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;min-height:60px;padding:8px 16px;background:var(--blue);color:#fff}
+.top>a{color:#fff;text-decoration:none;font:600 18px "Space Grotesk",sans-serif;white-space:nowrap}
+.top button{min-height:44px;padding:0 14px;border:1px solid #ffffff80;border-radius:6px;background:none;color:#fff;cursor:pointer}
+.top input{flex:1;max-width:460px;margin-left:auto;height:44px;padding:0 14px;border:0;border-radius:6px;background:#fff;color:#0b1020;font-size:16px}
+.top :focus-visible{outline-color:#fff}
+.top output{white-space:nowrap;font-size:14px}
+#found{position:fixed;z-index:6;top:60px;right:16px;width:min(560px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:0 0 8px 8px;box-shadow:0 12px 32px #0004}
+#found a{display:block;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px;line-height:1.45}
+#found a:hover,#found a:focus{background:var(--zone)}
+#found b{display:block;color:var(--link)}#found p{margin:0;padding:14px 16px}
+mark{background:light-dark(#ffe58a,#6b5600);color:inherit}
+
+/* module list: opens over the page with the Modules button, on every screen size */
+#side{display:none;position:fixed;z-index:4;top:60px;left:0;width:min(400px,100vw);height:calc(100vh - 60px);height:calc(100dvh - 60px);overflow:auto;overscroll-behavior:contain;padding:8px 16px 40px;background:var(--bg);box-shadow:0 0 0 200vmax #0008}#side.open{display:block}
+#side h2{margin:20px 8px 6px;font-size:15px}
+#side a{display:flex;gap:10px;padding:8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:14.5px;line-height:1.35}
+#side a b{flex:none;width:24px;color:var(--soft);font-weight:600;text-align:right}
+#side a:hover{background:var(--zone)}#side a[aria-current]{background:var(--blue);color:#fff}#side a[aria-current] b{color:#fff}
+#side a.ok b{color:var(--ok)}#side a.ok span::after{content:" ✓";color:var(--ok)}#side a.ok[aria-current] *,#side a.ok[aria-current] span::after{color:#fff}
+
+/* course map */
+.hero{padding:clamp(28px,4vw,56px) max(16px,4vw,calc((100vw - 1080px)/2));background:var(--blue);color:#fff}
+.hero h1{margin:0;max-width:none;font-size:clamp(34px,5vw,52px);line-height:1.05}
+.hero>p{max-width:62ch;margin:14px 0 22px}
+.hero .go{display:inline-block;padding:12px 20px;border-radius:6px;background:#fff;color:#5b2bd9;font-weight:600;text-decoration:none}
+.hero :focus-visible{outline-color:#fff}
+.map{margin-top:30px}
+.line{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;padding:12px 0}
+.line h2{margin:9px 0 0;font-size:17px;line-height:1.25}
+.pace{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:24px 0 0}.pace label{font-weight:600}.pace input{width:76px;min-height:44px;padding:0 10px;border:0;border-radius:6px;background:#fff;color:#0b1020;font:inherit;font-size:16px}.hero .pace p{flex:1 1 320px;margin:0}
+.stops small{display:block;margin-top:2px;font-size:13px}
+.stops{display:flex;flex-wrap:wrap;gap:12px 0;position:relative}
+.stops a{position:relative;flex:0 0 132px;padding:46px 10px 0 0;color:#fff;font-size:13.5px;line-height:1.3;text-decoration:none}
+.stops a::before{content:"";position:absolute;top:18px;left:0;right:0;height:4px;background:#ffffff70}
+.stops a:last-child::before{right:auto;width:20px}
+.stops b{position:absolute;top:2px;left:0;display:grid;place-items:center;width:36px;height:36px;border:3px solid #fff;border-radius:50%;background:#5b2bd9;color:#fff;font-size:14px}
+.stops a:hover span{text-decoration:underline}.stops a.ok b{background:#fff;color:#5b2bd9}
+
+/* lesson */
+article{--pad:max(16px,4vw,calc((100vw - 860px)/2))}
+article>header{padding:clamp(24px,4vw,48px) var(--pad);background:var(--zone);border-bottom:1px solid var(--line)}
+article>header p{margin:0 0 6px;color:var(--soft);font-size:15px}
+article h1:focus{outline:0}
+article h1{margin:0;max-width:24ch;font-size:clamp(30px,4vw,44px);line-height:1.08}
+.body{padding:20px var(--pad) 72px}
+.body>p,.body>ul,.body>ol,.body>blockquote,.body>details{max-width:70ch}
+.body h2{margin:52px 0 12px;padding-top:18px;border-top:2px solid var(--ink);font-size:27px}
+.body h3{margin:34px 0 8px;font-size:21px}
+li{margin:5px 0}
+blockquote{margin:20px 0;padding:14px 18px;border-radius:8px;background:var(--zone)}blockquote p{margin:0 0 8px}blockquote p:last-child{margin:0}
+.scroll{overflow-x:auto;margin:18px 0}
+table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.45}
+th,td{padding:10px 14px 10px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{border-bottom:2px solid var(--ink);font-weight:600}
+code{font:.89em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+:not(pre)>code{padding:1px 5px;border-radius:4px;background:var(--zone)}
+.code{position:relative;margin:18px 0}
+pre{margin:0;padding:18px;overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--zone);font-size:15px}
+pre code{overflow-wrap:normal}
+.copy{position:absolute;top:6px;right:6px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:13px;cursor:pointer}
+.hljs-comment,.hljs-meta{color:var(--soft)}.hljs-attr,.hljs-keyword,.hljs-built_in,.hljs-section{color:var(--link)}.hljs-string{color:var(--str)}.hljs-number,.hljs-literal,.hljs-variable,.hljs-subst{color:var(--num)}
+.diagram{margin:22px 0;padding:18px;overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff;color:#0b1020;text-align:center}
+.diagram svg{height:auto}
+.anim{display:block;overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff}.anim img{display:block;width:100%;min-width:640px;height:auto}
+.body>p:has(.anim){max-width:none}.play{min-height:44px;margin-top:8px;padding:0 18px;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+details{margin:14px 0;border:1px solid var(--line);border-radius:8px}
+summary{padding:12px 16px;font-weight:600;cursor:pointer}details>:not(summary){margin-inline:16px}
+.qa{margin:8px 0}.qa summary{display:flex;gap:12px;list-style:none}.qa summary::-webkit-details-marker{display:none}.qa summary b{flex:none;min-width:28px;color:var(--link)}.qa[open] summary{background:var(--zone)}.qa>p{padding-left:40px}
+.quiz{max-width:70ch;margin:26px 0;padding:0;border:0}.quiz legend{padding:0 0 10px;font-weight:500}
+.quiz button{display:flex;gap:12px;width:100%;min-height:44px;margin:6px 0;padding:9px 14px;border:1px solid var(--line);border-radius:6px;background:none;text-align:left;cursor:pointer}
+.quiz button:hover{background:var(--zone)}.quiz .r{border:2px solid var(--ok);color:var(--ok)}.quiz .w{border:2px solid var(--bad);color:var(--bad)}
+.quiz .r::after{content:"Correct";margin-left:auto}.quiz .w::after{content:"Wrong";margin-left:auto}.why{margin:8px 0;color:var(--soft)}
+.task{list-style:none;margin-left:-24px}.task label{display:flex;gap:10px;cursor:pointer}.task input{flex:none;width:20px;height:20px;margin-top:4px;accent-color:var(--blue)}
+.finish{margin-top:48px}.done,.tools button{min-height:48px;padding:0 22px;border:2px solid var(--blue);border-radius:6px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}.done[aria-pressed=true]{background:none;border-color:var(--ok);color:var(--ok)}
+.turn{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}.turn a{padding:14px 16px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-weight:600;line-height:1.35}.turn a:hover{background:var(--zone)}.turn small{display:block;color:var(--soft);font-size:14px;font-weight:400}
+@media(max-width:600px){#side{width:100vw;padding-bottom:96px}}
+@media(max-width:600px){.top>a{display:none}.top output{display:none}table{font-size:14px}.line{display:block}.line h2{margin:12px 0}.stops a{flex-basis:33.33%}.turn{grid-template-columns:1fr}}
+@media print{.play,.top,#side,.copy,.finish,.turn,.tools{display:none!important}.wrap{display:block}body{font-size:11pt}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Go to the lesson</a>
+<header class="top">
+  <button type="button" id="menu" aria-expanded="false" aria-controls="side"><span aria-hidden="true">☰</span> Modules</button>
+  <a href="#home">Terraform: Zero to Architect</a>
+  <input type="search" id="q" placeholder="Search all lessons" aria-label="Search all lessons" autocomplete="off">
+  <output id="count" aria-live="polite"></output>
+</header>
+<div id="found" hidden></div>
+<div class="wrap">
+<nav id="side" aria-label="Modules"><!--NAV--></nav>
+<main id="main">
+<article id="home">
+<div class="hero">
+<h1 tabindex="-1">Terraform: Zero to Architect</h1>
+<p>Learn Terraform from the first command to architecture, the certificate and job interviews. Most labs are free and run on your own computer. Start at F1 and follow the lines. A filled circle is a module you have finished.</p>
+<a class="go" id="go" href="#foundation-1">Start with Foundation 1</a>
+<div class="pace"><label for="pace">My hours per week</label><input type="number" id="pace" min="1" max="60" value="8" inputmode="numeric"><p id="plan" aria-live="polite"></p></div>
+<div class="map"><!--MAP--></div>
+</div>
+<div class="body"><!--README--></div>
+</article>
+<!--ARTICLES-->
+</main>
+</div>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('tf-' + k)) ?? d } catch { return d } },
+                set(k, v) { try { localStorage.setItem('tf-' + k, JSON.stringify(v)) } catch {} } };
+const arts = $$('article'), lessons = arts.filter(a => a.id !== 'home');
+const side = $('#side'), menu = $('#menu'), found = $('#found'), q = $('#q');
+
+// Show one lesson. The address keeps its name, so it can be bookmarked.
+const menuOpen = on => { side.classList.toggle('open', on); menu.setAttribute('aria-expanded', on) };
+let current = '';
+const show = first => {
+  const id = location.hash.slice(1);
+  if (id === 'main') return;
+  const target = document.getElementById(id), art = target?.closest('article') || $('#home');
+  for (const a of arts) a.hidden = a !== art;
+  for (const a of $$('#side a')) a.dataset.m === art.id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  document.title = art.id === 'home' ? 'Terraform: Zero to Architect' : art.dataset.t + ' | Terraform course';
+  if (art.id !== 'home') store.set('last', art.id);
+  menuOpen(false); found.hidden = true;
+  if (target && target !== art) { for (let d = target.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; target.scrollIntoView() }
+  else if (!first || id) { scrollTo(0, 0); if (current !== art.id) $('h1', art).focus({ preventScroll: true }) }
+  current = art.id;
+};
+addEventListener('hashchange', () => show(false));
+menu.onclick = () => {
+  menuOpen(!side.classList.contains('open'));
+  side.style.top = side.style.height = '';
+  if (side.classList.contains('open')) {      // below the bar, down to the edge of the screen, with the open module in sight
+    const bar = $('.top').getBoundingClientRect().bottom;
+    side.style.top = bar + 'px'; side.style.height = `calc(100dvh - ${bar}px)`;
+    $('[aria-current]', side)?.scrollIntoView({ block: 'center' });
+  }
+};
+// A click on the module that is already open goes back to its start
+side.addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.hash === location.hash) { e.preventDefault(); current = ''; show(false) } });
+
+// Finished modules
+const done = new Set(store.get('done', []));
+const paint = () => {
+  for (const a of $$('[data-m]')) a.classList.toggle('ok', done.has(a.dataset.m));
+  for (const b of $$('.done')) { const on = done.has(b.dataset.d); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Finished' : 'Mark as finished' }
+  $('#count').textContent = lessons.filter(a => done.has(a.id)).length + ' of ' + lessons.length + ' finished';
+  plan();
+};
+
+// Study time: what is left of the first round, and when it ends at this pace
+const pace = $('#pace');
+pace.value = store.get('pace', 8);
+const plan = () => {
+  const left = last => $$('.stops a').reduce((n, a) => n + (a.dataset.s <= last && !done.has(a.dataset.m) ? +a.dataset.min : 0), 0);
+  const h = +pace.value, all = left(6), core = left(5), out = $('#plan');
+  if (!all) { out.textContent = 'You have finished the first round. Go on with the second round.'; return }
+  if (!(h >= 1 && h <= 60)) { out.textContent = 'Enter 1 to 60 hours.'; return }
+  const day = m => { const d = new Date(); d.setDate(d.getDate() + Math.ceil(m / 60 / h * 7)); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) };
+  out.textContent = `First round: about ${Math.ceil(all / 60)} hours left. ` + (core ? `Stages 1 to 6 done by ${day(core)}, all by ${day(all)}.` : `All done by ${day(all)}.`);
+};
+pace.oninput = () => { plan(); if (+pace.value >= 1 && +pace.value <= 60) store.set('pace', +pace.value) };
+
+// Check lists
+const ticks = new Set(store.get('ticks', []));
+for (const a of arts) for (const t of $$('.task input', a)) {
+  const key = a.id + ':' + t.parentElement.textContent.trim().slice(0, 60);
+  t.checked = ticks.has(key);
+  t.onchange = () => { t.checked ? ticks.add(key) : ticks.delete(key); store.set('ticks', [...ticks]) };
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button');
+  if (!e.target.closest('#side,#menu')) menuOpen(false);      // a click beside the list closes it
+  if (!b) { if (!e.target.closest('#found,#q')) found.hidden = true; if (e.target.closest('#side a')) menuOpen(false); return }
+  if (b.classList.contains('copy')) {
+    const code = b.parentElement.querySelector('code');
+    try { await navigator.clipboard.writeText(code.textContent); b.textContent = 'Copied' }
+    catch { getSelection().selectAllChildren(code); b.textContent = 'Press Ctrl+C' }
+    setTimeout(() => b.textContent = 'Copy', 1800);
+  } else if (b.dataset.d) {
+    done.has(b.dataset.d) ? done.delete(b.dataset.d) : done.add(b.dataset.d);
+    store.set('done', [...done]); paint();
+  } else if (b.classList.contains('play')) play(b, b.textContent !== 'Pause');
+  else if (b.id === 'openall') {
+    const all = $$('.qa'), open = !all.every(d => d.open);
+    for (const d of all) d.open = open;
+    b.textContent = open ? 'Hide all answers' : 'Show all answers';
+  } else if (b.dataset.l) {
+    const f = b.closest('.quiz'), right = f.dataset.a.includes(b.dataset.l);
+    b.className = right ? 'r' : 'w'; b.setAttribute('aria-pressed', 'true');
+    const p = $('.why', f); if (right && p.textContent) p.hidden = false;
+  }
+});
+
+// Animations: pause on the first picture, play again from the start
+const play = (b, on) => {
+  const img = b.parentElement.querySelector('img');
+  img.dataset.gif ??= img.src;
+  if (on) img.src = img.dataset.gif + '#' + Date.now();
+  else {
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0); img.src = c.toDataURL();
+  }
+  b.textContent = on ? 'Pause' : 'Play from the start';
+};
+if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+  for (const b of $$('.play')) b.parentElement.querySelector('img').decode().then(() => play(b, false), () => {});
+
+// Search: every heading with the text below it
+let index;
+const build = () => {
+  index = [];
+  for (const a of lessons) {
+    let cur = { id: a.id, t: a.dataset.t, m: a.dataset.n, x: '' }; index.push(cur);
+    const walk = el => { for (const n of el.children) {
+      if (n.textContent === 'Time plan') { cur = { x: '' }; continue }      // would match almost every search
+      if (/^H[234]$/.test(n.tagName)) index.push(cur = { id: n.id, t: n.textContent, m: a.dataset.n, x: '' });
+      else if (n.tagName === 'DETAILS' && !n.classList.contains('qa')) walk(n);
+      else if (!/^(FIGURE|NAV|BUTTON)$/.test(n.tagName) && !n.classList.contains('finish')) {
+        if (n.classList.contains('qa')) index.push({ id: cur.id, el: n, t: $('summary span', n).textContent, m: a.dataset.n, x: $('p', n).textContent });
+        else cur.x += ' ' + n.textContent.replace(/^Copy/, '');
+      } } };
+    walk($('.body', a));
+  }
+  for (const s of index) { s.x = s.x.replace(/\s+/g, ' ').trim(); s.lt = s.t.toLowerCase(); s.lx = s.x.toLowerCase() }
+};
+const lit = (el, text, words) => {
+  const re = new RegExp('(' + words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'ig');
+  text.split(re).forEach((p, i) => { if (i % 2) { const k = document.createElement('mark'); k.textContent = p; el.append(k) } else el.append(p) });
+};
+const search = () => {
+  const words = q.value.toLowerCase().trim().split(/\s+/).filter(w => w.length > 1);
+  found.replaceChildren(); found.hidden = !words.length;
+  if (!words.length) return;
+  if (!index) build();
+  const hits = index.map(s => {
+    let p = 0;
+    for (const w of words) { const t = s.lt.includes(w), x = s.lx.includes(w); if (!t && !x) return null; p += t ? 10 : 1 }
+    return { s, p };
+  }).filter(Boolean).sort((a, b) => b.p - a.p);
+  if (!hits.length) { const p = document.createElement('p'); p.textContent = 'Nothing found. Try one shorter word.'; found.append(p); return }
+  for (const { s } of hits.slice(0, 30)) {
+    const a = document.createElement('a'), b = document.createElement('b'); a.href = '#' + s.id;
+    b.append((s.m[0] === 'F' ? s.m : 'Module ' + s.m) + ': '); lit(b, s.t, words);
+    const at = Math.max(0, Math.min(...words.map(w => s.lx.indexOf(w)).filter(i => i >= 0), 1e9) - 50);
+    a.append(b); lit(a, s.x.slice(at < 1e8 ? at : 0, (at < 1e8 ? at : 0) + 150), words);
+    a.onclick = () => { found.hidden = true; if (s.el) setTimeout(() => { s.el.open = true; s.el.scrollIntoView({ block: 'center' }) }, 60) };
+    found.append(a);
+  }
+};
+q.oninput = search; q.onfocus = search;
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { found.hidden = true; if (side.classList.contains('open')) { menuOpen(false); menu.focus() } }
+  if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus() }
+});
+
+const last = document.getElementById(store.get('last', ''));
+if (last) { $('#go').href = '#' + last.id; $('#go').textContent = 'Continue: ' + last.dataset.t }
+paint(); show(true);
+}
+</script>
+</body>
+</html>
